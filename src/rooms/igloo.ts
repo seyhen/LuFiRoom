@@ -50,7 +50,7 @@ export const igloo: Room = {
     { id: 'lamp', target: 'night', label: 'Lampe tempête · jour / nuit', anchor: [1.78, 0.9, -2.01] },
     { id: 'stove', target: 'stove', label: 'Réchaud · la casserole', anchor: [0.17, 0.5, -0.63] },
     { id: 'icehole', target: 'icehole', label: 'Trou de pêche · l’eau sous la glace', anchor: [2.3, 0.14, 0.86] },
-    { id: 'husky', target: 'husky', label: 'Husky · il dort', anchor: [-1.3, 0.32, 0.3] },
+    { id: 'husky', target: 'husky', label: 'Husky · il dort', anchor: [-1.3, 0.32, 0.4] },
     // hors de l'igloo : le guitariste de la plaque de glace de droite (repère du monde, pas mis à l'échelle)
     { id: 'guitarist', target: 'guitar', label: 'Guitariste · l’air de la banquise', anchor: [6.5, 0.3, -0.8] },
   ],

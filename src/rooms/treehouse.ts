@@ -41,7 +41,7 @@ export const treehouse: Room = {
     birds: { src: 'audio/treehouse/birds', gain: 1.1 },
     crickets: { src: 'audio/treehouse/crickets', gain: 0.9 },
     // le ruisseau et les cigales : enregistrements (voir public/audio/CREDITS.md)
-    brook: { src: 'audio/treehouse/brook', gain: 0.27 },
+    brook: { src: 'audio/treehouse/brook', gain: 0.7 },
     cicadas: { src: 'audio/treehouse/cicadas', gain: 0.6 },
     // flute : synthétisée pour l'instant (src/audio/channels/flute.ts)
   },
@@ -55,10 +55,10 @@ export const treehouse: Room = {
     sleep: { sounds: [['wind', 0.35], ['brook', 0.35], ['cicadas', 0.25]], night: true },
   },
   objects: [
-    { id: 'radio', target: 'radio', label: 'Banjo · lofi', anchor: [-0.85, 0.7, -2.5] },
+    { id: 'radio', target: 'radio', label: 'Banjo · lofi', anchor: [-1.14, 0.68, -2.36] },
     { id: 'birdhouse', target: 'outside', label: 'Nichoir · les oiseaux', anchor: [-2.34, 2.3, 1.9] },
     { id: 'hammock', target: 'cicadas', label: 'Hamac · les cigales', anchor: [-2.36, 0.69, -0.06] },
-    { id: 'lamp', target: 'night', label: 'Lanternes en bocal · jour / nuit', anchor: [1.15, 2.3, -1.42] },
+    { id: 'lamp', target: 'night', label: 'Lanternes en bocal · jour / nuit', anchor: [1.2, 2.93, -1.42] },
     { id: 'oak', target: 'wind', label: 'Le chêne · le vent dans les feuilles', anchor: [2.0, 4.7, -2.9] },
     { id: 'brook', target: 'brook', label: 'Ruisseau · l’eau en contrebas', anchor: [-2.0, -2.5, -7.8] },
     { id: 'flautist', target: 'flute', label: 'Flûtiste · un air dans la forêt', anchor: [4.09, 0.27, -1.64] },

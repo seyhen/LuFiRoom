@@ -172,7 +172,7 @@ function Markings() {
     <>
       {Array.from({ length: 11 }, (_, i) => <Part key={i} geo={rbox(0.13, 0.02, 1.0, 0.01)} m={M.stripe} p={[9.6, y, 0.6 + i * 1.9]} castShadow={false} />)}
       {Array.from({ length: 8 }, (_, i) => <Part key={i} geo={rbox(1.0, 0.02, 0.13, 0.01)} m={M.stripe} p={[-7.6 + i * 1.9, y, 9.4]} castShadow={false} />)}
-      <Part geo={rbox(0.36, 0.02, 4.4, 0.01)} m={M.stripe} p={[10.4, y, -3.1]} castShadow={false} />
+      <Part geo={rbox(0.36, 0.02, 4.4, 0.01)} m={M.stripe} p={[11.25, y, -3.1]} castShadow={false} />
     </>
   )
 }

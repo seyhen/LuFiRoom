@@ -33,7 +33,7 @@ export const greenhouse: Room = {
   loops: {
     ...WEATHER_LOOPS,
     frogs: { src: 'audio/greenhouse/frogs', gain: 0.8 },
-    musicbox: { src: 'audio/greenhouse/musicbox', gain: 0.8 },
+    musicbox: { src: 'audio/greenhouse/musicbox', gain: 1 },
     // des oiseaux tropicaux (Pixabay 19910)
     aviary: { src: 'audio/greenhouse/aviary', gain: 0.26 },
     rainbarrel: { src: 'audio/greenhouse/rainbarrel', gain: 0.8 },

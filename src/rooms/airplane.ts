@@ -5,9 +5,9 @@ import { WEATHER_LOOPS } from './weather'
 
 // Un vol long-courrier de nuit : une cabine aux sièges bleu nuit tissés de constellations, des hublots sur une mer de nuages que la lune éclaire,
 // des lumières tamisées, un violoncelle sanglé à sa place, un casque et un plateau repas sur les tablettes.
-// Sons nouveaux (le souffle grave des moteurs, la berceuse du violoncelle) synthétisés pour l'instant : leurs enregistrements se déclareront dans
-// `loops` (docs/ASSETS.md), sources et licences dans public/audio/CREDITS.md. La météo de la carte « Météo » s'entend à travers le fuselage
-// (`shelter: 'deep'`) ; la carte « Bruit » est celle de toutes les pièces.
+// Les moteurs (`jet`) sont enregistrés (`loops`, docs/ASSETS.md, sources et licences dans public/audio/CREDITS.md) ; le chaton reprend le ronron
+// de la chambre ; la berceuse du violoncelle et l'ocarina restent synthétisés pour l'instant. La météo de la carte « Météo » s'entend à travers
+// le fuselage (`shelter: 'deep'`) et tombe dehors seulement ; la carte « Bruit » est celle de toutes les pièces.
 
 export const airplane: Room = {
   id: 'airplane',

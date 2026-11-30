@@ -121,16 +121,16 @@ const CHANNELS: Record<SoundId, { build: Build; base: number }> = {
   waves: { build: waves, base: 0.78 },
   gulls: { build: gulls, base: 1.17 },
   chimes: { build: chimes, base: 1.2 },
-  rails: { build: rails, base: 0.45 },
+  rails: { build: rails, base: 0.7 },
   sand: { build: sand, base: 1.4 },
-  city: { build: city, base: 0.63 },
+  city: { build: city, base: 0.95 },
   pigeons: { build: pigeons, base: 0.9 },
   keys: { build: keys, base: 0.9 },
   bowl: { build: bowl, base: 0.7 },
   kettle: { build: kettle, base: 0.9 },
   spring: { build: spring, base: 0.3 },
   waterfall: { build: waterfall, base: 1 },
-  lapping: { build: lapping, base: 0.85 },
+  lapping: { build: lapping, base: 1.4 },
   oars: { build: oars, base: 1.25 },
   fountain: { build: fountain, base: 1.3 },
   owl: { build: owl, base: 0.46 },
@@ -141,7 +141,7 @@ const CHANNELS: Record<SoundId, { build: Build; base: number }> = {
   accordion: { build: accordion, base: 1 },
   foghorn: { build: foghorn, base: 1.75 },
   bell: { build: bell, base: 2.2 },
-  sonar: { build: sonar, base: 1.5 },
+  sonar: { build: sonar, base: 1.1 },
   bubbles: { build: bubbles, base: 0.9 },
   hull: { build: hull, base: 0.8 },
   engine: { build: engineSound, base: 0.7 },
@@ -152,7 +152,7 @@ const CHANNELS: Record<SoundId, { build: Build; base: number }> = {
   mist: { build: mist, base: 1.0 },
   knit: { build: knit, base: 1.0 },
   rainstick: { build: rainstick, base: 1.0 },
-  cards: { build: cards, base: 1.0 },
+  cards: { build: cards, base: 1.8 },
   watering: { build: watering, base: 1.0 },
   brush: { build: brush, base: 0.8 },
   whisk: { build: whisk, base: 1.0 },
@@ -188,7 +188,7 @@ const CHANNELS: Record<SoundId, { build: Build; base: number }> = {
   palms: { build: palms, base: 1.9 }, // enregistré (`loops.palms`) ; ce base règle la synthèse de repli : les palmes dans la brise (sonie à -27,4 LUFS au volume par défaut)
   oasis: { build: oasis, base: 1.4 }, // enregistré (`loops.oasis`) ; ce base règle la synthèse de repli : la source qui clapote dans la mare (sonie à -27,2 LUFS au volume par défaut)
   caravan: { build: caravan, base: 3.0 }, // enregistré (`loops.caravan`) ; ce base règle la synthèse de repli : les clochettes de la caravane (sonie à -28,3 LUFS au volume par défaut)
-  capybara: { build: capybara, base: 2.5 }, // provisoire : synthèse, le bain aux yuzus du capybara (sonie à -29,8 LUFS au volume par défaut)
+  capybara: { build: capybara, base: 4.1 }, // provisoire : synthèse, le bain aux yuzus du capybara (2,5 le laissait 4,5 dB sous la médiane, audio:levels 2026-11-30 ; 4,1 : -25,8 LUFS)
   ocarina: { build: ocarina, base: 1.4 }, // provisoire : synthèse, la valse de l'ocarina (sonie à -27,3 LUFS au volume par défaut)
   jet: { build: jet, base: 0.72 }, // enregistré (`loops.jet`, son gain règle l'enregistrement) ; ce base règle la synthèse de repli : le souffle grave des moteurs entendu depuis la cabine
   lullaby: { build: lullaby, base: 1.34 }, // provisoire : synthèse, la nappe de cordes et le violoncelle de la berceuse

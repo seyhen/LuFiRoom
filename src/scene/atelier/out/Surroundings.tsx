@@ -101,7 +101,7 @@ export function Surroundings() {
       <Steam at={[6.6, FRONT.top! + 1.7, 4.2]} every={0.6} />
       {/* le toit de droite : un accordéoniste et sa chaise de bistrot (interactif : `accordion`) */}
       <Accordionist at={[5.0, RIGHT.top! + 0.09, -0.7]} ry={0.8} />
-      <OutdoorPrecip ground={rainGround} area={[-13, 13, -10, 12]} />
+      <OutdoorPrecip ground={rainGround} area={[-13, 13, -10, 12]} covered />
     </>
   )
 }

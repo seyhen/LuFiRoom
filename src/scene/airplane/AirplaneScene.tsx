@@ -20,8 +20,9 @@ import { Surroundings } from './out/Surroundings'
 
 /**
  * Une cabine d'avion de nuit, en coupe, sur une mer de nuages : deux rangées de sièges bleu nuit contre le flanc (un violoncelle sanglé au hublot de la rangée 2), un couloir à pastilles lumineuses, une cloison arrière avec son office, son
- * rideau et ses toilettes, une porte de secours, des coffres à bagages qui cachent leur lumière indigo. Quatre objets : le casque (la radio) et
- * la tablette de vol, le hublot (les moteurs), le violoncelle (la berceuse), la lampe de lecture (jour / nuit).
+ * rideau et ses toilettes, une porte de secours, des coffres à bagages qui cachent leur lumière indigo. Six objets : le casque (la radio) et
+ * la tablette de vol, le hublot (les moteurs), le violoncelle (la berceuse), la lampe de lecture (jour / nuit), le chaton dans son sac (le ronron)
+ * et l'ocarina (une valse).
  */
 export function AirplaneScene() {
   const [r1, r2] = ROW_X

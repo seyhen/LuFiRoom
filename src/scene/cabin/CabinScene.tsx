@@ -74,7 +74,7 @@ export function CabinScene() {
       <SnowView />
       <Snowfall />
       {/* la pluie : de vrais traits, qui s'arrêtent sur la neige (les flocons de Snowfall s'effacent quand il pleut) ; aucun tracé sans pluie */}
-      <OutdoorPrecip ground={snowY} rain={420} snow={0} area={[-8, 8, -8, 8]} tint={[0x7f97b8, 0xa9bbe6]} />
+      <OutdoorPrecip ground={snowY} rain={420} snow={0} area={[-8, 8, -8, 8]} tint={[0x7f97b8, 0xa9bbe6]} covered />
       <Window />
       <Candles items={WINDOW_CANDLES} />
       <Fireplace />

@@ -85,8 +85,8 @@ export function SillCandles({ position }: { position: [number, number, number] }
   useSquash('lamp', g)
   useFrame(() => {
     const e = smooth(mood.night), on = isActive(useStore.getState(), 'lamp')
-    light.current.intensity = (0.2 + e * 1.7) * Math.PI
-    bounce.current.intensity = e * 0.8 * Math.PI
+    light.current.intensity = (0.2 + e * 1.45) * Math.PI
+    bounce.current.intensity = e * 0.62 * Math.PI
     glow.current.material.opacity = on ? 0.25 + e * 0.5 : 0.15
   })
   return (

@@ -20,11 +20,11 @@ export const bedroom: Room = {
   // Gains calés sur le niveau de sortie de la synthèse (mesuré à ±1 dB) : un point de départ, à régler à l'oreille.
   loops: {
     ...WEATHER_LOOPS,
-    rain: { src: 'audio/bedroom/rain', gain: 0.85 },
+    rain: { src: 'audio/bedroom/rain', gain: 0.6 },
     fan: { src: 'audio/bedroom/fan', gain: 0.75 },
     purr: { src: 'audio/bedroom/purr', gain: 0.5 },
     birds: { src: 'audio/bedroom/birds', gain: 0.5 },
-    crickets: { src: 'audio/bedroom/crickets', gain: 0.9 },
+    crickets: { src: 'audio/bedroom/crickets', gain: 0.65 },
     mist: { src: 'audio/bedroom/mist', gain: 0.8 },
   },
   playlist: PLAYLIST,

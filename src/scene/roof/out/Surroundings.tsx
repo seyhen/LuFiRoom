@@ -93,7 +93,7 @@ export function Surroundings() {
       <Billboard p={[-6.2, LEFT.top, 3.8]} />
       {/* le toit de droite : un saxophoniste, son étui ouvert (interactif : `sax`) */}
       <Saxophonist at={[4.75, RIGHT.top + 0.02, -1.65]} ry={0.8} />
-      <OutdoorPrecip ground={rainGround} area={[-13, 13, -10, 12]} />
+      <OutdoorPrecip ground={rainGround} area={[-13, 13, -10, 12]} covered />
     </>
   )
 }

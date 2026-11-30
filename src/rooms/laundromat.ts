@@ -34,11 +34,11 @@ export const laundromat: Room = {
   loops: {
     ...WEATHER_LOOPS,
     // le lave-linge et le sèche-linge : deux enregistrements doux et étouffés, gardés bas (voir public/audio/CREDITS.md)
-    wash: { src: 'audio/laundromat/wash', gain: 0.5 },
-    tumble: { src: 'audio/laundromat/tumble', gain: 0.5 },
+    wash: { src: 'audio/laundromat/wash', gain: 0.7 },
+    tumble: { src: 'audio/laundromat/tumble', gain: 0.7 },
     rinse: { src: 'audio/laundromat/rinse', gain: 0.8 },
     gutter: { src: 'audio/laundromat/gutter', gain: 0.8 },
-    windowpiano: { src: 'audio/laundromat/windowpiano', gain: 0.8 },
+    windowpiano: { src: 'audio/laundromat/windowpiano', gain: 1.1 },
   },
   stations: ['veillee', 'minuit', 'pluie-fine', 'nuit-douce'],
   playlist: PLAYLIST,
@@ -48,11 +48,11 @@ export const laundromat: Room = {
     sleep: { sounds: [['rinse', 0.45], ['gutter', 0.2], ['rain', 0.4], ['wetroad', 0.3]], night: true },
   },
   objects: [
-    { id: 'radio', target: 'radio', label: 'Radiocassette · lofi', anchor: [-2.56, 1.13, 1.22] },
-    { id: 'washer', target: 'wash', label: 'Lave-linge · le tambour', anchor: [-2.2, 0.55, -0.55] },
-    { id: 'dryer', target: 'tumble', label: 'Sèche-linge · le linge chaud', anchor: [-2.2, 1.35, -2.5] },
-    { id: 'rinse', target: 'rinse', label: 'Lave-linge · le rinçage', anchor: [-2.2, 0.55, -1.45] },
-    { id: 'gutter', target: 'gutter', label: 'Gouttière · l’eau du tuyau', anchor: [-1.0, 1.9, -2.9] },
+    { id: 'radio', target: 'radio', label: 'Radiocassette · lofi', anchor: [-2.56, 1.13, 1.32] },
+    { id: 'washer', target: 'wash', label: 'Lave-linge · le tambour', anchor: [-2.2, 0.2, -0.2] },
+    { id: 'dryer', target: 'tumble', label: 'Sèche-linge · le linge chaud', anchor: [-2.2, 1.7, -2.4] },
+    { id: 'rinse', target: 'rinse', label: 'Lave-linge · le rinçage', anchor: [-2.2, 0.45, -1.8] },
+    { id: 'gutter', target: 'gutter', label: 'Gouttière · l’eau du tuyau', anchor: [-0.4, 1.9, -2.9] },
     // hors de la laverie : le piano de la fenêtre éclairée, de l'autre côté de la rue
     { id: 'pianowindow', target: 'windowpiano', label: 'Fenêtre d’en face · le piano', anchor: [-3.2, 1.55, -10.2] },
     // la petite voiture jaune garée le long du trottoir de la rue de droite, phares allumés quand le son joue (dehors de la laverie)

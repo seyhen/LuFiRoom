@@ -31,12 +31,12 @@ export const cabin: Room = {
   // Gains calés sur le niveau de sortie de la synthèse (mesuré à ±1 dB) : un point de départ, à régler à l'oreille.
   loops: {
     ...WEATHER_LOOPS,
-    rain: { src: 'audio/cafe/rain', gain: 0.8 }, // la pluie du café, un peu plus bas qu'ailleurs : la cabane est petite et close
+    rain: { src: 'audio/cafe/rain', gain: 0.7 }, // la pluie du café, un peu plus bas qu'ailleurs : la cabane est petite et close
     fire: { src: 'audio/cabin/fire', gain: 0.5 },
     wind: { src: 'audio/cabin/wind', gain: 0.7 },
-    purr: { src: 'audio/cabin/purr', gain: 0.36 },
-    knit: { src: 'audio/cabin/knit', gain: 0.8 },
-    owl: { src: 'audio/cabin/owl', gain: 0.7 },
+    purr: { src: 'audio/cabin/purr', gain: 0.55 },
+    knit: { src: 'audio/cabin/knit', gain: 1 },
+    owl: { src: 'audio/cabin/owl', gain: 1 },
   },
   // Le tourne-disque joue d'abord le disque de Noël, puis les stations les plus douces.
   stations: ['noel', 'veillee', 'minuit', 'nuit-douce'],
@@ -62,7 +62,7 @@ export const cabin: Room = {
     { id: 'wind', name: 'Vent', chip: 'var(--c-wind)', volume: 0.6, sub: (s) => (s.night ? 'tempête' : 'rafales') },
     { id: 'radio', name: 'Tourne-disque', chip: 'var(--c-radio)', icon: 'vinyl', skip: 'Disque suivant', volume: 0.75, sub: radioSub(PLAYLIST.length) },
     { id: 'knit', name: 'Tricot', chip: 'var(--c-knit)', volume: 0.45, sub: () => 'les aiguilles de bois' },
-    { id: 'owl', name: 'Hibou', chip: 'var(--c-owl)', volume: 0.4, sub: () => 'sur son chicot, dans la clairière' },
+    { id: 'owl', name: 'Hibou', chip: 'var(--c-owl)', volume: 0.55, sub: () => 'sur son chicot, dans la clairière' },
     { id: 'purr', name: 'Ronron', chip: 'var(--c-cat)', volume: 0.7, sub: () => 'près du feu' },
     { id: 'snore', name: 'Chien', chip: 'var(--c-snore)', volume: 0.4, sub: () => 'il ronfle doucement' },
     { id: 'rain', name: 'Météo', chip: 'var(--c-rain)', volume: 0.6, sub: () => 'contre les rondins' },

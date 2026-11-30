@@ -19,7 +19,8 @@ import { reflectTex } from './streetTex'
 // dans l'autre, sur deux voies qui ne se croisent pas. Éteinte, la voiture reste là, sombre ; de très loin en loin une autre passe
 // quand même (la rue de nuit, sans son). Seule la voiture qui attend est interactive (hors du `<Static>`, `userData.id`).
 
-const F = { c: [0, 0] as [number, number], r0: 7.5, r1: 12.5 }
+// un fondu plus large que celui du décor (7,5 à 12,5) : la voie du fond (x = 10,4) passait dans le fondu et se lisait comme une tache sombre sur le passage piéton
+const F = { c: [0, 0] as [number, number], r0: 8.8, r1: 14.5 }
 const ROAD = -0.34
 /** La voiture garée : au bord du trottoir de la rue de droite (le bord est à x = 6,2), l'avant vers +z, face à la caméra. */
 const PARKED = { x: 7.05, z: 2.0 }
@@ -127,8 +128,10 @@ function Lane({ i, s }: { i: 0 | 1; s: Pass }) {
     s.t += Math.min(delta, 0.05)
     const z = lane.dir > 0 ? Z_FROM + (Z_TO - Z_FROM) * k : Z_TO - (Z_TO - Z_FROM) * k
     g.current.position.z = z
-    g.current.visible = true
-    shine(m, 1, fadeOf(lane.x, z))
+    const fade = fadeOf(lane.x, z)
+    // tout à fait fondue dans le ciel : on ne la dessine pas (4 tracés de moins aux deux bouts du passage)
+    g.current.visible = fade > 0.03
+    shine(m, 1, fade)
   })
   return (
     <group ref={g} position={[lane.x, ROAD, Z_FROM]} rotation-y={lane.dir > 0 ? 0 : Math.PI} visible={false}>

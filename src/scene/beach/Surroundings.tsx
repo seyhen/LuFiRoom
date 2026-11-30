@@ -48,7 +48,7 @@ export function Surroundings() {
       <Soarers list={SOAR} />
       <FloatBoat at={[-1.2, -9.0]} ry={0.5} />
       {/* la pluie et la neige autour du bungalow (jamais dedans) : aucun tracé par beau temps */}
-      <OutdoorPrecip ground={rainGround} area={PRECIP_AREA} />
+      <OutdoorPrecip ground={rainGround} area={PRECIP_AREA} covered />
     </>
   )
 }

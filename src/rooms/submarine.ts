@@ -52,7 +52,7 @@ export const submarine: Room = {
     { id: 'sonar', target: 'sonar', label: 'Sonar · ping', anchor: [-1.75, 1.2, -2.1] },
     { id: 'gauge', target: 'hull', label: 'Manomètre · la coque gémit', anchor: [-1.75, 3.1, -2.85] },
     { id: 'valve', target: 'bubbles', label: 'Vanne · bulles', anchor: [2.45, 0.85, -1.75] },
-    { id: 'telegraph', target: 'engine', label: 'Télégraphe · machines', anchor: [2.5, 1.4, 1.8] },
+    { id: 'telegraph', target: 'engine', label: 'Télégraphe · machines', anchor: [2.5, 1.3, 1.8] },
     { id: 'lamp', target: 'night', label: 'Lampe de banquier · jour / nuit', anchor: [0.6, 1.25, -0.55] },
     { id: 'radio', target: 'radio', label: 'Orgue · lofi', anchor: [-2.4, 1.5, 0.5] },
     { id: 'shell', target: 'shell', label: 'Conque · la mer dedans', anchor: [-1.2, 1.0, 2.1] },

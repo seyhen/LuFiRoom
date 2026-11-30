@@ -9,7 +9,8 @@ import { L } from './materials'
 export function Jug({ p, ry = 0, body, cap, label, w = 0.12, h = 0.2, d = 0.15 }: { p: V3; ry?: number; body: Material; cap: Material; label: Material; w?: number; h?: number; d?: number }) {
   return (
     <group position={p} rotation-y={ry}>
-      <Part geo={rbox(w, h, d, 0.035)} m={body} p={[0, h / 2, 0]} />
+      {/* 12 cm de large : son ombre ne se voit pas, et sans elle sa matière se fond dans le <Static> */}
+      <Part geo={rbox(w, h, d, 0.035)} m={body} p={[0, h / 2, 0]} castShadow={false} />
       <Part geo={SPH} m={body} scale={[w / 2, 0.035, d / 2]} p={[0, h, 0]} castShadow={false} />
       <Part geo={cyl(0.024, 0.028, 0.04, 14)} m={cap} p={[w * 0.15, h + 0.04, d * 0.2]} castShadow={false} />
       <Part m={cap} p={[-w * 0.1, h - 0.01, -d * 0.3]} rotation-y={Math.PI / 2} castShadow={false}>

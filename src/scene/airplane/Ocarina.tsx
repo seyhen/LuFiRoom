@@ -9,15 +9,16 @@ import { Part, SPH, SPH_MID, cyl, rbox, type V3 } from '../parts'
 import { LIVE, Static } from '../Static'
 import { noteTexA, noteTexB } from '../textures'
 
-// L'ocarina en oiseau, de terre cuite émaillée : le corps en œuf, la tête ronde, le bec qui est l'embouchure, la queue relevée,
+// L'ocarina en oiseau, de céramique émaillée : le corps en œuf, la tête ronde, le bec qui est l'embouchure, la queue relevée,
 // les ailes peintes en bleu, les trous de jeu sur le dos ; un cordon tressé et son gland. Agrandi pour se lire de loin (40 cm).
-const CLAY = gummy(0xd08a5c, { roughness: 0.4, clearcoat: 0.7, emissive: 0xd08a5c, emissiveIntensity: 0.06 })
+// ivoire émaillé (le terre cuite orange se confondait avec le chaton roux du sac, à deux sièges de là), sur une écharpe moutarde
+const CLAY = gummy(0xf0dcb4, { roughness: 0.4, clearcoat: 0.7, emissive: 0xf0dcb4, emissiveIntensity: 0.06 })
 const GLAZE = gummy(0x4f7fc8, { roughness: 0.3, clearcoat: 0.85, emissive: 0x4f7fc8, emissiveIntensity: 0.08 })
 const CREAM = gummy(0xf6ead2, { roughness: 0.4, clearcoat: 0.6 })
 const HOLE = gummy(0x3a2418, { roughness: 0.8, clearcoat: 0 })
 const CORD = gummy(0xe8604a, { roughness: 0.85, clearcoat: 0 })
-const SCARF = gummy(0xf2c9a0, { roughness: 0.95, clearcoat: 0 })
-const SCARF_B = gummy(0xd88a6a, { roughness: 0.95, clearcoat: 0 })
+const SCARF = gummy(0xe0b050, { roughness: 0.95, clearcoat: 0 })
+const SCARF_B = gummy(0xc07a38, { roughness: 0.95, clearcoat: 0 })
 
 /**
  * L'ocarina d'un passager, posé sur le siège du couloir de la rangée 2, sur une écharpe pliée : un oiseau d'argile cuite, ailes d'émail

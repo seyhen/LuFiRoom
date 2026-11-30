@@ -9,7 +9,7 @@ const LOGS = [[-0.085, 0.2, 0, 0.1], [0, 0.2, 0, 0.05], [0.085, 0.2, 0, -0.05], 
 /** Panier d'osier ouvert, rempli de bûches, au pied de la cheminée. */
 export function LogBasket() {
   return (
-    <group position={[-2.12, 0, 1.25]}>
+    <group position={[-2.12, 0, 1.37]}>
       <Vessel p={[0, 0, 0]} rt={0.24} rb={0.2} h={0.34} m={K.oak} inner={K.wickerInner} rim={K.walnut} t={0.012} />
       <Part m={K.walnut} p={[0, 0.34, 0]} rotation-x={Math.PI / 2} castShadow={false}>
         <torusGeometry args={[0.236, 0.02, 6, 28]} />
