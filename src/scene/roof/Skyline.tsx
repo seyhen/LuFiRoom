@@ -102,7 +102,9 @@ export function Skyline() {
   return (
     <>
       <mesh ref={moon} geometry={SPH} material={R.moon} scale={0.34} position={[1.2, 6.1, -4.6]} />
-      <group ref={g} userData={{ id: 'city' }}>
+      {/* Le groupe se pose au pied de la ville (milieu de la rangée du fond) : le rebond de clic l'agrandit autour de ce point, pas autour de l'origine du monde. */}
+      <group ref={g} position={[0, 0, -5]} userData={{ id: 'city' }}>
+        <group position={[0, 0, 5]}>
         <Static>
           {FAR.map(([x, z, w, d, h, m, kind], i) => (
             <Tower key={`f${i}`} x={x} z={z} w={w} d={d} h={h} m={m} kind={kind} seed={i + 10} far />
@@ -117,6 +119,7 @@ export function Skyline() {
           ))}
           <mesh ref={beacon} userData={LIVE} geometry={SPH} material={R.beacon} scale={0.05} position={[0.6, 4.2 + 1.62, -3.95]} />
         </Static>
+        </group>
       </group>
     </>
   )
