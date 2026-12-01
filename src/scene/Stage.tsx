@@ -10,6 +10,7 @@ import { pointer, reduceMotion } from './anim'
 import { coarsePointer } from '../motion'
 import { shadowTex } from './textures'
 import { Lights } from './Lights'
+import { Miniature, rawRender } from './Miniature'
 import { Hotspots } from './Hotspot'
 import { scenes } from './scenes'
 
@@ -41,6 +42,8 @@ export function Stage({ hotspotLayer }: { hotspotLayer: Layer }) {
       legacy
       linear
       flat
+      // L'anticrénelage se fait dans la cible de <Miniature> (multiéchantillonnée) : celui du canvas ne servirait à rien.
+      gl={{ antialias: rawRender }}
       // Le rythme des images est réglé par <FrameGovernor> (plein régime à l'action, 30 images/s au repos, rien si l'onglet est caché).
       frameloop="never"
     >
@@ -48,6 +51,7 @@ export function Stage({ hotspotLayer }: { hotspotLayer: Layer }) {
       <Framing zoom={room.zoom} />
       <ContextGuard onRestored={() => setEpoch((n) => n + 1)} />
       <Lights room={room} />
+      {!rawRender && <Miniature room={room} />}
       {/* ombre douce sous le diorama, pour l'effet « flotte » */}
       <mesh rotation-x={-Math.PI / 2} position={[-0.2, -1.8, -0.2]}>
         <planeGeometry args={[13, 13]} />

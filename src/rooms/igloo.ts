@@ -23,6 +23,8 @@ export const igloo: Room = {
   },
   // la banquise de l'igloo flotte sur une mer arctique (glaces, icebergs, kayak) : on recule pour la voir
   zoom: 0.84,
+  // la neige renvoie la lumière des lampes : un halo plus discret, sinon elle brûle au blanc autour du réchaud
+  grade: { bloom: [0.05, 0.4], threshold: [0.95, 0.86] },
   sky: { day: ['#eef4fa', '#d3e3f0', '#aec7de'], night: ['#163045', '#0d1d33', '#060c1c'] },
   light: {
     hemi: { sky: [0xeef6ff, 0x4f6fa0], ground: [0xa8a2a0, 0x5e4644], intensity: [0.66, 0.42] },

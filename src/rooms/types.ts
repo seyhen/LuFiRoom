@@ -203,4 +203,29 @@ export interface Room {
    * (la chambre sur son banc de nuages).
    */
   zoom?: number
+  /**
+   * L'étalonnage de la maquette (src/scene/Miniature.tsx), de jour puis de nuit : ce qui manque garde la valeur commune (`GRADE`).
+   * Il ne touche que la pièce et ses abords : le dehors lointain se fond dans le ciel CSS sans être étalonné.
+   */
+  grade?: Partial<Record<keyof Grade, DayNight<number>>>
+}
+
+/** Les réglages de l'étalonnage (voir src/scene/Miniature.tsx). */
+export interface Grade {
+  /** Chaleur : > 0 dore les lumières et bleuit les ombres, < 0 refroidit. */
+  warm: number
+  /** Contraste doux, en S (0 : aucun). */
+  contrast: number
+  /** Saturation (1 : inchangée). */
+  sat: number
+  /** Ombres relevées (0 : aucune). */
+  lift: number
+  /** Force du halo des lumières. */
+  bloom: number
+  /** Seuil du halo (luminance au-delà de laquelle un pixel rayonne). */
+  threshold: number
+  /** Flou du dehors (0 : net, 1 : le flou complet de la maquette). */
+  dof: number
+  /** Force de l'occlusion ambiante. */
+  ao: number
 }
