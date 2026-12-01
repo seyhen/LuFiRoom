@@ -11,6 +11,8 @@ import { coarsePointer } from '../motion'
 import { shadowTex } from './textures'
 import { Lights } from './Lights'
 import { Miniature, rawRender } from './Miniature'
+import { Reflections } from './Reflections'
+import { SoftShadows } from '@react-three/drei'
 import { Hotspots } from './Hotspot'
 import { scenes } from './scenes'
 
@@ -52,6 +54,9 @@ export function Stage({ hotspotLayer }: { hotspotLayer: Layer }) {
       <ContextGuard onRestored={() => setEpoch((n) => n + 1)} />
       <Lights room={room} />
       {!rawRender && <Miniature room={room} />}
+      {!rawRender && <Reflections room={room} />}
+      {/* ombres douces (PCSS) : nettes au contact, floues quand l'objet qui les porte est loin du sol */}
+      {!rawRender && <SoftShadows size={16} samples={10} focus={0.4} />}
       {/* ombre douce sous le diorama, pour l'effet « flotte » */}
       <mesh rotation-x={-Math.PI / 2} position={[-0.2, -1.8, -0.2]}>
         <planeGeometry args={[13, 13]} />
@@ -265,6 +270,7 @@ function useTapAndTurn(group: MutableRefObject<Group>, room: RoomData) {
     const pick = (x: number, y: number): ObjectId | null => {
       ndc.set((x / el.clientWidth) * 2 - 1, -(y / el.clientHeight) * 2 + 1)
       ray.setFromCamera(ndc, camera)
+      if (!group.current) return null // pendant un changement de pièce, la pièce peut être démontée
       for (let o: Object3D | null = ray.intersectObjects(group.current.children, true)[0]?.object ?? null; o; o = o.parent) {
         if (o.userData.id) return o.userData.id
       }

@@ -17,15 +17,22 @@ import type { V3 } from './parts'
 export type Blob =
   | { t: 'ell'; c: V3; r: V3; rot?: V3; color?: number; k?: number; op?: 'add' | 'sub' }
   | { t: 'cone'; a: V3; b: V3; ra: number; rb: number; color?: number; k?: number; op?: 'add' | 'sub' }
+  | { t: 'box'; c: V3; r: V3; round: number; rot?: V3; color?: number; k?: number; op?: 'add' | 'sub' }
 
 /** Un ellipsoïde de centre `c` et de demi-axes `r` (un nombre pour une sphère), incliné de `rot` (Euler XYZ, radians). */
 export const ell = (c: V3, r: V3 | number, o: { rot?: V3; color?: number; k?: number; op?: 'add' | 'sub' } = {}): Blob => ({ t: 'ell', c, r: typeof r === 'number' ? [r, r, r] : r, ...o })
 /** Un cône arrondi (une capsule qui s'effile) de `a` (rayon `ra`) à `b` (rayon `rb`) : pattes, queue, cou, oreilles. */
 export const cone = (a: V3, b: V3, ra: number, rb: number, o: { color?: number; k?: number; op?: 'add' | 'sub' } = {}): Blob => ({ t: 'cone', a, b, ra, rb, ...o })
+/**
+ * Une boîte arrondie de centre `c`, de demi-côtés `r`, aux arêtes arrondies de `round` (≤ le plus petit demi-côté), inclinée de `rot` :
+ * un meuble mou, un coussin, une couette, une assise moulée (2026-12-01, refonte des formes de la chambre).
+ */
+export const box = (c: V3, r: V3, round: number, o: { rot?: V3; color?: number; k?: number; op?: 'add' | 'sub' } = {}): Blob => ({ t: 'box', c, r, round, ...o })
 /** Le même volume, en miroir par rapport au plan `axis` = 0 (x, y ou z) : la paire d'yeux, d'oreilles, de pattes. */
 export function mirror(b: Blob, axis: 'x' | 'y' | 'z' = 'z'): Blob {
   const i = axis === 'x' ? 0 : axis === 'y' ? 1 : 2, f = (p: V3): V3 => p.map((v, j) => (j === i ? -v : v)) as V3
   if (b.t === 'cone') return { ...b, a: f(b.a), b: f(b.b) }
+  if (b.t === 'box') return { ...b, c: f(b.c), rot: b.rot && (b.rot.map((v, j) => (j === i ? v : -v)) as V3) }
   // le miroir d'une rotation : les deux autres axes changent de signe
   const rot = b.rot && (b.rot.map((v, j) => (j === i ? v : -v)) as V3)
   return { ...b, c: f(b.c), rot }
@@ -66,6 +73,13 @@ interface Compiled {
 
 function distance(p: Vector3, b: Compiled) {
   const s = b.src
+  if (s.t === 'box') {
+    q.copy(p).sub(b.c)
+    if (b.inv) q.applyMatrix4(b.inv)
+    const [rx, ry, rz] = s.r, rr = s.round
+    const dx = Math.abs(q.x) - rx + rr, dy = Math.abs(q.y) - ry + rr, dz = Math.abs(q.z) - rz + rr
+    return Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dy, dz), 0) - rr
+  }
   if (s.t === 'ell') {
     // un vecteur à part : `p` peut être `tmp` lui-même (le calcul des normales appelle field(tmp.set(...)))
     q.copy(p).sub(b.c)
@@ -95,13 +109,15 @@ function distance(p: Vector3, b: Compiled) {
 export type Parts = Blob | Parts[]
 const flatten = (p: Parts): Blob[] => (Array.isArray(p) ? p.flatMap(flatten) : [p])
 
-export function blob(parts: Parts, { h = 0.02, k: K = 0.04, paint, pad = 0.06 }: Opts = {}): BufferGeometry {
+export function blob(parts: Parts, { h: h0 = 0.02, k: K = 0.04, paint, pad = 0.06 }: Opts = {}): BufferGeometry {
+  // une peau 10 % plus fine qu'au départ (refonte du moteur, 2026-12-01) : créatures et coussins plus lisses en gros plan
+  const h = h0 * 0.9
   const list: Compiled[] = flatten(parts).map((src) => {
     let inv: Matrix4 | null = null
-    if (src.t === 'ell' && src.rot) inv = new Matrix4().makeRotationFromEuler(new Euler(...src.rot)).invert()
-    const ctr = new Vector3(...(src.t === 'ell' ? src.c : [(src.a[0] + src.b[0]) / 2, (src.a[1] + src.b[1]) / 2, (src.a[2] + src.b[2]) / 2]))
-    const rad = src.t === 'ell' ? Math.max(...src.r) : new Vector3(...src.a).distanceTo(new Vector3(...src.b)) / 2 + Math.max(src.ra, src.rb)
-    return { src, inv, c: new Vector3(...(src.t === 'ell' ? src.c : [0, 0, 0])), ctr, rad, col: new Color(src.color ?? 0xffffff), k: src.k ?? K, sub: src.op === 'sub' }
+    if (src.t !== 'cone' && src.rot) inv = new Matrix4().makeRotationFromEuler(new Euler(...src.rot)).invert()
+    const ctr = new Vector3(...(src.t !== 'cone' ? src.c : [(src.a[0] + src.b[0]) / 2, (src.a[1] + src.b[1]) / 2, (src.a[2] + src.b[2]) / 2]))
+    const rad = src.t === 'ell' ? Math.max(...src.r) : src.t === 'box' ? Math.hypot(...src.r) : new Vector3(...src.a).distanceTo(new Vector3(...src.b)) / 2 + Math.max(src.ra, src.rb)
+    return { src, inv, c: new Vector3(...(src.t !== 'cone' ? src.c : [0, 0, 0])), ctr, rad, col: new Color(src.color ?? 0xffffff), k: src.k ?? K, sub: src.op === 'sub' }
   })
   const adds = list.filter((b) => !b.sub), subs = list.filter((b) => b.sub)
   const field = (p: Vector3) => {
@@ -115,7 +131,7 @@ export function blob(parts: Parts, { h = 0.02, k: K = 0.04, paint, pad = 0.06 }:
   // la boîte englobante des volumes « add »
   const lo = new Vector3(1e9, 1e9, 1e9), hi = new Vector3(-1e9, -1e9, -1e9)
   for (const { src } of adds) {
-    const pts: V3[] = src.t === 'ell' ? [src.c] : [src.a, src.b], r = src.t === 'ell' ? Math.max(...src.r) : Math.max(src.ra, src.rb)
+    const pts: V3[] = src.t !== 'cone' ? [src.c] : [src.a, src.b], r = src.t === 'ell' ? Math.max(...src.r) : src.t === 'box' ? Math.hypot(...src.r) : Math.max(src.ra, src.rb)
     for (const q of pts) for (let i = 0; i < 3; i++) { lo.setComponent(i, Math.min(lo.getComponent(i), q[i] - r)); hi.setComponent(i, Math.max(hi.getComponent(i), q[i] + r)) }
   }
   lo.subScalar(pad); hi.addScalar(pad)

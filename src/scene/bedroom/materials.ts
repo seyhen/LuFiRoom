@@ -57,6 +57,8 @@ export const B = {
   soil: gummy(0x5a4046, { roughness: 0.9, clearcoat: 0 }),
   /** Le dedans d'un pot ouvert (Vessel) : on le voit de l'intérieur. */
   potInner: gummy(0x58b3a3, { side: BackSide }),
+  /** Plastique moulé et laqué (le piètement de la chaise) : la couleur vient des sommets (blob). */
+  vinyl: skin({ roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25, sheen: 0 }),
   /** Peluche, velours, chaussons : la couleur vient des sommets (blob). */
   plush: skin({ roughness: 0.82, clearcoat: 0.08, emissive: 0xffffff, emissiveIntensity: 0.12 }),
 }

@@ -3,7 +3,6 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { DepthTexture, HalfFloatType, LinearFilter, NearestFilter, ShaderMaterial, UnsignedIntType, Vector2, WebGLRenderTarget, type OrthographicCamera } from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import type { DayNight, Grade, Room } from '../rooms/types'
-import { coarsePointer } from '../motion'
 import { smooth } from '../math'
 import { mood } from './anim'
 
@@ -11,16 +10,17 @@ import { mood } from './anim'
 //
 // 1. La scène se dessine dans une cible multiéchantillonnée (l'anticrénelage du canvas est coupé) qui garde sa profondeur.
 // 2. Occlusion ambiante, à mi-résolution, depuis la seule profondeur : la caméra est orthographique, la profondeur est linéaire et la
-//    position d'un pixel se lit directement. 16 échantillons (10 sur téléphone) tournés selon une matrice de Bayer 4 × 4, lissés à
+//    position d'un pixel se lit directement. 12 échantillons (les mêmes sur ordinateur et téléphone) tournés selon une matrice de Bayer 4 × 4, lissés à
 //    l'écran sur 4 × 4 en respectant les bords : les coins, le dessous des meubles et les contacts s'assombrissent doucement.
 //    La même passe écrit le « lointain » de chaque pixel : 0 dans la pièce et ses abords, 1 loin dehors.
 // 3. Flou de profondeur : une copie floue à mi-résolution, mêlée au lointain. La pièce reste nette, le dehors s'adoucit.
 // 4. Halo : ce qui brille (lampes, fenêtres, flammes, guirlandes) rayonne, surtout la nuit (quart de résolution).
-// 5. Étalonnage filmique de la pièce et de ses abords : saturation, ombres relevées et froides, lumières dorées, contraste en S.
+// 5. Grain de photo très fin (il casse les bandes des dégradés).
+// 6. Étalonnage filmique de la pièce et de ses abords : saturation, ombres relevées et froides, lumières dorées, contraste en S.
 //    Le lointain n'est pas étalonné : il se fond dans le ciel CSS (skyFade), qui doit le rejoindre sans couture.
 // Tout est en couleurs prémultipliées (le canvas est transparent sur le ciel CSS) : un halo sur le ciel s'y ajoute comme une lumière.
 //
-// `?brut` dans l'adresse : sans ce rendu (comparaison, ou machine trop lente).
+// `?brut` dans l'adresse : sans ce rendu (comparaison). Sans carte graphique, le rendu simple aussi (voir `rawRender`).
 
 /** L'étalonnage commun, de jour puis de nuit (chaque pièce peut le changer : `grade` de sa fiche). */
 export const GRADE: Record<keyof Grade, DayNight<number>> = {
@@ -34,7 +34,22 @@ export const GRADE: Record<keyof Grade, DayNight<number>> = {
   ao: [1.3, 1.1],
 }
 
-export const rawRender = typeof location !== 'undefined' && /[?&]brut\b/.test(location.search)
+/**
+ * Sans carte graphique (rendu logiciel : SwiftShader, llvmpipe), la maquette coûterait plusieurs secondes par image : le rendu simple
+ * prend le relais (c'est aussi le cas du test de fumée et des captures, sauf `?maquette` dans l'adresse, qui force la maquette).
+ */
+const softwareGL = (() => {
+  try {
+    const c = document.createElement('canvas'), g = (c.getContext('webgl2') ?? c.getContext('webgl')) as WebGLRenderingContext | null
+    if (!g) return false
+    const ext = g.getExtension('WEBGL_debug_renderer_info'), r = ext ? String(g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ''
+    g.getExtension('WEBGL_lose_context')?.loseContext()
+    return /swiftshader|llvmpipe|software/i.test(r)
+  } catch {
+    return false
+  }
+})()
+export const rawRender = /[?&]brut\b/.test(location.search) || (softwareGL && !/[?&]maquette\b/.test(location.search))
 
 const VERT = /* glsl */ `varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
@@ -119,7 +134,7 @@ void main() {
 const OUT_FRAG = /* glsl */ `
 uniform sampler2D tColor, tAO, tDof, tBloom;
 uniform vec2 uAOTexel;
-uniform float uDof, uBloom, uWarm, uContrast, uSat, uLift;
+uniform float uDof, uBloom, uWarm, uContrast, uSat, uLift, uGrain, uTime;
 varying vec2 vUv;
 
 vec3 grade(vec3 x) {
@@ -150,6 +165,9 @@ void main() {
   c = mix(c, texture2D(tDof, vUv), far * uDof);
   if (c.a > 0.002) c.rgb = mix(c.rgb, grade(c.rgb / c.a) * c.a, 1.0 - far);
   c.rgb += texture2D(tBloom, vUv).rgb * uBloom;
+  // un grain de photo, très fin, qui bouge : il casse aussi les bandes des dégradés (lumière d'une lampe sur un mur)
+  float n = fract(sin(dot(gl_FragCoord.xy + fract(uTime * 7.13) * 91.7, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  c.rgb += n * uGrain * c.a * (1.0 - far);
   gl_FragColor = c;
 }`
 
@@ -176,12 +194,12 @@ export function Miniature({ room }: { room: Room }) {
     const aoMat = mat(AO_FRAG, {
       tDepth: { value: depth }, uTexel: { value: new Vector2() }, uFrustum: { value: [0, 0, 0, 0] }, uNear: { value: 0 }, uFar: { value: 1 },
       uRadius: { value: 0.55 }, uStrength: { value: 1 }, uCamWorld: { value: camera.matrixWorld },
-    }, { SAMPLES: coarsePointer ? 10 : 16 })
+    }, { SAMPLES: 12 })
     const blurMat = mat(BLUR_FRAG, { tSrc: { value: null }, uDir: { value: new Vector2() } })
     const brightMat = mat(BRIGHT_FRAG, { tSrc: { value: color.texture }, uTexel: { value: new Vector2() }, uThreshold: { value: 0.8 } })
     const outMat = mat(OUT_FRAG, {
       tColor: { value: color.texture }, tAO: { value: ao.texture }, tDof: { value: dofB.texture }, tBloom: { value: glowB.texture },
-      uAOTexel: { value: new Vector2() }, uDof: { value: 0 }, uBloom: { value: 0 }, uWarm: { value: 0 }, uContrast: { value: 0 }, uSat: { value: 1 }, uLift: { value: 0 },
+      uAOTexel: { value: new Vector2() }, uDof: { value: 0 }, uBloom: { value: 0 }, uWarm: { value: 0 }, uContrast: { value: 0 }, uSat: { value: 1 }, uLift: { value: 0 }, uGrain: { value: 0.022 }, uTime: { value: 0 },
     })
     const quad = new FullScreenQuad()
     return { depth, color, ao, dofA, dofB, glowA, glowB, aoMat, blurMat, brightMat, outMat, quad, full: new Vector2(), half: new Vector2(), quarter: new Vector2() }
@@ -217,7 +235,7 @@ export function Miniature({ room }: { room: Room }) {
     }
   }, [gl, res])
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
     const e = smooth(mood.night), g = room.grade
     const { quad, aoMat, blurMat, brightMat, outMat } = res
     const blur = (src: WebGLRenderTarget, dst: WebGLRenderTarget, x: number, y: number) => {
@@ -264,6 +282,7 @@ export function Miniature({ room }: { room: Room }) {
     o.uContrast.value = pick(g, 'contrast', e)
     o.uSat.value = pick(g, 'sat', e)
     o.uLift.value = pick(g, 'lift', e)
+    o.uTime.value = clock.elapsedTime
     quad.material = outMat
     gl.setRenderTarget(null)
     quad.render(gl)

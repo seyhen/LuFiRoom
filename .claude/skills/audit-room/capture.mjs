@@ -8,6 +8,7 @@
 // - --mobile : 390 × 844 tactile au lieu de 1440 × 900.   --sounds : allume tous les sons de la pièce avant la capture.
 // - --check : lance aussi overlaps.js et coplanar.js (jour) et écrit leurs lignes dans <dossier>/checks.json.
 // - --once=d ou n : une seule vue par pièce (moitié moins de temps).
+// - --brut : le rendu simple (sans la maquette : occlusion, flou, halo, étalonnage), celui de la machine sans carte graphique.
 // Une seule page, un seul navigateur : le rendu est logiciel (1 image par seconde), deux navigateurs font expirer les captures.
 // LOFI_URL change l'adresse (défaut http://localhost:5173), LOFI_CHROMIUM le binaire.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -37,7 +38,8 @@ const page = await browser.newPage(mobile
 page.setDefaultTimeout(180000)
 page.on('pageerror', (e) => console.log('ERREUR page :', e.message))
 page.on('console', (m) => { if (m.type() === 'error') console.log('ERREUR console :', m.text().slice(0, 200)) })
-await page.goto(`${url}/?room=${ids[0]}&go`, { waitUntil: 'load' })
+// `&maquette` : le rendu « maquette » (Miniature.tsx), coupé d'office sous rendu logiciel ; `--brut` capture le rendu simple.
+await page.goto(`${url}/?room=${ids[0]}&go${flags.includes('--brut') ? '' : '&maquette'}`, { waitUntil: 'load' })
 await page.waitForFunction(() => window.__lofi && !document.getElementById('splash'), null, { timeout: 240000 })
 
 // Change de pièce / de moment, attend des images (pas des secondes), rend les compteurs de dessin.

@@ -47,7 +47,14 @@ export function ReadingNook() {
         </group>
       </group>
       {/* tabouret */}
-      <Part geo={cyl(0.27, 0.27, 0.05, 28)} m={M.woodLight} p={[2.82, 0.5, 0.5]} />
+      {/* l'assise du tabouret : un disque au chant roulé, et un anneau d'entretoise entre les pieds */}
+      <Part geo={cyl(0.25, 0.25, 0.05, 32)} m={M.woodLight} p={[2.82, 0.5, 0.5]} />
+      <Part m={M.woodLight} p={[2.82, 0.5, 0.5]} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[0.25, 0.025, 10, 40]} />
+      </Part>
+      <Part m={M.woodLeg} p={[2.82, 0.2, 0.5]} rotation-x={Math.PI / 2} castShadow={false}>
+        <torusGeometry args={[0.178, 0.014, 8, 32]} />
+      </Part>
       {[0, 1, 2].map((i) => {
         const a = (i / 3) * TAU + 0.6
         return <Part key={i} geo={cyl(0.03, 0.025, 0.5, 10)} m={M.woodLeg} p={[2.82 + Math.cos(a) * 0.17, 0.24, 0.5 + Math.sin(a) * 0.17]} rotation={[-Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12]} />

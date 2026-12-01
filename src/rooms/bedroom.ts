@@ -12,6 +12,8 @@ export const bedroom: Room = {
   description: 'Chambre lofi en 3D isométrique : lit avec un chat, bureau avec radio et ventilateur, fenêtre, nuage, lampe champignon.',
   // la chambre flotte sur un banc de nuages : on recule pour voir le décor autour
   zoom: 0.92,
+  // la lampe de chevet est tout près du mur clair : un halo de nuit plus discret, sinon elle brûle en tache blanche
+  grade: { bloom: [0.06, 0.4], threshold: [0.93, 0.88] },
   sky: { day: ['#f7f1fa', '#e7dcf0', '#d2c1e3'], night: ['#342d66', '#211c44', '#13102a'] },
   light: {
     hemi: { sky: [0xfff4fb, 0x6c6db8], ground: [0xbca8d0, 0x2c2448], intensity: [0.62, 0.42] },

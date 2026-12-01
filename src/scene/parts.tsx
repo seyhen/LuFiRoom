@@ -60,11 +60,14 @@ export function worldUV(g: BufferGeometry, size = 1, along: 'x' | 'z' = 'x') {
   })
 }
 
+// Un quart de pans en plus qu'au départ (refonte du moteur, 2026-12-01) : les silhouettes rondes (pots, tasses, pieds) restent lisses en
+// gros plan, la même chose sur ordinateur et sur téléphone (une seule qualité, au juste milieu).
+const SEG = 1.25
 export const cyl = (rt: number, rb: number, h: number, seg = 24) =>
-  memo(`c${rt},${rb},${h},${seg}`, () => new CylinderGeometry(rt, rb, h, seg))
+  memo(`c${rt},${rb},${h},${seg}`, () => new CylinderGeometry(rt, rb, h, Math.round(seg * SEG)))
 
 /** Sphère unité : mise à l'échelle, elle fait toutes les formes ovales. */
-export const SPH = new SphereGeometry(1, 32, 22)
+export const SPH = new SphereGeometry(1, 40, 26)
 /** Sphères allégées (20x12 : 456 triangles, 12x8 : 176) pour les séries instanciées et les petits éléments ; SPH reste pour les grosses formes lisses (clearcoat). */
 export const SPH_MID = new SphereGeometry(1, 20, 12)
 export const SPH_LO = new SphereGeometry(1, 12, 8)

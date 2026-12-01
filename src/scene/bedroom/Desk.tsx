@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { rand } from '../../math'
 import { M } from '../materials'
-import { Batch, Part, cyl, noRay, rbox, type Item } from '../parts'
+import { Batch, Part, SPH, cyl, noRay, rbox, type Item } from '../parts'
 import { reduceMotion, useParticles } from '../anim'
 import { wispTex, wispTexes } from '../textures'
 import { B } from './materials'
@@ -31,9 +31,18 @@ export function Desk() {
   })
   return (
     <>
-      <Part geo={rbox(2.6, 0.12, 1.0, 0.05)} m={M.woodLight} p={[1.6, 1.29, -2.5]} />
+      {/* plateau au chant arrondi, ceinture, et un tiroir à droite (il dépasse de la ceinture : pas de grésillement) */}
+      <Part geo={rbox(2.6, 0.12, 1.0, 0.06)} m={M.woodLight} p={[1.6, 1.29, -2.5]} />
+      <Part geo={rbox(2.3, 0.12, 0.84, 0.04)} m={M.woodLeg} p={[1.6, 1.17, -2.5]} />
+      <Part geo={rbox(0.74, 0.15, 0.06, 0.035)} m={M.woodLight} p={[2.3, 1.16, -2.065]} />
+      <Part geo={cyl(0.035, 0.035, 0.04, 14)} m={M.butter} p={[2.3, 1.16, -2.02]} rotation-x={Math.PI / 2} castShadow={false} />
+      <Part geo={SPH} m={M.butter} scale={[0.04, 0.04, 0.025]} p={[2.3, 1.16, -1.995]} castShadow={false} />
+      {/* pieds fuselés, chaussés d'un patin */}
       {LEGS.map(([x, z]) => (
-        <Part key={`${x}${z}`} geo={cyl(0.045, 0.04, 1.23, 12)} m={M.woodLeg} p={[x, 0.615, z]} />
+        <group key={`${x}${z}`}>
+          <Part geo={cyl(0.055, 0.032, 1.12, 14)} m={M.woodLeg} p={[x, 0.62, z]} />
+          <Part geo={SPH} m={M.plum} scale={[0.04, 0.03, 0.04]} p={[x, 0.03, z]} castShadow={false} />
+        </group>
       ))}
       <Part geo={rbox(1.15, 0.014, 0.52, 0.01)} m={B.lilac} p={[1.3, 1.357, -2.3]} castShadow={false} />
       <Part geo={rbox(0.6, 0.03, 0.4, 0.015)} m={B.notebook} p={[1.3, 1.372, -2.1]} rotation-y={0.12} />

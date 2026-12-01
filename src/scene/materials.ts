@@ -11,6 +11,23 @@ ShaderChunk.lights_pars_begin = ShaderChunk.lights_pars_begin.replace(
   '$1\n\tif ( cutoffDistance > 0.0 && decayExponent > 0.0 ) return pow( saturate( 1.0 - lightDistance / cutoffDistance ), decayExponent );\n\treturn 1.0;\n}',
 )
 
+// - l'environnement (Reflections.tsx) ne donne que des reflets : sa part diffuse délavait les couleurs réglées pièce par pièce
+//   (essai du 2026-12-01). La lumière ambiante reste celle de l'hémisphère de chaque pièce.
+ShaderChunk.lights_fragment_maps = ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
+
+// - la lumière « gomme » : comme dans un bonbon, la lumière directe déborde un peu au-delà de la ligne d'ombre (diffusion enveloppée)
+//   et s'y teinte de la couleur saturée de la matière, comme si elle traversait la gomme. Les faces à contre-jour gardent leur ombre ;
+//   c'est la bordure entre lumière et ombre qui s'adoucit et rougeoie (refonte du moteur, 2026-12-01).
+ShaderChunk.lights_physical_pars_fragment = ShaderChunk.lights_physical_pars_fragment
+  .replace(
+    'vec3 irradiance = dotNL * directLight.color;',
+    `vec3 irradiance = dotNL * directLight.color;
+	float gumWrap_ = saturate( ( dot( geometryNormal, directLight.direction ) + 0.35 ) / 1.35 );
+	vec3 gumTint_ = mix( vec3( 1.0 ), material.diffuseColor / max( max( material.diffuseColor.r, max( material.diffuseColor.g, material.diffuseColor.b ) ), 1e-3 ), 0.75 );
+	vec3 gumIrradiance_ = irradiance + max( gumWrap_ - dotNL, 0.0 ) * 0.55 * directLight.color * gumTint_;`,
+  )
+  .replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', 'reflectedLight.directDiffuse += gumIrradiance_ * BRDF_Lambert( material.diffuseColor );')
+
 // Gummy : un peu brillant, vernis doux.
 export const gummy = (color: number, o: MeshPhysicalMaterialParameters = {}) =>
   new MeshPhysicalMaterial({ color, roughness: 0.46, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.3, ...o })
@@ -31,7 +48,8 @@ export const far = (color: number, o: MeshPhysicalMaterialParameters = {}) => {
 export const farOf = (m: MeshStandardMaterial) => new MeshStandardMaterial().copy(m)
 
 /** Gummy dont la couleur vient des sommets (voir `blob.ts` : une créature d'une seule peau). */
-export const skin = (o: MeshPhysicalMaterialParameters = {}) => gummy(0xffffff, { vertexColors: true, roughness: 0.62, clearcoat: 0.25, ...o })
+// Un reflet de velours (sheen) au bord des silhouettes : le pelage, la peluche, les tissus se lisent doux au lieu de plastique.
+export const skin = (o: MeshPhysicalMaterialParameters = {}) => gummy(0xffffff, { vertexColors: true, roughness: 0.62, clearcoat: 0.25, sheen: 0.3, sheenRoughness: 0.7, sheenColor: 0xffffff, ...o })
 
 /** Palette partagée. */
 export const M = {
