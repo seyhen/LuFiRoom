@@ -1,7 +1,7 @@
-import { ExtrudeGeometry, Path, Shape } from 'three'
+import { ExtrudeGeometry, LatheGeometry, Path, Shape, Vector2 } from 'three'
 import { TAU } from '../../math'
 import { M } from '../materials'
-import { Batch, Part, cyl, orient, type Item, type V3 } from '../parts'
+import { Batch, Part, SPH, cyl, orient, type Item, type V3 } from '../parts'
 import { B } from './materials'
 
 // Une feuille de monstera : un cœur long, percé de trous (pointe vers +y, face vers +z).
@@ -33,15 +33,30 @@ GREENS.forEach((c, k) => {
   leaves.push({ p: e, s: 0.95 + 0.25 * ((k * 7) % 3) * 0.5, r: orient(ld), c })
 })
 
-/** Monstera dans un pot crème à liseré rose, dans le coin. */
+// Le pot : un galbe tourné (pied étroit, ventre, col qui s'évase en lèvre roulée), crème, une bande rose au ventre, posé sur sa
+// soucoupe. On voit la terre dedans, un peu sous la lèvre, avec deux galets.
+const POT_PROFILE = new LatheGeometry(
+  [[0.17, 0], [0.2, 0.02], [0.27, 0.16], [0.29, 0.3], [0.28, 0.4], [0.3, 0.45], [0.32, 0.47], [0.31, 0.49], [0.29, 0.48], [0.27, 0.45], [0.26, 0.3], [0.2, 0.06]].map(([x, y]) => new Vector2(x, y)),
+  40,
+)
+POT_PROFILE.computeVertexNormals()
+
+/** Monstera dans un pot crème galbé à bande rose, sur sa soucoupe, dans le coin. */
 export function Monstera({ position = [-2.5, 0, 2.45] }: { position?: V3 }) {
   return (
     <group position={position}>
-      <Part geo={cyl(0.3, 0.23, 0.46, 28)} m={M.cream} p={[0, 0.23, 0]} />
-      <Part m={B.blush} p={[0, 0.455, 0]} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[0.3, 0.025, 8, 28]} />
+      <Part geo={cyl(0.27, 0.25, 0.04, 40)} m={B.blush} p={[0, 0.02, 0]} />
+      <Part m={B.blush} p={[0, 0.04, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+        <torusGeometry args={[0.26, 0.015, 8, 40]} />
       </Part>
-      <Part geo={cyl(0.27, 0.27, 0.03, 24)} m={B.soil} p={[0, 0.48, 0]} />
+      <Part geo={POT_PROFILE} m={M.cream} p={[0, 0.04, 0]} />
+      <Part m={B.blush} p={[0, 0.3, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+        <torusGeometry args={[0.288, 0.018, 8, 40]} />
+      </Part>
+      <Part geo={cyl(0.26, 0.24, 0.03, 32)} m={B.soil} p={[0, 0.47, 0]} castShadow={false} />
+      {[[0.12, 0.08], [-0.1, -0.12]].map(([x, z], i) => (
+        <Part key={i} geo={SPH} m={M.cream} scale={[0.035, 0.02, 0.028]} p={[x, 0.49, z]} rotation-y={i * 1.3} castShadow={false} />
+      ))}
       <Batch geo={cyl(1, 1, 1, 6)} m={B.trim} items={stems} />
       <Batch geo={leaf} m={B.trim} items={leaves} shadow />
     </group>

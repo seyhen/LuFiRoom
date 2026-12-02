@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CatmullRomCurve3, SphereGeometry, TubeGeometry, Vector3, type Group, type Material } from 'three'
+import { CatmullRomCurve3, LatheGeometry, SphereGeometry, TubeGeometry, Vector2, Vector3, type Group, type Material } from 'three'
 import { smooth } from '../../../math'
 import { blob, cone, ell } from '../../blob'
 import { mood, reduceMotion } from '../../anim'
@@ -76,8 +76,18 @@ export function Plushies() {
 }
 
 // ───────── les ballons attachés au banc de gauche ─────────
-const BALLOON = new SphereGeometry(1, 14, 10)
-const KNOT = new SphereGeometry(1, 7, 5)
+// Un ballon : une goutte tournée (plus large en haut, qui se pince vers le nœud), lisse, et son nœud en bourrelet.
+const BALLOON = new LatheGeometry(
+  Array.from({ length: 25 }, (_, i) => {
+    const t = i / 24, a = Math.PI * (1 - t) // du bas (a = π) au sommet (a = 0)
+    const low = Math.max(0, -Math.cos(a)) // 0 sur la moitié haute, 1 tout en bas
+    const r = Math.sin(a) * (1 - 0.32 * low * low)
+    return new Vector2(Math.max(0.0001, r), Math.cos(a) - 0.12 * low ** 3)
+  }),
+  36,
+)
+BALLOON.computeVertexNormals()
+const KNOT = new SphereGeometry(1, 14, 10)
 const BALLOONS: { at: V3; mat: Material; s: number; ph: number }[] = [
   { at: S(-5.6, 0.9, 1.2), mat: K.balloonPink, s: 0.52, ph: 0 },
   { at: S(-6.4, 2.0, 0.4), mat: K.balloonMint, s: 0.46, ph: 2 },
@@ -91,7 +101,7 @@ export function Balloons() {
   const threads = useMemo(
     () =>
       BALLOONS.map((b) => {
-        const top = new Vector3(...b.at).add(new Vector3(0, -b.s * 1.05, 0))
+        const top = new Vector3(...b.at).add(new Vector3(0, -b.s * 1.24 - 0.08, 0))
         const mid = top.clone().lerp(new Vector3(...KNOT_AT), 0.5).add(new Vector3(0.12, 0, -0.12))
         return new TubeGeometry(new CatmullRomCurve3([top, mid, new Vector3(...KNOT_AT)]), 10, 0.012, 4)
       }),
@@ -110,8 +120,9 @@ export function Balloons() {
       {BALLOONS.map((b, i) => (
         <group key={i}>
           <group ref={(o) => void (g.current[i] = o)} position={b.at}>
-            <Part geo={BALLOON} m={b.mat} scale={[b.s, b.s * 1.2, b.s]} castShadow={false} />
-            <Part geo={KNOT} m={b.mat} p={[0, -b.s * 1.2 - 0.02, 0]} scale={[0.06, 0.05, 0.06]} castShadow={false} />
+            <Part geo={BALLOON} m={b.mat} scale={[b.s, b.s * 1.1, b.s]} castShadow={false} />
+            <Part geo={KNOT} m={b.mat} p={[0, -b.s * 1.24 - 0.02, 0]} scale={[0.07, 0.045, 0.07]} castShadow={false} />
+            <Part geo={KNOT} m={b.mat} p={[0, -b.s * 1.24 - 0.065, 0]} scale={[0.035, 0.04, 0.035]} castShadow={false} />
           </group>
           <mesh geometry={threads[i]} material={K.thread} raycast={noRay} />
         </group>

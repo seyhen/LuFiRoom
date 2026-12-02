@@ -36,6 +36,12 @@ const BOOKS: Item[] = [
   { p: [-2.46, 0.27, 1.05], s: [0.46, 0.08, 0.37], r: [0, 0.5, 0], c: 0xfff5e6 },
 ]
 
+// Le dos de chaque livre de la pile (le côté +x, vers la pièce) : une étiquette crème au milieu.
+const LABELS: Item[] = BOOKS.filter((_, i) => i % 2 === 0).map((b) => {
+  const [sx, , sz] = b.s as [number, number, number], ry = b.r![1]
+  return { p: [b.p[0] + Math.cos(ry) * sx * 0.5 + 0.004, b.p[1], b.p[2] - Math.sin(ry) * sx * 0.5], s: [0.008, 0.05, sz * 0.45], r: [0, ry, 0], c: 0xfff5e6 }
+})
+
 /** Chaussons et pile de livres posés par terre. */
 export function Slippers() {
   return (
@@ -44,6 +50,7 @@ export function Slippers() {
         <Part key={x} geo={SLIPPER} m={B.plush} p={[x, 0.066, z]} rotation-y={r} />
       ))}
       <Batch geo={rbox(1, 1, 1, 0.1)} m={B.trim} items={BOOKS} shadow />
+      <Batch geo={rbox(1, 1, 1, 0.3)} m={B.trim} items={LABELS} />
     </>
   )
 }

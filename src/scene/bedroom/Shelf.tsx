@@ -1,5 +1,5 @@
 import { M } from '../materials'
-import { Part, cyl, rbox } from '../parts'
+import { Batch, Part, SPH, cyl, rbox, type Item } from '../parts'
 import { Candles } from '../objects/Candles'
 import { Vines } from '../nature/Vines'
 import { B } from './materials'
@@ -23,6 +23,17 @@ const BOOKS = (() => {
   })
 })()
 
+// Sur le dos de chaque livre (la face +z, vers la pièce) : deux filets crème en haut et en bas, et une étiquette au milieu.
+const SPINES: Item[] = BOOKS.flatMap((b) => {
+  const c = Math.cos(b.tilt), s = Math.sin(b.tilt)
+  const at = (dy: number): [number, number, number] => [b.x - s * dy, b.y + c * dy, -2.695]
+  return [
+    { p: at(b.h / 2 - 0.05), s: [b.w * 0.9, 0.012, 0.01], r: [0, 0, b.tilt], c: 0xfff5e6 },
+    { p: at(-b.h / 2 + 0.05), s: [b.w * 0.9, 0.012, 0.01], r: [0, 0, b.tilt], c: 0xfff5e6 },
+    { p: at(0.02), s: [b.w * 0.6, 0.07, 0.01], r: [0, 0, b.tilt], c: 0xfff5e6 },
+  ]
+})
+
 const CANDLE = [{ p: [-0.93, 2.34, -2.8] as [number, number, number], h: 0.15, r: 0.065 }]
 
 /** Étagère sur équerres : livres, cadre photo, bougie, pot d'où retombe une plante. Trois cadres au mur au-dessus. */
@@ -30,12 +41,21 @@ export function Shelf() {
   return (
     <>
       <Part geo={rbox(1.7, 0.08, 0.34, 0.03)} m={M.woodLight} p={[-1.35, 2.3, -2.83]} />
+      {/* équerres en volute : un quart de tore sous la planche, une boule au bout */}
       {[-2.0, -0.7].map((x) => (
-        <Part key={x} geo={rbox(0.05, 0.2, 0.26, 0.02)} m={B.trim} p={[x, 2.17, -2.86]} castShadow={false} />
+        <group key={x} position={[x, 2.26, -2.97]}>
+          <group rotation-y={-Math.PI / 2}>
+            <Part m={B.trim} rotation-z={-Math.PI / 2} castShadow={false}>
+              <torusGeometry args={[0.2, 0.022, 8, 16, Math.PI / 2]} />
+            </Part>
+          </group>
+          <Part geo={SPH} m={B.trim} scale={0.03} p={[0, -0.2, 0]} castShadow={false} />
+        </group>
       ))}
       {BOOKS.map((b, i) => (
         <Part key={i} geo={rbox(b.w, b.h, 0.26, 0.025)} m={b.m} p={[b.x, b.y, -2.83]} rotation-z={b.tilt} />
       ))}
+      <Batch geo={rbox(1, 1, 1, 0.3)} m={B.trim} items={SPINES} />
       {/* petit cadre photo debout */}
       <group position={[-1.13, 2.34, -2.86]} rotation-y={0.2}>
         <Part geo={rbox(0.22, 0.28, 0.03, 0.015)} m={M.plum} p={[0, 0.15, 0]} rotation-x={-0.1} />

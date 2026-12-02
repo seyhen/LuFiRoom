@@ -1,5 +1,6 @@
-# Vérifications à chaque push et à chaque pull request : build TypeScript, musique des stations, test de fumée dans Chromium
-# (toutes les pièces, téléphone et ordinateur), et contrôle des fichiers son. Voir la section « Commandes » de CLAUDE.md.
+# Vérifications à chaque push et à chaque pull request : build TypeScript, traductions, crédits, tests unitaires, musique des stations
+# et contrôle des fichiers son. Le test de fumée (npm run test:smoke) ne tourne plus ici (demande du propriétaire, 2026-12-02) :
+# il se lance à la main. Voir la section « Commandes » de CLAUDE.md.
 name: CI
 
 on:
@@ -16,9 +17,9 @@ permissions:
 
 jobs:
   app:
-    name: Build, stations, test navigateur
+    name: Build, tests unitaires, stations
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -45,21 +46,6 @@ jobs:
 
       - name: Musique des stations
         run: npm run stations
-
-      # Le Chromium de la version de Playwright du dépôt, et les bibliothèques système qu'il demande.
-      - name: Chromium pour Playwright
-        run: npx playwright install --with-deps chromium
-
-      - name: Test de fumée (toutes les pièces, 390 px et ordinateur)
-        run: npm run test:smoke
-
-      - name: Captures des pièces en échec
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: captures-test-de-fumee
-          path: test-results/
-          if-no-files-found: ignore
 
   audio:
     name: Contrôle des sons (audio:check)

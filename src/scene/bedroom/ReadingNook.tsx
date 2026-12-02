@@ -1,8 +1,8 @@
 import { Color } from 'three'
 import { TAU } from '../../math'
 import { M } from '../materials'
-import { Part, cyl, rbox } from '../parts'
-import { blob, ell } from '../blob'
+import { Part, cyl } from '../parts'
+import { blob, box, ell } from '../blob'
 import { Candles } from '../objects/Candles'
 import { B } from './materials'
 
@@ -29,6 +29,16 @@ const POUF = blob(
   },
 )
 
+// Le coussin : carré, gonflé au milieu, les quatre coins qui pointent un peu (une boîte très ronde, un ventre, et quatre cornes).
+const CUSHION = blob(
+  [
+    box([0, 0, 0], [0.17, 0.17, 0.04], 0.04, { color: 0xf6c3d3 }),
+    ell([0, 0, 0], [0.16, 0.16, 0.07], { color: 0xf6c3d3, k: 0.06 }),
+    ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, y]) => ell([x * 0.165, y * 0.165, 0], [0.035, 0.035, 0.025], { color: 0xf6c3d3, k: 0.04 })),
+  ],
+  { h: 0.012, k: 0.04 },
+)
+
 /** Coin lecture : pouf-poire en velours menthe avec un coussin rose, tabouret en bois et une bougie qui brille la nuit (le diffuseur d'huiles est dessus : Diffuser). */
 export function ReadingNook() {
   return (
@@ -37,7 +47,7 @@ export function ReadingNook() {
         <Part geo={POUF} m={B.plush} />
         {/* le coussin calé contre le dossier, un peu de travers */}
         <group position={[-0.2, 0.62, 0.04]} rotation={[0, Math.PI / 2, 0.42]}>
-          <Part geo={rbox(0.36, 0.36, 0.12, 0.06)} m={B.blush} />
+          <Part geo={CUSHION} m={B.plush} />
           {/* le bouton capitonné, sur la face qui regarde la pièce */}
           {[1, -1].map((s) => (
             <Part key={s} m={B.blushDeep} p={[0, 0, s * 0.058]} castShadow={false}>

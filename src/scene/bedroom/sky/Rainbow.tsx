@@ -11,7 +11,7 @@ const R0 = 5.6, STEP = 0.3
 /** Un arc-en-ciel doux, tendre : six boudins pastel côte à côte dans un seul maillage (la couleur vient des sommets). */
 export function rainbowGeo() {
   const parts = BANDS.map((c, i) => {
-    const g = new TorusGeometry(R0 - i * STEP, 0.15, 6, 40, Math.PI)
+    const g = new TorusGeometry(R0 - i * STEP, 0.15, 12, 96, Math.PI)
     g.scale(1, 1, 0.55)
     const col = new Color(c), n = g.attributes.position.count
     g.setAttribute('color', new Float32BufferAttribute(Array.from({ length: n }, () => [col.r, col.g, col.b]).flat(), 3))

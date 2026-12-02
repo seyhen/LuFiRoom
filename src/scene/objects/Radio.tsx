@@ -3,11 +3,25 @@ import { useFrame } from '@react-three/fiber'
 import type { Group, Mesh } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { rand } from '../../math'
-import { M } from '../materials'
+import { M, skin } from '../materials'
+import { blob, box, ell } from '../blob'
 import { Part, SPH, cyl, rbox } from '../parts'
 import { useParticles, useSquash } from '../anim'
 import { noteTexA, noteTexB } from '../textures'
 import type { V3 } from '../parts'
+
+// Le corps de la radio, d'une seule peau laquée (blob) : un galet menthe aux bords très ronds, une façade crème un peu bombée qui
+// porte le haut-parleur et le cadran, un liseré plus foncé où elles se rejoignent, et quatre petits pieds.
+const MINT = 0x8fd8c6, CREAM = 0xfff3e2, DEEP = 0x58b3a3
+const BODY = blob(
+  [
+    box([0, 0.26, 0], [0.42, 0.24, 0.17], 0.14, { color: MINT }),
+    box([0.01, 0.25, 0.155], [0.38, 0.2, 0.03], 0.03, { color: CREAM, k: 0.03 }),
+    ...[[-0.3, -0.1], [0.3, -0.1], [-0.3, 0.1], [0.3, 0.1]].map(([x, z]) => ell([x, 0.025, z], [0.045, 0.03, 0.045], { color: DEEP, k: 0.02 })),
+  ],
+  { h: 0.014, k: 0.025, paint: (p, c) => (Math.abs(p.z - 0.13) < 0.012 && p.y > 0.06 ? c.set(DEEP) : c) },
+)
+const lacquer = skin({ roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.18, sheen: 0 })
 
 /** Radio (sur le bureau par défaut) : cadran éclairé, antenne qui bouge, une note qui s'envole et une pulsation à chaque kick. */
 export function Radio({ position = [1.9, 1.35, -2.55] }: { position?: V3 }) {
@@ -33,26 +47,36 @@ export function Radio({ position = [1.9, 1.35, -2.55] }: { position?: V3 }) {
   return (
     <>
       <group ref={g} userData={{ id: 'radio' }} position={position}>
-        <Part geo={rbox(0.84, 0.5, 0.36, 0.12)} m={M.mint} p={[0, 0.25, 0]} />
-        {/* haut-parleur */}
-        <Part m={M.mintDark} p={[-0.18, 0.24, 0.17]} rotation-x={Math.PI / 2}>
-          <cylinderGeometry args={[0.15, 0.15, 0.04, 28]} />
+        <Part geo={BODY} m={lacquer} />
+        {/* haut-parleur : une membrane menthe foncé, deux anneaux de grille et un cache bombé au milieu */}
+        <Part m={M.mintDark} p={[-0.18, 0.24, 0.18]} rotation-x={Math.PI / 2}>
+          <cylinderGeometry args={[0.15, 0.15, 0.03, 32]} />
         </Part>
-        <Part m={M.cream} p={[-0.18, 0.24, 0.19]}>
-          <torusGeometry args={[0.15, 0.022, 10, 28]} />
-        </Part>
+        {[0.15, 0.1, 0.055].map((r, i) => (
+          <Part key={r} m={i ? M.mint : M.cream} p={[-0.18, 0.24, 0.196 + (i ? 0.002 : 0)]} castShadow={false}>
+            <torusGeometry args={[r, i ? 0.009 : 0.022, 8, 32]} />
+          </Part>
+        ))}
+        <Part geo={SPH} m={M.cream} scale={[0.03, 0.03, 0.018]} p={[-0.18, 0.24, 0.198]} castShadow={false} />
         {/* cadran et aiguille */}
         <Part geo={rbox(0.3, 0.12, 0.04, 0.02)} m={M.dial} p={[0.18, 0.32, 0.18]} />
         <mesh ref={needle} geometry={rbox(0.014, 0.09, 0.02, 0.006)} material={M.red} position={[0.1, 0.32, 0.205]} castShadow receiveShadow />
+        {/* deux boutons crantés, coiffés d'un petit chapeau crème */}
         {[0.1, 0.27].map((x) => (
-          <Part key={x} m={M.plum} p={[x, 0.15, 0.19]} rotation-x={Math.PI / 2}>
-            <cylinderGeometry args={[0.045, 0.045, 0.05, 18]} />
-          </Part>
+          <group key={x}>
+            <Part m={M.plum} p={[x, 0.15, 0.19]} rotation-x={Math.PI / 2}>
+              <cylinderGeometry args={[0.047, 0.047, 0.05, 12]} />
+            </Part>
+            <Part geo={SPH} m={M.cream} scale={[0.03, 0.03, 0.012]} p={[x, 0.15, 0.216]} castShadow={false} />
+          </group>
         ))}
         {/* poignée */}
         <Part m={M.plum} p={[0, 0.47, 0]}>
-          <torusGeometry args={[0.22, 0.03, 10, 24, Math.PI]} />
+          <torusGeometry args={[0.22, 0.034, 12, 28, Math.PI]} />
         </Part>
+        {[-0.22, 0.22].map((x) => (
+          <Part key={x} geo={SPH} m={M.plum} scale={[0.045, 0.03, 0.045]} p={[x, 0.475, 0]} castShadow={false} />
+        ))}
         <group ref={antenna} position={[-0.3, 0.48, -0.08]} rotation-z={0.35}>
           <Part geo={cyl(0.012, 0.012, 0.62, 8)} m={M.plum} p={[0, 0.31, 0]} />
           <Part geo={SPH} m={M.pink} scale={0.035} p={[0, 0.63, 0]} />

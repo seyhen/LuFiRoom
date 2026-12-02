@@ -82,7 +82,7 @@ scripts/check-audio.mjs     # npm run audio:check : crêtes, sonie et paires web
 scripts/measure-levels.mjs  # npm run audio:levels : sonie de chaque canal (rendu hors ligne dans Chromium), écarts à la médiane ; `--ids`, `--rooms`, `--seconds`, `--json`
 scripts/mobile-audio.mjs    # un seul format de son dans les apps (WebM pour Android, MP3 pour iOS), après le build mobile
 scripts/smoke.mjs           # npm run test:smoke : test de fumée dans Chromium (Playwright), chaque pièce en 390 px et en desktop
-.github/workflows/ci.yml    # CI GitHub Actions à chaque push et pull request : build, stations, test de fumée, audio:check
+.github/workflows/ci.yml    # CI GitHub Actions à chaque push et pull request : build, traductions, crédits, tests unitaires, stations, audio:check (pas le test de fumée)
 wrangler.jsonc              # hébergement : Cloudflare Workers publie dist/ (voir docs/DEPLOY.md)
 public/_headers             # cache et en-têtes lus par Cloudflare ; netlify.toml dit la même chose pour Netlify (plus utilisé, gardé en réserve)
 vite.config.ts              # dont vite-plugin-pwa : manifeste, service worker, cache des sons (voir docs/PWA.md)
@@ -184,7 +184,7 @@ npm run audio     # encode audio-src/ vers public/audio/ (ffmpeg requis, voir do
 npm run stations  # vérifie la musique des stations de la radio
 npm run test:unit # tests unitaires (node --test, sans dépendance) des fonctions pures : tests/*.test.mjs, moins d'une seconde
 npm run audio:check  # vérifie les crêtes (max -0,5 dBTP) et la sonie des sons de public/audio/ (ffmpeg requis)
-npm test          # test:unit + build + stations + test de fumée (tout ce que la CI vérifie, sauf audio:check)
+npm test          # test:unit + build + stations + test de fumée (la CI fait les trois premiers ; le test de fumée se lance à la main)
 npm run test:smoke   # test de fumée seul, sur le dist/ déjà construit
 npm run mobile:sync  # construit et copie le site dans les apps Android (sons WebM) et iOS (sons MP3) ; :android ou :ios pour une seule (voir docs/MOBILE.md)
 ```
@@ -201,7 +201,7 @@ Ce qu'il attend vient des fiches `src/rooms/*.ts` : une pièce ajoutée est test
 Il faut le Chromium de Playwright : `npx playwright install chromium` une fois (ou `LOFI_CHROMIUM` = chemin d'un Chromium).
 Il affiche les triangles par image de chaque pièce et échoue au-dessus de `LOFI_SMOKE_MAX_TRIANGLES` (1 000 000 par défaut) ; les compteurs viennent de `window.__lofiStats`, chargé seulement si l'adresse porte `?stats` (`src/scene/stats.ts`, absent du bundle normal ; `window.__lofi` reste réservé au dev).
 `LOFI_SMOKE_ROOMS=cafe,market` ne teste que ces pièces ; en échec, les captures sont dans `test-results/`.
-La CI (`.github/workflows/ci.yml`) lance tout à chaque push et pull request ; `audio:check` y tourne à part, avec ffmpeg installé par apt.
+La CI (`.github/workflows/ci.yml`) lance à chaque push et pull request le build, les traductions, les crédits, les tests unitaires et les stations ; `audio:check` y tourne à part, avec ffmpeg installé par apt. Le test de fumée n'y est plus (demande du propriétaire, 2026-12-02) : lance-le à la main après un changement de pièce, de scène ou de moteur.
 
 ## Avant de dire qu'une tâche est finie
 

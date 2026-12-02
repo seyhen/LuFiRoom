@@ -1,7 +1,7 @@
 import { Color } from 'three'
 import { M } from '../materials'
 import { blob, box, cone, ell } from '../blob'
-import { Batch, Part, SPH, cyl, rbox, type Item } from '../parts'
+import { Batch, Part, cyl, rbox, type Item } from '../parts'
 import { B } from './materials'
 
 const LEGS = [[-2.85, -1.82], [-2.85, 0.42], [-0.35, -1.82], [-0.35, 0.42]]
@@ -89,6 +89,17 @@ const PLAID = blob(
 // Les franges du plaid : de petits glands crème sous l'ourlet (plus fins que le pas de la peau molle, ils sont à part).
 const FRINGE: Item[] = Array.from({ length: 21 }, (_, i) => ({ p: [-0.055, 0.47, -1.92 + i * 0.122], s: [0.018, 0.1, 0.018], c: 0xfff1f5 }))
 
+// La tête de lit nuage, d'une seule peau molle (blob) : un panneau rembourré et cinq bosses qui s'y fondent sans couture, un peu
+// plus rosées dans les creux. Repère : le milieu du pied de la tête de lit (z du lit).
+const cloudPink = new Color(0xf6e3ec)
+const HEADBOARD = blob(
+  [
+    box([0, 0.85, 0], [0.13, 0.36, 1.24], 0.1, { color: 0xfffaf6 }),
+    ...PUFFS.map(([z, y, rz, ry]) => ell([0, y, z + 0.7], [0.14, ry, rz], { color: 0xfffaf6, k: 0.1 })),
+  ],
+  { h: 0.022, k: 0.08, paint: (p, c) => c.lerp(cloudPink, Math.max(0, Math.min(1, (0.9 - p.y) / 0.5)) * 0.5) },
+)
+
 /** Lit : cadre en bois clair, matelas passepoilé, tête de lit nuage, couette matelassée qui retombe, oreillers gonflés, plaid tricoté et lune en peluche. */
 export function Bed() {
   return (
@@ -102,10 +113,7 @@ export function Bed() {
       <Part geo={cyl(0.022, 0.022, 2.5, 8)} m={B.blushDeep} p={[-1.6, 0.44, 0.49]} rotation-z={Math.PI / 2} castShadow={false} />
       <Part geo={cyl(0.022, 0.022, 2.26, 8)} m={B.blushDeep} p={[-0.28, 0.44, -0.7]} rotation-x={Math.PI / 2} castShadow={false} />
       {/* tête de lit : un nuage */}
-      <Part geo={rbox(0.26, 0.75, 2.5, 0.1)} m={B.cloud} p={[-2.86, 0.85, -0.7]} />
-      {PUFFS.map(([z, y, rz, ry], i) => (
-        <Part key={i} geo={SPH} m={B.cloud} scale={[0.13, ry, rz]} p={[-2.86, y, z]} />
-      ))}
+      <Part geo={HEADBOARD} m={B.plush} p={[-2.86, 0, -0.7]} />
       <Part geo={QUILT} m={B.plush} p={[-1.12, 0.82, -0.7]} />
       {/* deux gros oreillers debout contre le nuage, deux couchés devant (sans ombre portée : la couette et le nuage la font déjà, et leur peau fine coûterait cher dans la passe des ombres) */}
       <Part geo={PILLOW_UP[0]} m={B.plush} p={[-2.6, 1.1, -1.25]} rotation-z={0.12} castShadow={false} />

@@ -138,7 +138,16 @@ export function blob(parts: Parts, { h: h0 = 0.02, k: K = 0.04, paint, pad = 0.0
   const nx = Math.ceil((hi.x - lo.x) / h) + 1, ny = Math.ceil((hi.y - lo.y) / h) + 1, nz = Math.ceil((hi.z - lo.z) / h) + 1
   const val = new Float32Array(nx * ny * nz), id = (i: number, j: number, k: number) => i + nx * (j + ny * k)
   const P = new Vector3()
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) val[id(i, j, k)] = field(P.set(lo.x + i * h, lo.y + j * h, lo.z + k * h))
+  // D'abord une grille grossière (un point sur 4) : loin de la surface, un point fin prend la valeur de son voisin grossier sans calcul
+  // (seul compte le signe, et la surface est à plus de deux pas grossiers). Près de la surface, chaque point est calculé. 5 à 10 fois
+  // moins d'appels au champ pour les grands volumes (les nuages de la chambre), même maillage.
+  const G = 4, cx = Math.ceil((nx - 1) / G) + 1, cy = Math.ceil((ny - 1) / G) + 1, cz = Math.ceil((nz - 1) / G) + 1
+  const coarse = new Float32Array(cx * cy * cz), far = G * h * 2
+  for (let k = 0; k < cz; k++) for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) coarse[i + cx * (j + cy * k)] = field(P.set(lo.x + i * G * h, lo.y + j * G * h, lo.z + k * G * h))
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const c = coarse[Math.round(i / G) + cx * (Math.round(j / G) + cy * Math.round(k / G))]
+    val[id(i, j, k)] = Math.abs(c) > far ? c : field(P.set(lo.x + i * h, lo.y + j * h, lo.z + k * h))
+  }
 
   // surface nets : un sommet par cellule traversée par la surface, un quad par arête traversée
   const cellOf = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1), cid = (i: number, j: number, k: number) => i + (nx - 1) * (j + (ny - 1) * k)
