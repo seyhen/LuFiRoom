@@ -7,6 +7,11 @@ import { mood, reduceMotion, useSquash } from '../anim'
 import { smooth } from '../../math'
 import { DOT, S } from './materials'
 import { LIVE, Static } from '../Static'
+import { lathe } from './turned'
+
+// le pied : un socle de fonte moulé, un fût de laiton à bagues, d'un seul tenant
+const SOCLE = lathe([[0.0, 0], [0.34, 0], [0.35, 0.03], [0.3, 0.08], [0.22, 0.11], [0.0, 0.11]], 30)
+const SHAFT = lathe([[0.24, 0.1], [0.27, 0.14], [0.2, 0.2], [0.13, 0.25], [0.088, 0.3], [0.092, 0.42], [0.114, 0.45], [0.114, 0.48], [0.092, 0.51], [0.082, 0.7], [0.1, 0.93], [0.118, 0.96], [0.118, 0.99], [0.09, 1.02], [0.07, 1.1], [0.07, 1.25]], 22)
 
 /** Le télégraphe de machines : son pied au sol, devant la droite de la pièce. */
 export const TELEGRAPH = { x: 2.5, z: 1.8, head: 1.38 }
@@ -37,12 +42,8 @@ export function Telegraph() {
   return (
     <group ref={g} userData={{ id: 'telegraph' }} position={[TELEGRAPH.x, 0, TELEGRAPH.z]} rotation-y={0.8}>
       <Static>
-      <Part geo={cyl(0.3, 0.34, 0.1, 28)} m={S.hullDark} p={[0, 0.05, 0]} />
-      <Part geo={cyl(0.22, 0.28, 0.14, 28)} m={S.brass} p={[0, 0.17, 0]} />
-      <Part geo={cyl(0.075, 0.095, 1.0, 20)} m={S.brass} p={[0, 0.7, 0]} />
-      {[0.45, 0.95].map((y) => (
-        <Part key={y} geo={cyl(0.1, 0.1, 0.05, 20)} m={S.brassDull} p={[0, y, 0]} castShadow={false} />
-      ))}
+      <Part geo={SOCLE} m={S.hullDark} />
+      <Part geo={SHAFT} m={S.brass} />
       <group ref={head} position={[0, TELEGRAPH.head, 0]} userData={LIVE}>
         <Static>
         {/* le boîtier du cadran : une lentille de laiton, la face émaillée et la vitre */}

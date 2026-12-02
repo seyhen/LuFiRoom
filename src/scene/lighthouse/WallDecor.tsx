@@ -1,22 +1,43 @@
-import { BackSide } from 'three'
-import { Vessel } from '../igloo/Vessel'
+import { Color } from 'three'
+import { blob, cone, ell } from '../blob'
+import { skin } from '../materials'
 import { TAU } from '../../math'
 import { Part, SPH, cyl, rbox } from '../parts'
 import { Garment } from '../objects/Garment'
 import { L } from './materials'
 import { shipPainting } from './textures'
+import { Anchor } from './Anchor'
 
-/** Une botte de marin : tige, pied, semelle crantée. */
-const bootIn = L.boot.clone()
-bootIn.side = BackSide
+/**
+ * Une botte de marin d'une seule peau : une tige évasée et creuse (on regarde dedans), un pied rond à bout renflé, un talon, une semelle
+ * crantée de cuir clair peinte sur les sommets, un revers rouge au bord. Elle regarde vers +z.
+ */
+const NAVY_B = 0x2e3a4a, SOLE_B = 0xc9a35a, CUFF_B = 0xd8404a
+const bc = new Color(), cc = new Color(CUFF_B), sc = new Color(SOLE_B)
+const BOOT = blob(
+  [
+    // la tige : un cône évasé vers le haut, puis le cou-de-pied et le pied
+    cone([0, 0.09, -0.05], [0, 0.4, -0.05], 0.085, 0.1, { color: NAVY_B, k: 0.05 }),
+    ell([0, 0.075, 0.08], [0.085, 0.065, 0.15], { color: NAVY_B, k: 0.06 }),
+    ell([0, 0.065, 0.2], [0.075, 0.055, 0.075], { color: NAVY_B, k: 0.05 }),
+    ell([0, 0.04, -0.07], [0.09, 0.04, 0.07], { color: NAVY_B, k: 0.04 }),
+    // l'ouverture
+    cone([0, 0.3, -0.05], [0, 0.46, -0.05], 0.075, 0.085, { op: 'sub', k: 0.02 }),
+  ],
+  {
+    h: 0.014,
+    k: 0.04,
+    paint: (p, base) => (p.y < 0.032 ? base.copy(sc) : p.y > 0.375 ? base.copy(cc) : base.copy(bc.set(NAVY_B))),
+  },
+)
+const bootMat = skin({ roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.2, sheen: 0 })
 
 function Boot({ position, rotation }: { position: [number, number, number]; rotation: number }) {
   return (
     <group position={position} rotation-y={rotation}>
-      {/* la tige est ouverte (on voit dedans), son revers rouge au bord */}
-      <Vessel p={[0, 0.03, -0.04]} rt={0.08} rb={0.08} h={0.36} m={L.boot} inner={bootIn} rim={L.red} t={0.012} />
-      <Part geo={rbox(0.17, 0.12, 0.32, 0.05)} m={L.boot} p={[0, 0.08, 0.06]} />
-      <Part geo={rbox(0.185, 0.04, 0.34, 0.02)} m={L.sole} p={[0, 0.02, 0.06]} castShadow={false} />
+      <Part geo={BOOT} m={bootMat} />
+      {/* la languette de tirage, au revers */}
+      <Part geo={rbox(0.03, 0.09, 0.012, 0.005)} m={L.red} p={[0, 0.38, -0.155]} rotation-x={0.1} castShadow={false} />
     </group>
   )
 }
@@ -96,16 +117,11 @@ export function WallDecor() {
         <Part geo={SPH} m={L.oilskin} scale={[0.15, 0.09, 0.15]} p={[0.08, 2.98, 0.22]} castShadow={false} />
         <Part geo={cyl(0.2, 0.2, 0.012, 24)} m={L.oilskinDark} p={[0.08, 2.92, 0.22]} castShadow={false} />
       </group>
-      {/* une ancre appuyée au mur : fût, jas, bras courbes, organeau */}
-      <group position={[-2.72, 0, -0.35]} rotation-z={-0.08}>
-        <Part geo={cyl(0.03, 0.035, 1.15, 8)} m={L.iron} p={[0, 0.62, 0]} />
-        <Part geo={cyl(0.022, 0.022, 0.5, 8)} m={L.iron} p={[0, 1.08, 0]} rotation-x={Math.PI / 2} castShadow={false} />
-        <Part m={L.iron} p={[0, 0.1, 0]}>
-          <torusGeometry args={[0.28, 0.03, 8, 22, Math.PI]} />
-        </Part>
-        <Part m={L.ironLight} p={[0, 1.2, 0]} castShadow={false}>
-          <torusGeometry args={[0.06, 0.014, 6, 16]} />
-        </Part>
+      {/* une ancre à jas appuyée à plat au mur : croissant de bras à flukes, fût effilé, jas, organeau, cordage */}
+      <group position={[-2.68, 0.02, -0.35]} rotation-y={Math.PI / 2}>
+        <group rotation-z={0.06}>
+          <Anchor />
+        </group>
       </group>
       {/* un tableau de navire sous voiles, sur la paroi de gauche, au-dessus de l'ancre */}
       <group position={[-2.96, 3.35, -0.05]} rotation-y={Math.PI / 2}>

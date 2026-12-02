@@ -3,14 +3,20 @@ import { useFrame } from '@react-three/fiber'
 import type { Group, Mesh } from 'three'
 import { rand } from '../../math'
 import { seeded } from '../paint'
-import { Batch, Part, SPH, cyl, noRay, rbox, type V3 } from '../parts'
+import { Batch, Part, SPH, noRay, type V3 } from '../parts'
 import { reduceMotion, useParticles } from '../anim'
 import { mistTex } from '../textures'
 import { LIVE } from '../Static'
 import { O } from './materials'
+import { lathe } from './turned'
 import { leafTex } from './textures'
 import { Rock } from '../nature/Rock'
 import { rockGeo } from '../nature/shapes'
+
+// le service à saké : un plateau rond de bois laqué à bord relevé, un tokkuri (flacon à col étroit) tourné et deux ochoko (petites coupes)
+const SAKE_TRAY = lathe([[0.0, 0], [0.2, 0], [0.225, 0.012], [0.232, 0.03], [0.222, 0.034], [0.205, 0.02], [0.0, 0.016]], 28)
+const TOKKURI = lathe([[0.0, 0], [0.034, 0], [0.05, 0.02], [0.056, 0.07], [0.046, 0.12], [0.028, 0.16], [0.021, 0.2], [0.021, 0.23], [0.03, 0.245], [0.026, 0.25], [0.0, 0.248]], 20)
+const OCHOKO = lathe([[0.0, 0], [0.02, 0], [0.024, 0.008], [0.036, 0.022], [0.04, 0.04], [0.037, 0.04], [0.033, 0.024], [0.0, 0.012]], 18)
 
 /** Le bassin : une ellipse de centre (CX, CZ). */
 export const POOL = { cx: 0.75, cz: -0.75, rx: 1.55, rz: 1.3, y: 0.05 }
@@ -135,11 +141,13 @@ export function Pool() {
       ))}
       {/* le plateau de saké qui flotte : un flacon, deux coupelles */}
       <group position={[1.0, y + 0.02, -0.45]} rotation-y={0.4}>
-        <Part geo={rbox(0.38, 0.04, 0.28, 0.015)} m={O.hinoki} />
-        <Part geo={cyl(0.035, 0.05, 0.16, 14)} m={O.ceramic} p={[-0.08, 0.1, 0]} />
-        <Part geo={cyl(0.015, 0.025, 0.05, 10)} m={O.ceramic} p={[-0.08, 0.2, 0]} castShadow={false} />
-        {[[0.06, -0.06], [0.11, 0.06]].map(([x, z], i) => (
-          <Part key={i} geo={cyl(0.035, 0.02, 0.03, 14)} m={O.celadon} p={[x, 0.035, z]} castShadow={false} />
+        <Part geo={SAKE_TRAY} m={O.deck} />
+        <Part geo={TOKKURI} m={O.ceramic} p={[-0.07, 0.016, -0.02]} />
+        <Part m={O.indigo} p={[-0.07, 0.15, -0.02]} rotation-x={Math.PI / 2} castShadow={false}>
+          <torusGeometry args={[0.049, 0.004, 5, 18]} />
+        </Part>
+        {[[0.09, -0.07], [0.11, 0.08]].map(([x, z], i) => (
+          <Part key={i} geo={OCHOKO} m={O.celadon} p={[x, 0.016, z]} castShadow={false} />
         ))}
       </group>
       <SteamAndLeaves />

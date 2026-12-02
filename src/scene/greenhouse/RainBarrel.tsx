@@ -5,12 +5,39 @@ import { useMemo } from 'react'
 import { TAU } from '../../math'
 import { isActive, useStore } from '../../state/store'
 import { reduceMotion, useSquash } from '../anim'
-import { Part, cyl, orient, rbox, type V3 } from '../parts'
+import { Part, SPH_LO, cyl, orient, type V3 } from '../parts'
+const SPH_RIVET = SPH_LO
 import { LIVE, Static } from '../Static'
-import { Vessel } from '../igloo/Vessel'
+import { turn } from './soft'
 import { G } from './materials'
 
-const BR = 0.44, BH = 0.9, WATER = 0.76
+const BH = 0.9, WATER = 0.76
+// Le tonneau est un vrai fût : les douves bombent (0,38 au pied, 0,47 au ventre, 0,41 au bord), elles sont creusées de rainures
+// verticales, et le bord se roule vers l'intérieur. `rAt(y)` : le rayon extérieur à la hauteur y.
+const rAt = (y: number) => 0.385 + 0.085 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, (y + 0.06) / (BH + 0.12)))), 0.9) * (1 + 0.02 * y)
+const BARREL = (() => {
+  const pts: [number, number][] = [[0.001, 0], [rAt(0) - 0.03, 0], [rAt(0) - 0.01, 0.012]]
+  for (let i = 1; i <= 16; i++) { const y = (i / 16) * BH; pts.push([rAt(y), y]) }
+  // le bord : il s'arrondit et plonge vers l'intérieur, jusqu'à sous la surface de l'eau
+  pts.push([rAt(BH) - 0.004, BH + 0.01], [rAt(BH) - 0.02, BH + 0.012], [rAt(BH) - 0.03, BH - 0.01])
+  for (let i = 1; i <= 5; i++) { const y = BH - 0.01 - (i / 5) * 0.2; pts.push([rAt(y) - 0.03, y]) }
+  const g = turn(pts, 80)
+  // des rainures entre les douves : vingt douves, un sillon étroit à chaque jonction
+  const pos = g.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x)
+    if (r < 0.2) continue
+    const groove = Math.pow(Math.abs(Math.cos((a * 20) / 2)), 14)
+    const k = 1 - groove * 0.012
+    pos.setXYZ(i, x * k, pos.getY(i), z * k)
+  }
+  g.computeVertexNormals()
+  return g
+})()
+// le bol de la louche : une demi-sphère creuse tournée
+const LADLE = turn([[0.001, 0], [0.025, 0.004], [0.04, 0.025], [0.044, 0.05], [0.04, 0.048], [0.034, 0.028], [0.02, 0.012], [0.001, 0.008]], 18)
+const hoop = (y: number, h = 0.03) => turn([[rAt(y) - 0.005, y - h], [rAt(y) + 0.012, y - h], [rAt(y) + 0.018, y - h * 0.5], [rAt(y) + 0.018, y + h * 0.5], [rAt(y) + 0.012, y + h], [rAt(y) - 0.005, y + h]], 48)
+const HOOPS = [0.07, 0.2, 0.7, 0.83].map((y, i) => hoop(y, i % 3 === 0 ? 0.034 : 0.026))
 
 /**
  * Le tonneau d'eau de pluie, objet « gouttière » : un tonneau de chêne cerclé de fer, plein d'eau jusqu'au bord ; au-dessus, la
@@ -35,25 +62,22 @@ export function RainBarrel({ position }: { position: V3 }) {
       mats[i].opacity = (1 - f) * (on ? 0.6 : 0.25)
     })
   })
-  const hoops = [0.16, 0.42, 0.7]
   return (
     <group ref={g} userData={{ id: 'barrel' }} position={position}>
       <Static>
-        <Vessel p={[0, 0, 0]} rt={BR} rb={BR - 0.07} h={BH} m={G.wood} inner={G.woodDark} rim={G.woodDark} t={0.012} />
-        <Part geo={cyl(BR - 0.07, BR - 0.07, 0.02, 24)} m={G.woodDark} p={[0, 0.02, 0]} castShadow={false} />
+        <Part geo={BARREL} m={G.wood} />
         {/* l'eau, un peu sous le bord */}
-        <Part geo={cyl(BR - 0.05, BR - 0.05, 0.012, 28)} m={G.barrelWater} p={[0, WATER, 0]} castShadow={false} />
-        {/* les cerceaux de fer, rivetés */}
-        {hoops.map((y) => <Part key={y} geo={cyl(BR - 0.07 + (BH - y) * 0.078 + 0.012, BR - 0.07 + (BH - y) * 0.078 + 0.012, 0.045, 28)} m={G.ironDark} p={[0, y, 0]} castShadow={false} />)}
-        {/* les douves : de fines rainures verticales tout autour, côté caméra */}
-        {Array.from({ length: 10 }, (_, i) => {
-          const a = ((i + 0.5) / 10) * TAU
-          return <Part key={i} geo={rbox(0.008, BH - 0.1, 0.012, 0.003)} m={G.woodDark} p={[Math.cos(a) * (BR - 0.01), BH / 2, Math.sin(a) * (BR - 0.01)]} rotation-y={-a + Math.PI / 2} castShadow={false} />
-        })}
+        <Part geo={cyl(rAt(WATER) - 0.035, rAt(WATER) - 0.035, 0.012, 32)} m={G.barrelWater} p={[0, WATER, 0]} castShadow={false} />
+        {/* les cerceaux de fer, rivetés : deux larges, aux deux bouts, deux fins au ventre */}
+        {HOOPS.map((g, i) => <Part key={i} geo={g} m={G.ironDark} castShadow={false} />)}
+        {HOOPS.slice(0, 1).concat(HOOPS.slice(3)).flatMap((_, k) => [0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
+          const y = k ? 0.83 : 0.07, a = (n / 8) * TAU + k * 0.2
+          return <Part key={`${k}${n}`} geo={SPH_RIVET} m={G.brass} scale={0.009} p={[Math.cos(a) * (rAt(y) + 0.019), y, Math.sin(a) * (rAt(y) + 0.019)]} castShadow={false} />
+        }))}
         {/* la louche de cuivre accrochée au bord : manche, bol */}
         <group position={[0.34, BH - 0.01, 0.3]} rotation-y={0.7}>
           <Part geo={cyl(0.008, 0.008, 0.4, 6)} m={G.horn} p={[0, 0.0, 0]} rotation-z={Math.PI / 2 - 0.5} castShadow={false} />
-          <Part geo={cyl(0.04, 0.03, 0.04, 12)} m={G.horn} p={[-0.16, 0.14, 0]} castShadow={false} />
+          <Part geo={LADLE} m={G.horn} p={[-0.16, 0.12, 0]} castShadow={false} />
         </group>
         {/* la gouttière : descente verticale le long du poteau, coude, goulotte au-dessus du tonneau */}
         <Part geo={cyl(0.035, 0.035, 2.4, 10)} m={G.ironDark} p={[-0.38, 2.6, -0.42]} castShadow={false} />

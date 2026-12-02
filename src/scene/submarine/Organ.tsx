@@ -5,6 +5,11 @@ import { reduceMotion } from '../anim'
 import { useBeat } from '../objects/useBeat'
 import { LIVE, Static } from '../Static'
 import { DOT, S } from './materials'
+import { lathe } from './turned'
+
+// le tabouret : une assise de cuir bombée à clous, un fuseau de laiton et une bague
+const SEAT = lathe([[0.0, 0.575], [0.1, 0.572], [0.2, 0.555], [0.245, 0.53], [0.25, 0.5], [0.24, 0.48], [0.0, 0.475]], 28)
+const STOOL_LEG = lathe([[0.03, 0], [0.036, 0.04], [0.024, 0.14], [0.022, 0.3], [0.03, 0.44], [0.034, 0.5]], 10)
 
 /** L'orgue : le centre de son coffre au sol, contre le mur de gauche. */
 export const ORGAN = { x: -2.62, z: 0.5 }
@@ -84,12 +89,19 @@ export function Organ({ position }: { position: V3 }) {
       <group ref={notes.group} />
       {/* le tabouret de cuir devant le clavier */}
       <group position={[ORGAN.x + 1.15, 0, ORGAN.z + 0.06]}>
-        <Part geo={cyl(0.24, 0.24, 0.1, 24)} m={S.leather} p={[0, 0.55, 0]} />
-        <Part geo={cyl(0.245, 0.245, 0.025, 24)} m={S.brass} p={[0, 0.5, 0]} castShadow={false} />
+        <Part geo={SEAT} m={S.leather} />
+        <Part geo={cyl(0.256, 0.256, 0.025, 28)} m={S.brass} p={[0, 0.473, 0]} castShadow={false} />
+        {Array.from({ length: 16 }, (_, i) => {
+          const a = (i / 16) * Math.PI * 2
+          return <Part key={i} geo={DOT} m={S.brass} scale={0.012} p={[Math.cos(a) * 0.246, 0.5, Math.sin(a) * 0.246]} castShadow={false} />
+        })}
         {[0, 1, 2].map((i) => {
           const a = (i / 3) * Math.PI * 2 + 0.5
-          return <Part key={i} geo={cyl(0.026, 0.02, 0.5, 8)} m={S.brass} p={[Math.cos(a) * 0.14, 0.25, Math.sin(a) * 0.14]} rotation={[-Math.sin(a) * 0.14, 0, Math.cos(a) * 0.14]} />
+          return <Part key={i} geo={STOOL_LEG} m={S.brass} p={[Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2]} rotation={[-Math.sin(a) * 0.14, 0, Math.cos(a) * 0.14]} />
         })}
+        <Part m={S.brassDull} p={[0, 0.2, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+          <torusGeometry args={[0.18, 0.012, 6, 24]} />
+        </Part>
       </group>
     </>
   )

@@ -6,28 +6,34 @@ import { Part, cyl, noRay, type V3 } from '../parts'
 import { Fern } from '../nature/Fern'
 import { Leaf } from '../nature/Leaf'
 import { seeded } from '../paint'
+import { turn } from '../igloo/turned'
 import { Vessel } from '../igloo/Vessel'
+import { Boot, FloorCushion, Pouf } from './Soft'
 import { T } from './materials'
 import { labelTex } from './textures'
 import { DECK, LIMB, roofY } from './layout'
 
-/** Le tapis tressé rond, au milieu du plancher, et les deux gros coussins de sol posés dessus. */
+/**
+ * Le tapis tressé rond, au milieu du plancher, avec sa tresse en relief au bord, et les deux coussins de sol posés dessus : le gros
+ * coussin terracotta capitonné aux quatre glands, le pouf vert et le coussin moutarde jeté dessus (voir `Soft.tsx`).
+ */
 export function Lounge() {
   return (
     <>
       <mesh material={T.rug} position={[0.15, 0.008, 0.45]} rotation-x={-Math.PI / 2} receiveShadow>
         <circleGeometry args={[1.3, 48]} />
       </mesh>
-      {/* le gros coussin terracotta, capitonné (un bouton au milieu), un peu tassé là où l'on s'assoit */}
+      {/* la tresse du bord : deux cordons de laine roulés, l'un clair, l'autre terracotta */}
+      {[[1.27, T.cushion3, 0.03], [1.205, T.blanket, 0.024]].map(([r, m, t]) => (
+        <Part key={r as number} m={m as typeof T.rug} p={[0.15, 0.016, 0.45]} rotation-x={Math.PI / 2} scale={[1, 1, 0.5]} castShadow={false}>
+          <torusGeometry args={[r as number, t as number, 6, 72]} />
+        </Part>
+      ))}
       <group position={[-0.8, 0, 1.15]}>
-        <Part geo={SPH} m={T.cushion} scale={[0.42, 0.17, 0.38]} p={[0, 0.16, 0]} />
-        <Part geo={cyl(0.03, 0.03, 0.02, 10)} m={T.blanket} p={[0.0, 0.325, 0.02]} castShadow={false} />
-        <Part geo={SPH} m={T.cushion} scale={[0.3, 0.06, 0.26]} p={[0.04, 0.27, 0.02]} castShadow={false} />
+        <FloorCushion />
       </group>
-      {/* le coussin vert mousse, et un petit coussin moutarde jeté dessus */}
       <group position={[1.0, 0, -0.45]}>
-        <Part geo={SPH} m={T.cushion2} scale={[0.36, 0.13, 0.36]} p={[0, 0.12, 0]} />
-        <Part geo={rb(0.32, 0.1, 0.26, 0.05)} m={T.cushion3} p={[0.05, 0.27, 0.02]} rotation={[0.2, 0.5, 0.15]} />
+        <Pouf />
       </group>
     </>
   )
@@ -168,60 +174,84 @@ export function HerbJars() {
   )
 }
 
-/** La fougère dans son pot de terre cuite, au coin du fond à droite, un peu de mousse sur la terre. */
+// le pot de terre cuite : pied, panse galbée, col, lèvre roulée ; il est posé sur sa soucoupe
+const POT = turn([[0, 0], [0.15, 0], [0.165, 0.012], [0.19, 0.08], [0.2, 0.15], [0.185, 0.225], [0.2, 0.245], [0.238, 0.262], [0.244, 0.285], [0.232, 0.302], [0.21, 0.296], [0.2, 0.27]], 36)
+const SAUCER = turn([[0, 0], [0.19, 0], [0.235, 0.008], [0.27, 0.026], [0.262, 0.032], [0.22, 0.02], [0, 0.016]], 36)
+/** La fougère dans son pot de terre cuite et sa soucoupe, au coin du fond à droite : un liseré de peinture, un peu de mousse sur la terre. */
 export function FernPot({ position }: { position: V3 }) {
   return (
     <group position={position}>
-      <Vessel p={[0, 0, 0]} rt={0.24} rb={0.18} h={0.3} m={T.terracotta} inner={T.terracottaIn} t={0.02} />
-      <Part geo={cyl(0.22, 0.22, 0.02, 20)} m={T.soil} p={[0, 0.26, 0]} castShadow={false} />
-      <Part geo={SPH} m={T.moss} scale={[0.1, 0.03, 0.08]} p={[0.07, 0.275, 0.06]} castShadow={false} />
-      <Fern p={[0, 0.27, 0]} size={0.55} n={9} m={T.fern} m2={T.leafLight} />
+      <Part geo={SAUCER} m={T.terracotta} castShadow={false} />
+      <group position={[0, 0.026, 0]}>
+        <Part geo={POT} m={T.terracotta} />
+        {/* le liseré moutarde sous la lèvre, peint à la main */}
+        <Part m={T.cushion3} p={[0, 0.222, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+          <torusGeometry args={[0.19, 0.008, 6, 36]} />
+        </Part>
+        <Part geo={cyl(0.205, 0.205, 0.02, 24)} m={T.soil} p={[0, 0.265, 0]} castShadow={false} />
+        <Part geo={SPH} m={T.moss} scale={[0.1, 0.03, 0.08]} p={[0.07, 0.285, 0.06]} castShadow={false} />
+        <Part geo={SPH} m={T.moss} scale={[0.07, 0.022, 0.06]} p={[-0.1, 0.282, -0.04]} castShadow={false} />
+        <Fern p={[0, 0.28, 0]} size={0.55} n={9} m={T.fern} m2={T.leafLight} />
+      </group>
     </group>
   )
 }
 
-/** Le panier de pommes de pin et de glands, près de l'échelle : l'osier tressé (bandes), l'anse, ce qu'on a ramassé. */
+// le panier d'osier : panse qui s'évase, bord roulé ; sa paroi intérieure (en BackSide) et son fond
+const WICKER = turn([[0, 0.004], [0.13, 0.004], [0.15, 0.03], [0.17, 0.09], [0.19, 0.16], [0.2, 0.205], [0.206, 0.214], [0.2, 0.222], [0.19, 0.216]], 32)
+const WICKER_IN = turn([[0.186, 0.214], [0.192, 0.16], [0.168, 0.09], [0.148, 0.03], [0.128, 0.012], [0.0001, 0.012]], 32)
+// la pomme de pin : sept rangs d'écailles qui se chevauchent, de la pointe au pédoncule
+const CONE = turn([[0, -0.07], [0.022, -0.064], [0.034, -0.052], [0.026, -0.046], [0.043, -0.03], [0.032, -0.024], [0.049, -0.006], [0.036, 0.0], [0.05, 0.02], [0.038, 0.026], [0.045, 0.044], [0.03, 0.05], [0.036, 0.066], [0.012, 0.072], [0, 0.074]], 10)
+const BASKET_R = (y: number) => 0.13 + y * 0.35
+/** Le panier de pommes de pin et de glands, près de l'échelle : l'osier tressé (montants et cerclages), l'anse, ce qu'on a ramassé. */
 export function ConeBasket({ position }: { position: V3 }) {
-  const cones = useMemo<V3[]>(() => [[0.05, 0.2, 0.03], [-0.07, 0.19, -0.04], [0.0, 0.22, -0.08], [-0.04, 0.21, 0.08], [0.09, 0.19, -0.06]], [])
+  const cones = useMemo<[V3, V3][]>(() => [[[0.05, 0.215, 0.03], [0.5, 0.2, 0.8]], [[-0.07, 0.205, -0.04], [1.7, 0.6, 0.3]], [[0.0, 0.235, -0.08], [0.2, 1.2, 1.1]], [[-0.04, 0.225, 0.08], [2.4, 0.4, 1.5]], [[0.09, 0.205, -0.06], [1.1, 2.0, 0.6]]], [])
   return (
     <group position={position}>
-      <Vessel p={[0, 0, 0]} rt={0.2} rb={0.15} h={0.2} m={T.chestLight} inner={T.terracottaIn} t={0.015} />
-      {[0.05, 0.1, 0.15].map((y) => (
-        <Part key={y} m={T.plankDark} p={[0, y, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.16 + y * 0.25, 0.01, 5, 24]} />
+      <Part geo={WICKER} m={T.chestLight} />
+      <Part geo={WICKER_IN} m={T.terracottaIn} castShadow={false} />
+      {/* les montants verticaux : vingt brins sombres sur la panse, un cerclage tressé tous les 4 cm */}
+      {Array.from({ length: 20 }, (_, i) => {
+        const a = (i / 20) * Math.PI * 2, y = 0.11, r = BASKET_R(y) + 0.012
+        return <Part key={i} geo={cyl(0.0065, 0.0065, 0.17, 4)} m={T.plankDark} p={[Math.cos(a) * r, y, Math.sin(a) * r]} rotation={[Math.sin(a) * 0.33, 0, -Math.cos(a) * 0.33]} castShadow={false} />
+      })}
+      {[0.045, 0.085, 0.125, 0.165].map((y, k) => (
+        <Part key={y} m={k % 2 ? T.plankDark : T.beam} p={[0, y, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+          <torusGeometry args={[BASKET_R(y) + 0.008, 0.011, 5, 32]} />
         </Part>
       ))}
-      <Part m={T.chestLight} p={[0, 0.2, 0]} castShadow={false}>
-        <torusGeometry args={[0.18, 0.014, 6, 20, Math.PI]} />
+      {/* le bord : un gros jonc roulé */}
+      <Part m={T.beam} p={[0, 0.214, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+        <torusGeometry args={[0.2, 0.014, 6, 32]} />
       </Part>
-      {cones.map((p, i) => (
-        <group key={i} position={p} rotation={[0.5 * i, i, 0.8]}>
-          <Part geo={SPH} m={i % 2 ? T.acornCap : T.beam} scale={[0.045, 0.06, 0.045]} castShadow={false} />
-          {[0.02, -0.01, -0.035].map((y) => (
-            <Part key={y} m={T.acornCap} p={[0, y, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-              <torusGeometry args={[0.042 - Math.abs(y) * 0.3, 0.009, 4, 10]} />
-            </Part>
-          ))}
+      {/* l'anse : un arceau de rotin et son bandeau de ficelle */}
+      <Part m={T.chestLight} p={[0, 0.214, 0]} castShadow={false}>
+        <torusGeometry args={[0.2, 0.016, 6, 24, Math.PI]} />
+      </Part>
+      <Part m={T.twine} p={[0, 0.214, 0]} castShadow={false} rotation-z={Math.PI / 2 - 0.2}>
+        <torusGeometry args={[0.2, 0.019, 5, 5, 0.4]} />
+      </Part>
+      {cones.map(([p, r], i) => (
+        <Part key={i} geo={CONE} m={i % 2 ? T.acornCap : T.beam} p={p} rotation={r} castShadow={false} />
+      ))}
+      {/* deux glands qui ont roulé dehors, au pied du panier */}
+      {[[0.27, 0.3], [0.32, 0.06]].map(([x, z], i) => (
+        <group key={i} position={[x, 0.024, z]} rotation-y={i * 2}>
+          <Part geo={SPH} m={T.acorn} scale={[0.026, 0.024, 0.026]} p={[0, 0, 0.012]} castShadow={false} />
+          <Part geo={SPH} m={T.acornCap} scale={[0.028, 0.016, 0.028]} p={[0, 0.008, 0.026]} castShadow={false} />
         </group>
       ))}
     </group>
   )
 }
 
-/** Les bottes en caoutchouc laissées près de l'échelle, l'une debout, l'autre couchée ; boue sèche sur les semelles. */
+/** Les bottes en caoutchouc laissées près de l'échelle, l'une debout (une chaussette de laine dépasse), l'autre couchée ; de la boue sèche sur les semelles. */
 export function Boots({ position, ry = 0 }: { position: V3; ry?: number }) {
   return (
     <group position={position} rotation-y={ry}>
-      <group position={[0, 0, 0]}>
-        <Part geo={rb(0.11, 0.34, 0.12, 0.05)} m={T.cushion2} p={[0, 0.2, 0]} />
-        <Part geo={rb(0.24, 0.1, 0.12, 0.05)} m={T.cushion2} p={[0.06, 0.05, 0]} />
-        <Part geo={rb(0.25, 0.025, 0.13, 0.012)} m={T.soil} p={[0.06, 0.012, 0]} castShadow={false} />
-        <Part geo={cyl(0.06, 0.06, 0.01, 14)} m={T.iron} p={[0, 0.37, 0]} castShadow={false} />
-      </group>
-      <group position={[0.1, 0.06, 0.3]} rotation={[Math.PI / 2, 0, 0.5]}>
-        <Part geo={rb(0.11, 0.34, 0.12, 0.05)} m={T.cushion2} p={[0, 0.15, 0]} />
-        <Part geo={rb(0.24, 0.1, 0.12, 0.05)} m={T.cushion2} p={[0.06, 0.0, 0]} />
-        <Part geo={rb(0.25, 0.025, 0.13, 0.012)} m={T.soil} p={[0.06, -0.04, 0]} castShadow={false} />
+      <Boot sock />
+      <group position={[0.1, 0.066, 0.34]} rotation={[Math.PI / 2, 0, 0.5]}>
+        <Boot />
       </group>
     </group>
   )
@@ -262,7 +292,17 @@ export function BookCrate({ position, ry = 0 }: { position: V3; ry?: number }) {
       <Part geo={rb(D, 0.03, W, 0.01)} m={T.plank} p={[0, 0.015, 0]} />
       {/* les livres debout, de hauteurs et de couleurs différentes, puis un couché */}
       {[0.26, 0.31, 0.24, 0.29, 0.33].map((h, i) => (
-        <Part key={i} geo={rb(0.24, h, 0.055, 0.012)} m={BOOKS[i]} p={[0.0, 0.03 + h / 2, -0.24 + i * 0.065]} rotation-x={i === 4 ? -0.12 : 0} castShadow={false} />
+        <group key={i} position={[0.0, 0.03 + h / 2, -0.24 + i * 0.065]} rotation-x={i === 4 ? -0.12 : 0}>
+          <Part geo={rb(0.24, h, 0.055, 0.012)} m={BOOKS[i]} castShadow={false} />
+          {/* les pages, qui dépassent un peu de la couverture, côté fond */}
+          <Part geo={rb(0.016, h - 0.03, 0.044, 0.004)} m={T.paper} p={[-0.117, 0, 0]} castShadow={false} />
+          {/* le dos : deux filets de laiton, une étiquette de titre et, sur un livre sur deux, un ruban de marque-page */}
+          {[h / 2 - 0.035, -h / 2 + 0.035].map((y) => (
+            <Part key={y} geo={rb(0.008, 0.01, 0.057, 0.003)} m={T.brass} p={[0.121, y, 0]} castShadow={false} />
+          ))}
+          <Part geo={rb(0.008, h * 0.4, 0.034, 0.003)} m={T.paper} p={[0.122, h * 0.05, 0]} castShadow={false} />
+          {i % 2 === 0 && <Part geo={rb(0.01, 0.07, 0.006, 0.002)} m={T.blanket} p={[0.05, h / 2 + 0.03, 0.01]} rotation-z={-0.5} castShadow={false} />}
+        </group>
       ))}
       <Part geo={rb(0.24, 0.045, 0.18, 0.012)} m={BOOKS[5]} p={[0.0, 0.052, 0.17]} castShadow={false} />
       <Part geo={rb(0.22, 0.035, 0.16, 0.012)} m={T.paper} p={[0.0, 0.092, 0.17]} castShadow={false} />

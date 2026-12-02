@@ -4,6 +4,7 @@ import { R } from './materials'
 import { Foliage } from '../nature/Foliage'
 import { Aloe } from './Planters'
 import { Vessel, innerR } from '../igloo/Vessel'
+import { Pot } from './Pot'
 
 /** Une bouteille de vin debout : corps, épaule arrondie, goulot, capsule et étiquette. `p` est son pied. */
 function WineBottle({ p, m = R.wine, s = 1 }: { p: [number, number, number]; m?: typeof R.wine; s?: number }) {
@@ -19,30 +20,7 @@ function WineBottle({ p, m = R.wine, s = 1 }: { p: [number, number, number]; m?:
   )
 }
 
-/** Le canapé d'extérieur en teck contre le parapet : gros coussins, un plaid, un coussin moutarde et un rouille. */
-export function Sofa() {
-  return (
-    <group position={[-2.6, 0, 0.15]}>
-      <Part geo={rbox(0.92, 0.3, 2.9, 0.05)} m={R.teak} p={[0, 0.2, 0]} />
-      {[-1.38, 1.38].map((z) => (
-        <Part key={z} geo={rbox(0.92, 0.62, 0.14, 0.05)} m={R.teak} p={[0, 0.36, z]} />
-      ))}
-      <Part geo={rbox(0.14, 0.7, 2.9, 0.05)} m={R.teak} p={[-0.4, 0.5, 0]} />
-      {[-0.66, 0.66].map((z) => (
-        <Part key={z} geo={rbox(0.74, 0.16, 1.26, 0.07)} m={R.cushion} p={[0.06, 0.43, z]} />
-      ))}
-      {[-0.66, 0.66].map((z) => (
-        <Part key={z} geo={rbox(0.2, 0.5, 1.22, 0.1)} m={R.cushion} p={[-0.24, 0.72, z]} rotation-z={-0.15} />
-      ))}
-      <Part geo={rbox(0.14, 0.34, 0.38, 0.08)} m={R.mustard} p={[-0.1, 0.68, -0.95]} rotation={[0.15, 0.2, -0.25]} />
-      <Part geo={rbox(0.14, 0.32, 0.36, 0.08)} m={R.rust} p={[-0.1, 0.67, 0.92]} rotation={[-0.15, -0.2, -0.25]} />
-      <Part geo={rbox(0.14, 0.3, 0.34, 0.08)} m={R.teal} p={[-0.08, 0.66, 0.15]} rotation={[0, 0.1, -0.2]} />
-      {/* le plaid, jeté sur le coussin du bout : il retombe devant l'assise, contre sa face (le bord du siège est à x = 0,46) */}
-      <Part geo={rbox(0.56, 0.04, 0.58, 0.02)} m={R.plaid} p={[0.19, 0.53, 0.93]} />
-      <Part geo={rbox(0.04, 0.26, 0.56, 0.02)} m={R.plaid} p={[0.485, 0.4, 0.93]} castShadow={false} />
-    </group>
-  )
-}
+export { Sofa } from './Sofa'
 
 /** Un fauteuil Adirondack en bois peint, son dossier à lattes, ses larges accoudoirs. */
 function Adirondack({ position, rotation, m }: { position: [number, number, number]; rotation: number; m: typeof R.teal }) {
@@ -207,7 +185,7 @@ export function FrontCorner() {
       <group position={[-1.3, 0, 2.6]} rotation-y={0.3}>
         <Part geo={rbox(0.55, 0.32, 0.4, 0.02)} m={R.teak} p={[0, 0.16, 0]} />
         <Part geo={rbox(0.45, 0.3, 0.36, 0.02)} m={R.teak} p={[0.05, 0.47, 0.0]} rotation-y={0.2} />
-        <Part geo={cyl(0.12, 0.1, 0.16, 14)} m={R.terracotta} p={[0.05, 0.7, 0]} />
+        <Pot p={[0.05, 0.62, 0]} r={0.12} h={0.16} />
         <Aloe position={[0.05, 0.77, 0]} />
         {/* les lattes des deux caisses, sur les faces vues */}
         {[0.08, 0.2].map((y) => (

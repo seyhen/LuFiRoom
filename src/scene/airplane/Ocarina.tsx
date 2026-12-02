@@ -1,24 +1,43 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type { Group } from 'three'
+import { Color, type Group } from 'three'
+import { blob, box, cone, ell } from '../blob'
 import { approach, rand } from '../../math'
 import { isActive, useStore } from '../../state/store'
 import { reduceMotion, useParticles, useSquash } from '../anim'
-import { gummy } from '../materials'
-import { Part, SPH, SPH_MID, cyl, rbox, type V3 } from '../parts'
+import { gummy, skin } from '../materials'
+import { S } from './skins'
+import { Part, SPH, cyl, type V3 } from '../parts'
 import { LIVE, Static } from '../Static'
 import { noteTexA, noteTexB } from '../textures'
 
 // L'ocarina en oiseau, de céramique émaillée : le corps en œuf, la tête ronde, le bec qui est l'embouchure, la queue relevée,
 // les ailes peintes en bleu, les trous de jeu sur le dos ; un cordon tressé et son gland. Agrandi pour se lire de loin (40 cm).
 // ivoire émaillé (le terre cuite orange se confondait avec le chaton roux du sac, à deux sièges de là), sur une écharpe moutarde
-const CLAY = gummy(0xf0dcb4, { roughness: 0.4, clearcoat: 0.7, emissive: 0xf0dcb4, emissiveIntensity: 0.06 })
-const GLAZE = gummy(0x4f7fc8, { roughness: 0.3, clearcoat: 0.85, emissive: 0x4f7fc8, emissiveIntensity: 0.08 })
-const CREAM = gummy(0xf6ead2, { roughness: 0.4, clearcoat: 0.6 })
+const BIRD_MAT = skin({ roughness: 0.38, clearcoat: 0.75, sheen: 0, emissive: 0x7a6a50, emissiveIntensity: 0.18 })
 const HOLE = gummy(0x3a2418, { roughness: 0.8, clearcoat: 0 })
 const CORD = gummy(0xe8604a, { roughness: 0.85, clearcoat: 0 })
-const SCARF = gummy(0xe0b050, { roughness: 0.95, clearcoat: 0 })
 const SCARF_B = gummy(0xc07a38, { roughness: 0.95, clearcoat: 0 })
+
+// L'oiseau et l'écharpe, d'une seule peau (refonte 2026-12-02) : un œuf d'argile émaillée, sa tête ronde, son bec-embouchure, sa queue
+// relevée, deux ailes d'émail bleu fondues dans les flancs ; l'écharpe pliée en quatre, ses rayures peintes.
+const IVORY = 0xf0dcb4, BLUE = 0x4f7fc8, CREAM_C = 0xf6ead2
+const BIRD = blob(
+  [
+    ell([0, 0.09, 0], [0.15, 0.09, 0.1], { color: IVORY }),
+    ell([0.13, 0.15, 0], [0.066, 0.066, 0.066], { color: IVORY, k: 0.05 }),
+    box([0.2, 0.14, 0], [0.04, 0.018, 0.023], 0.015, { color: CREAM_C, k: 0.03, rot: [0, 0, -0.15] }),
+    cone([-0.12, 0.1, 0], [-0.2, 0.2, 0], 0.052, 0.016, { color: IVORY, k: 0.05 }),
+    ...[-1, 1].map((z) => ell([-0.02, 0.1, z * 0.083], [0.1, 0.05, 0.022], { color: BLUE, k: 0.025, rot: [0, 0, 0.25] })),
+    ...[-1, 1].map((z) => ell([0.05, 0.075, z * 0.093], [0.03, 0.013, 0.013], { color: CREAM_C, k: 0.015 })),
+  ],
+  { h: 0.013, k: 0.04 },
+)
+const SC_A = new Color(0xe0b050), SC_B = new Color(0xc07a38)
+const SCARF_BLOB = blob(
+  [box([0, 0.021, 0], [0.25, 0.021, 0.21], 0.021, { color: 0xe0b050 }), ell([0, 0.025, 0], [0.22, 0.019, 0.18], { color: 0xe0b050, k: 0.04 })],
+  { h: 0.018, k: 0.03, paint: (p, c) => c.copy(Math.abs(p.z - 0.11) < 0.034 || Math.abs(p.z + 0.06) < 0.012 ? SC_B : SC_A) },
+)
 
 /**
  * L'ocarina d'un passager, posé sur le siège du couloir de la rangée 2, sur une écharpe pliée : un oiseau d'argile cuite, ailes d'émail
@@ -52,25 +71,14 @@ export function Ocarina({ position, ry = 0 }: { position: V3; ry?: number }) {
       <group ref={root} position={position} rotation-y={ry} userData={{ id: 'ocarina' }}>
         <Static>
           {/* l'écharpe pliée en quatre sur l'assise, une rayure, un bout de frange */}
-          <Part geo={rbox(0.5, 0.04, 0.42, 0.02)} m={SCARF} p={[0, 0.02, 0]} />
-          <Part geo={rbox(0.5, 0.043, 0.07, 0.02)} m={SCARF_B} p={[0, 0.021, 0.11]} castShadow={false} />
+          <Part geo={SCARF_BLOB} m={S.fabric} />
           {[-0.16, -0.08, 0, 0.08, 0.16].map((x) => <Part key={x} geo={cyl(0.007, 0.007, 0.07, 4)} m={SCARF_B} p={[x, 0.01, 0.245]} rotation-x={Math.PI / 2} castShadow={false} />)}
         </Static>
         <group ref={bird} position={[0, 0.03, 0]} scale={1.4} userData={LIVE}>
           <Static>
             {/* le corps en œuf, la tête, le bec-embouchure vers +x, la queue relevée vers -x */}
-            <Part geo={SPH_MID} m={CLAY} scale={[0.15, 0.09, 0.1]} p={[0, 0.09, 0]} />
-            <Part geo={SPH_MID} m={CLAY} scale={0.065} p={[0.13, 0.15, 0]} />
-            <Part geo={rbox(0.08, 0.035, 0.045, 0.015)} m={CREAM} p={[0.2, 0.14, 0]} rotation-z={-0.15} />
-            <Part m={CLAY} p={[-0.16, 0.13, 0]} rotation-z={0.9}><coneGeometry args={[0.05, 0.12, 10]} /></Part>
-            {/* les yeux, les ailes d'émail bleu sur les flancs, un liseré crème */}
-            {[-1, 1].map((z) => (
-              <group key={z}>
-                <Part geo={SPH} m={HOLE} scale={0.012} p={[0.155, 0.17, z * 0.05]} castShadow={false} />
-                <Part geo={SPH_MID} m={GLAZE} scale={[0.1, 0.05, 0.02]} p={[-0.02, 0.1, z * 0.088]} rotation-z={0.25} castShadow={false} />
-                <Part geo={SPH} m={CREAM} scale={[0.03, 0.012, 0.012]} p={[0.05, 0.08, z * 0.096]} castShadow={false} />
-              </group>
-            ))}
+            <Part geo={BIRD} m={BIRD_MAT} />
+            {[-1, 1].map((z) => <Part key={z} geo={SPH} m={HOLE} scale={0.012} p={[0.157, 0.172, z * 0.052]} castShadow={false} />)}
             {/* les trous de jeu sur le dos (deux rangées de trois et deux pour les pouces) */}
             {[[-0.06, -0.035], [0, -0.04], [0.06, -0.035], [-0.06, 0.035], [0, 0.04], [0.06, 0.035]].map(([x, z], i) => (
               <Part key={i} geo={cyl(0.012, 0.012, 0.01, 10)} m={HOLE} p={[x, 0.09 + 0.09 * Math.sqrt(1 - (x / 0.15) ** 2 - (z / 0.1) ** 2) - 0.001, z]} castShadow={false} />

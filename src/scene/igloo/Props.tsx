@@ -11,6 +11,8 @@ import { rand } from '../../math'
 import { I } from './materials'
 import { Vessel } from './Vessel'
 import { puff } from './puff'
+import { BEANIE, FABRIC, Pack, SlatCrate } from './Soft'
+import { turn } from './turned'
 import { BENCH, along, polar } from './IglooShell'
 
 /** L'angle qui fait regarder un objet vers le centre de l'igloo depuis la direction `a` (degrés). */
@@ -117,6 +119,10 @@ export function Rugs() {
   return <mesh geometry={g} material={I.reindeer} position={[-1.05, 0.008, 0.25]} rotation-y={0.5} receiveShadow />
 }
 
+// le brûleur du réchaud (pied évasé, col, coupelle) et la cartouche de gaz (fond bombé, dôme, collet de valve), tournés
+const BURNER = turn([[0, 0], [0.09, 0], [0.092, 0.012], [0.075, 0.03], [0.062, 0.06], [0.068, 0.088], [0.078, 0.1], [0.05, 0.102], [0, 0.098]], 24)
+const CARTRIDGE = turn([[0, 0.004], [0.04, 0], [0.052, 0.008], [0.054, 0.02], [0.054, 0.112], [0.05, 0.126], [0.036, 0.136], [0.022, 0.141], [0.02, 0.149], [0, 0.149]], 24)
+
 /**
  * Le réchaud de camp au milieu, sur une planchette : son brûleur, sa petite flamme bleue, la casserole cabossée où fond la neige,
  * son couvercle, et la vapeur qui s'en échappe en brume douce.
@@ -140,7 +146,7 @@ export function Stove({ position }: { position: V3 }) {
       <group position={position}>
         <Part geo={rbox(0.5, 0.04, 0.4, 0.015)} m={I.wood} p={[0, 0.02, 0]} />
         {/* le brûleur et ses trois pattes repliées vers le haut */}
-        <Part geo={cyl(0.07, 0.09, 0.1, 20)} m={I.steel} p={[0, 0.09, 0]} />
+        <Part geo={BURNER} m={I.steel} p={[0, 0.04, 0]} />
         <Part geo={cyl(0.05, 0.05, 0.02, 16)} m={I.darkSteel} p={[0, 0.15, 0]} castShadow={false} />
         {[0, 1, 2].map((i) => {
           const a = (i / 3) * TAU
@@ -164,8 +170,7 @@ export function Stove({ position }: { position: V3 }) {
         <Part geo={cyl(0.01, 0.012, 0.32, 8)} m={I.crate} p={[-0.08, 0.43, 0.05]} rotation={[0.3, 0, 0.55]} castShadow={false} />
         {/* la cartouche de gaz bleue, à côté, et son tuyau jusqu'au brûleur */}
         <group position={[0.2, 0.04, 0.08]}>
-          <Part geo={cyl(0.055, 0.055, 0.13, 20)} m={I.gas} p={[0, 0.065, 0]} />
-          <Part geo={SPH} m={I.gas} scale={[0.055, 0.03, 0.055]} p={[0, 0.13, 0]} castShadow={false} />
+          <Part geo={CARTRIDGE} m={I.gas} />
           <Part geo={cyl(0.056, 0.056, 0.04, 20)} m={I.paper} p={[0, 0.06, 0]} castShadow={false} />
           <Part geo={cyl(0.015, 0.015, 0.03, 10)} m={I.darkSteel} p={[0, 0.16, 0]} castShadow={false} />
         </group>
@@ -188,18 +193,14 @@ export function Stove({ position }: { position: V3 }) {
 export function SupplyCrate({ position, ry = 0, top = 0.5 }: { position: V3; ry?: number; top?: number }) {
   return (
     <group position={position} rotation-y={ry}>
-      <Part geo={rbox(0.6, top - 0.02, 0.44, 0.03)} m={I.crate} p={[0, (top - 0.02) / 2, 0]} />
-      {[0.12, 0.26, 0.4].filter((y) => y < top - 0.06).map((y) => (
-        <Part key={y} geo={rbox(0.62, 0.015, 0.46, 0.006)} m={I.crateDark} p={[0, y, 0]} castShadow={false} />
-      ))}
-      <Part geo={rbox(0.64, 0.03, 0.48, 0.012)} m={I.crateDark} p={[0, top - 0.015, 0]} castShadow={false} />
-      {/* le pochoir, sur la face avant */}
-      <mesh material={I.stencil} position={[0, top * 0.5, 0.236]}>
+      <SlatCrate w={0.6} d={0.44} top={top} />
+      {/* le pochoir, sur la face avant (posé devant les lattes) */}
+      <mesh material={I.stencil} position={[0, top * 0.5, 0.218]}>
         <planeGeometry args={[0.44, 0.22]} />
       </mesh>
       {/* les poignées de corde sur les flancs */}
       {[-1, 1].map((s) => (
-        <Part key={s} m={I.rope} p={[s * 0.31, top * 0.62, 0]} rotation-y={Math.PI / 2} castShadow={false}>
+        <Part key={s} m={I.rope} p={[s * 0.305, top * 0.62, 0]} rotation-y={Math.PI / 2} castShadow={false}>
           <torusGeometry args={[0.06, 0.012, 6, 14, Math.PI]} />
         </Part>
       ))}
@@ -243,9 +244,7 @@ export function Backpack({ a }: { a: number }) {
     <group position={polar(a, 2.55, 0)} rotation-y={along(a)}>
       {/* le dos contre la paroi, la face (poche, sangles, piolet) vers nous ; il s'appuie un peu en arrière */}
       <group rotation-x={-0.12}>
-        <Part geo={rbox(0.44, 0.58, 0.28, 0.1)} m={I.canvas} p={[0, 0.29, 0]} />
-        <Part geo={rbox(0.47, 0.2, 0.33, 0.07)} m={I.canvas} p={[0, 0.52, 0.02]} />
-        <Part geo={rbox(0.3, 0.16, 0.08, 0.04)} m={I.canvas} p={[0, 0.2, 0.16]} />
+        <Pack />
         {/* les sangles : sur le rabat, puis sur le corps jusqu'aux boucles de laiton */}
         {[-0.1, 0.1].map((x) => (
           <group key={x}>
@@ -255,9 +254,8 @@ export function Backpack({ a }: { a: number }) {
           </group>
         ))}
         {/* la gourde dans sa poche de côté, le mousqueton accroché à la bretelle */}
-        <Part geo={cyl(0.05, 0.05, 0.22, 14)} m={I.thermos} p={[0.25, 0.25, 0.02]} />
-        <Part geo={cyl(0.03, 0.03, 0.04, 10)} m={I.darkSteel} p={[0.25, 0.38, 0.02]} castShadow={false} />
-        <Part geo={rbox(0.1, 0.12, 0.2, 0.03)} m={I.canvas} p={[0.24, 0.16, 0.02]} castShadow={false} />
+        <Part geo={cyl(0.048, 0.048, 0.2, 14)} m={I.thermos} p={[0.245, 0.34, 0.03]} />
+        <Part geo={cyl(0.03, 0.03, 0.04, 10)} m={I.darkSteel} p={[0.245, 0.45, 0.03]} castShadow={false} />
         <Part m={I.brass} p={[-0.24, 0.45, 0.05]} rotation-y={Math.PI / 2} castShadow={false}>
           <torusGeometry args={[0.03, 0.006, 6, 14]} />
         </Part>
@@ -318,9 +316,7 @@ export function Pegs({ a, y }: { a: number; y: number }) {
       ))}
       {/* le bonnet : la calotte, le revers côtelé, le pompon */}
       <group position={[-0.22, -0.1, 0.12]}>
-        <Part geo={SPH} m={I.hat} scale={[0.11, 0.1, 0.06]} p={[0, -0.02, 0]} />
-        <Part geo={cyl(0.1, 0.1, 0.05, 18)} m={I.wool} p={[0, -0.1, 0]} rotation-x={0.25} castShadow={false} />
-        <Part geo={SPH} m={I.wool} scale={0.045} p={[0, 0.08, 0]} castShadow={false} />
+        <mesh geometry={BEANIE} material={FABRIC} position={[0, 0.0, 0]} rotation={[0, 0, 0.08]} castShadow receiveShadow />
       </group>
       {/* la corde lovée, pendue à sa cheville */}
       {[0.13, 0.115, 0.1].map((rr, i) => (

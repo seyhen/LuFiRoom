@@ -2,6 +2,19 @@ import { TAU } from '../../math'
 import { M } from '../materials'
 import { Batch, Part, SPH, cyl, type Item } from '../parts'
 import { Vessel, innerR } from '../igloo/Vessel'
+import { ExtrudeGeometry, Shape } from 'three'
+
+// Une bractée : un fuseau pointu aux deux bouts, large au milieu, un peu épais (long axe sur x, de -1 à 1).
+const BRACT = (() => {
+  const sh = new Shape()
+  sh.moveTo(-1, 0)
+  sh.bezierCurveTo(-0.6, 0.55, 0.25, 0.6, 1, 0)
+  sh.bezierCurveTo(0.25, -0.6, -0.6, -0.55, -1, 0)
+  const g = new ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2, curveSegments: 8 })
+  g.translate(0, 0, -0.01)
+  g.rotateX(-Math.PI / 2)
+  return g
+})()
 import { C } from './materials'
 
 // Par terre, entre le panier à bûches et le coffre (le tourne-disque prend tout le dessus du coffre) : un grand pot, à l'échelle
@@ -13,7 +26,7 @@ const H = 0.2, SOIL = 0.17
 // Une feuille allongée qui part du centre vers l'angle `a`, relevée (`up` > 0) ou retombante.
 const leaf = (a: number, r: number, y: number, len: number, up: number, c: number): Item => ({
   p: [P[0] + Math.cos(a) * r, P[1] + y, P[2] + Math.sin(a) * r],
-  s: [len, 0.025, len * 0.5],
+  s: [len, 0.45, len * 0.45],
   r: [0, -a, up],
   c,
 })
@@ -38,7 +51,8 @@ export function Poinsettia() {
       </Part>
       <Part geo={SPH} m={C.cranberry} scale={[0.03, 0.022, 0.016]} p={[0.08, 0.016 + H * 0.62, 0.08]} rotation-y={-Math.PI / 4} castShadow={false} />
       <Part geo={cyl(r, r, 0.012, 24)} m={C.soot} p={[0, 0.016 + SOIL, 0]} castShadow={false} />
-      <Batch geo={SPH} m={C.tint} items={PLANT} shadow />
+      <Batch geo={BRACT} m={C.tint} items={PLANT.slice(4, 19)} shadow />
+      <Batch geo={SPH} m={C.tint} items={[...PLANT.slice(0, 4), ...PLANT.slice(19)]} />
     </group>
   )
 }

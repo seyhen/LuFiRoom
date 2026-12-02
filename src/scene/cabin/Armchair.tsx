@@ -1,6 +1,8 @@
-import { ExtrudeGeometry, Shape } from 'three'
+import { Color, ExtrudeGeometry, Shape } from 'three'
+import { blob, box, ell } from '../blob'
+import { skin } from '../materials'
 import { M } from '../materials'
-import { Part, cyl, rbox, worldUV } from '../parts'
+import { Batch, Part, SPH_MID, cyl, rbox, worldUV, type Item } from '../parts'
 import { C } from './materials'
 
 // Le plaid jeté sur le dossier (repère du fauteuil : le dossier va de z = 0,21 à 0,47, son dessus est à y = 1,15). Sa section est
@@ -36,6 +38,29 @@ const PLAID = (() => {
   return worldUV(g, 0.5)
 })()
 
+// Le fauteuil en velours, d'une seule peau molle (blob) : une assise gonflée, un dossier haut arrondi en chapeau, deux accoudoirs rembourrés qui
+// roulent vers l'avant. Le velours fonce dans les creux (en bas, entre l'assise et les bras). Repère : le pied du fauteuil.
+const CRAN = 0xc94560, CRAN_DEEP = 0xa8344f
+const deepC = new Color(CRAN_DEEP)
+const BODY = blob(
+  [
+    box([0, 0.34, 0], [0.5, 0.15, 0.47], 0.14, { color: CRAN }),
+    ell([0, 0.52, -0.02], [0.38, 0.1, 0.36], { color: 0xdb6a82, k: 0.08 }),
+    // le dossier, un peu penché en arrière, au sommet bombé
+    box([0, 0.78, 0.34], [0.5, 0.39, 0.13], 0.12, { rot: [-0.08, 0, 0], color: CRAN }),
+    ell([0, 1.12, 0.35], [0.46, 0.1, 0.12], { color: CRAN, k: 0.07 }),
+    ...[-1, 1].flatMap((s) => [
+      box([s * 0.5, 0.54, -0.02], [0.1, 0.23, 0.47], 0.09, { color: CRAN }),
+      ell([s * 0.5, 0.78, -0.12], [0.115, 0.08, 0.35], { color: CRAN, k: 0.06 }),
+      ell([s * 0.5, 0.74, -0.46], [0.11, 0.1, 0.07], { color: CRAN, k: 0.05 }),
+    ]),
+  ],
+  { h: 0.02, k: 0.06, paint: (p, c) => c.lerp(deepC, Math.max(0, Math.min(1, (0.3 - p.y) / 0.3)) * 0.5) },
+)
+const velvet = skin({ roughness: 0.78, clearcoat: 0.05 })
+// les boutons du capitonnage, en losange sur le dossier (côté pièce : -z)
+const BUTTONS: Item[] = [[-0.22, 0.95], [0.22, 0.95], [0, 0.78], [-0.22, 0.61], [0.22, 0.61]].map(([x, y]) => ({ p: [x, y, 0.205], s: [0.03, 0.03, 0.018], c: CRAN_DEEP }))
+
 /** Fauteuil canneberge tourné vers la cheminée : plaid écossais sur le dossier (côté pièce), coussin en tricot. */
 export function Armchair() {
   return (
@@ -43,12 +68,8 @@ export function Armchair() {
       {[[-0.34, -0.3], [0.34, -0.3], [-0.34, 0.3], [0.34, 0.3]].map(([x, z]) => (
         <Part key={`${x}${z}`} geo={cyl(0.05, 0.04, 0.2, 10)} m={M.toffee} p={[x, 0.1, z]} />
       ))}
-      <Part geo={rbox(1.0, 0.3, 0.94, 0.12)} m={C.cranberry} p={[0, 0.33, 0]} />
-      <Part geo={rbox(0.86, 0.14, 0.78, 0.07)} m={C.cranberryLight} p={[0, 0.54, -0.03]} />
-      <Part geo={rbox(1.0, 0.78, 0.26, 0.12)} m={C.cranberry} p={[0, 0.76, 0.34]} />
-      {[-0.5, 0.5].map((x) => (
-        <Part key={x} geo={rbox(0.2, 0.46, 0.94, 0.09)} m={C.cranberry} p={[x, 0.56, 0]} />
-      ))}
+      <Part geo={BODY} m={velvet} />
+      <Batch geo={SPH_MID} m={C.cranberry} items={BUTTONS} />
       <Part geo={worldUV(rbox(0.42, 0.34, 0.14, 0.07), 0.4)} m={C.knit} p={[-0.22, 0.78, 0.2]} rotation-z={0.2} />
       {/* plaid jeté sur le dossier : il épouse le dessus et retombe derrière, avec ses franges */}
       <group position={[0.12, 0, 0]} rotation-z={0.04}>

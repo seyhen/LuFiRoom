@@ -10,6 +10,7 @@ import { Part, SPH, cyl, rbox } from '../parts'
 import { reduceMotion, useSquash } from '../anim'
 import { Static } from '../Static'
 import { O } from './materials'
+import { lathe } from './turned'
 
 /** La table de pierre du matcha, dans la cour de devant : son pied au sol (la table, le plateau, le bol, le fouet et la louche). */
 export const MATCHA = { x: -0.55, z: 1.95, top: 0.44 }
@@ -24,6 +25,9 @@ const bambooLadle = O.bambooDry.clone()
 bambooLadle.side = DoubleSide
 const LADLE_CUP = new CylinderGeometry(0.052, 0.045, 0.08, 18, 1, true)
 // la mise en place : un grand plateau laqué sur la table, le bol (échelle S) un peu à gauche, le fouet couché et la boîte à thé à droite
+// la table de pierre, tournée dans un seul bloc : un pied évasé en patte de lion, un fût galbé à anneau, un plateau rond à chant arrondi
+const TABLE_BASE = lathe([[0.0, 0], [0.31, 0], [0.33, 0.015], [0.3, 0.05], [0.22, 0.09], [0.17, 0.14], [0.15, 0.2], [0.162, 0.25], [0.2, 0.3], [0.2, 0.33], [0.0, 0.33]], 28)
+const TABLE_TOP = lathe([[0.0, 0.0], [0.5, 0.0], [0.545, 0.012], [0.556, 0.035], [0.55, 0.06], [0.52, 0.07], [0.0, 0.07]], 40)
 const S = 1.7, BX = -0.14, TRAY = 0.04, TOP = MATCHA.top + TRAY
 // le bol (repère du bol, avant l'échelle 1,4) : rayon en haut, en bas, hauteur de la panse ; le thé à 70 % de sa hauteur
 const BOWL = { rt: 0.13, rb: 0.075, h: 0.1 }
@@ -72,9 +76,10 @@ export function MatchaTable() {
     <group ref={g} userData={{ id: 'whisk' }} position={[MATCHA.x, 0, MATCHA.z]}>
       <Static>
         {/* la table : un fût de pierre et un plateau rond */}
-        <Part geo={cyl(0.24, 0.3, 0.06, 24)} m={O.stone[1]} p={[0, 0.03, 0]} />
-        <Part geo={cyl(0.15, 0.2, 0.34, 24)} m={O.stone[1]} p={[0, 0.23, 0]} />
-        <Part geo={cyl(0.54, 0.5, 0.07, 32)} m={O.stone[0]} p={[0, MATCHA.top - 0.035, 0]} />
+        <Part geo={TABLE_BASE} m={O.stone[1]} />
+        <Part geo={TABLE_TOP} m={O.stone[0]} p={[0, MATCHA.top - 0.07, 0]} />
+        {/* de la mousse au pied, côté nord, et une feuille d'érable tombée sur le plateau */}
+        <Part geo={SPH} m={O.moss} scale={[0.16, 0.04, 0.12]} p={[-0.2, 0.02, -0.2]} rotation-y={0.5} castShadow={false} />
         {/* le plateau laqué, son fond de laque rouge, la boîte à thé (corps et couvercle) */}
         <Part geo={rbox(0.88, TRAY, 0.5, 0.02)} m={lacquer} p={[0, MATCHA.top + TRAY / 2, 0]} castShadow={false} />
         <group position={[0.35, MATCHA.top + TRAY, -0.04]}>

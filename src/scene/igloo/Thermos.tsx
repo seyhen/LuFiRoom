@@ -7,7 +7,11 @@ import { Static } from '../Static'
 import { Steam } from '../objects/Steam'
 import { I } from './materials'
 import { Vessel } from './Vessel'
+import { SlatCrate } from './Soft'
+import { turn } from './turned'
 
+// le corps du thermos : fond arrondi, flanc droit, épaule qui se resserre vers le col
+const FLASK = turn([[0, -0.125], [0.04, -0.125], [0.053, -0.118], [0.058, -0.1], [0.058, 0.085], [0.055, 0.108], [0.046, 0.126], [0.042, 0.135], [0, 0.135]], 28)
 const TOP = 0.32 // le dessus de la caisse
 const MUG = { x: 0.12, z: 0.04 }
 const LIFT = 0.8, FLOW = 2.4, DOWN = 0.6 // le geste, en secondes : lever, verser, reposer (au repos : t grand)
@@ -37,14 +41,10 @@ export function Thermos({ position }: { position: V3 }) {
   return (
     <group ref={g} position={position} rotation-y={-0.5} scale={1.3}>
       <Static>
-        {/* la caisse : ses planches, ses tasseaux, son pochoir */}
-        <Part geo={rbox(0.62, TOP - 0.02, 0.44, 0.03)} m={I.crate} p={[0, (TOP - 0.02) / 2, 0]} />
-        {[-0.24, 0.24].map((x) => (
-          <Part key={x} geo={rbox(0.05, TOP - 0.02, 0.47, 0.015)} m={I.crateDark} p={[x, (TOP - 0.02) / 2, 0]} castShadow={false} />
-        ))}
-        <Part geo={rbox(0.64, 0.025, 0.46, 0.01)} m={I.crateDark} p={[0, TOP - 0.008, 0]} castShadow={false} />
+        {/* la caisse à claire-voie : montants, lattes, couvercle de planches */}
+        <SlatCrate w={0.62} d={0.44} top={TOP} />
         {/* le pochoir de l'expédition sur la face avant, entre les tasseaux */}
-        <mesh material={I.stencil} position={[0, 0.15, 0.238]}>
+        <mesh material={I.stencil} position={[0, 0.15, 0.218]}>
           <planeGeometry args={[0.38, 0.19]} />
         </mesh>
         {/* la boîte de cacao, son couvercle, et une cuillère posée en travers */}
@@ -80,7 +80,7 @@ export function Thermos({ position }: { position: V3 }) {
       </group>
       {/* le thermos : son corps vert, sa bague d'acier, le bec ouvert, son anse */}
       <group ref={flask} position={[-0.12, TOP + 0.135, -0.02]}>
-        <Part geo={cyl(0.055, 0.058, 0.25, 24)} m={I.thermos} p={[0, 0, 0]} />
+        <Part geo={FLASK} m={I.thermos} />
         <Part geo={cyl(0.058, 0.058, 0.02, 24)} m={I.steel} p={[0, -0.12, 0]} castShadow={false} />
         <Part geo={cyl(0.04, 0.052, 0.035, 20)} m={I.steel} p={[0, 0.14, 0]} castShadow={false} />
         <Part geo={cyl(0.022, 0.022, 0.02, 12)} m={I.darkSteel} p={[0, 0.165, 0]} castShadow={false} />

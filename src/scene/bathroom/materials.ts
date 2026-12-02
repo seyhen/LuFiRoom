@@ -83,6 +83,9 @@ export const B = {
   printB: gummy(0xffffff, { map: printTex(1), roughness: 0.8, clearcoat: 0.1 }),
   paper: gummy(0xf4ecdc, { roughness: 0.9, clearcoat: 0 }),
   ink: gummy(0x4a3c44, { roughness: 0.5, clearcoat: 0.2 }),
+  // les formes d'une seule peau (blob) : l'éponge, les chaussons, la porcelaine ; la couleur vient des sommets
+  soft: skin({ roughness: 0.95, clearcoat: 0, sheen: 0.45, emissive: 0xffffff, emissiveIntensity: 0.07 }),
+  glaze: skin({ roughness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.15, sheen: 0 }),
   // le canard
   duckSkin: skin({ roughness: 0.3, clearcoat: 0.85 }),
   eye: gummy(0x2a2428, { roughness: 0.1, clearcoat: 1 }),
@@ -104,3 +107,9 @@ export const B = {
   jar: gummy(0xffe9cf, { roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.42, depthWrite: false }),
   lamp: gummy(0xfff0d0, { roughness: 0.2, clearcoat: 0.8, emissive: 0xffc36a, emissiveIntensity: 0.1 }),
 }
+
+// L'éponge luit à peine de la couleur de ses sommets : la nuit, la serviette rose ne vire pas au violet.
+B.soft.onBeforeCompile = (sh) => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n\ttotalEmissiveRadiance *= vColor.rgb;\n#endif')
+}
+B.soft.customProgramCacheKey = () => 'bathroom-soft-glow'

@@ -1,5 +1,5 @@
 import { BackSide, MeshStandardMaterial } from 'three'
-import { M, gummy } from '../materials'
+import { M, gummy, skin } from '../materials'
 import { foliage, leafy } from '../nature/materials'
 import { berberTex, corkTex, parquetTex, plasterTex, screenTex, sketchTex, watercolorTex } from './textures'
 
@@ -15,6 +15,8 @@ floor.repeat.set(4.5, 4.5)
  * (sauge, ocre, terre cuite, bleu de Prusse, rose poudré).
  */
 export const A = {
+  /** Velours et laine moulés (blob) : la couleur vient des sommets. */
+  plush: skin({ roughness: 0.85, clearcoat: 0.05, emissive: 0xffffff, emissiveIntensity: 0.1 }),
   stone: gummy(0xe6dbc8, { roughness: 0.75, clearcoat: 0.05 }),
   zinc: gummy(0x8f9aa8, { roughness: 0.4, clearcoat: 0.6 }),
   slab: gummy(0xb08a62, { roughness: 0.7 }),
@@ -66,3 +68,9 @@ export const A = {
   catEye: gummy(0xddd2dc, { roughness: 0.5 }),
   lampShade: gummy(0xf3e7d2, { roughness: 0.85, emissive: 0xffc07a, emissiveIntensity: 0 }),
 }
+
+// La peluche luit très doucement de la couleur de ses sommets : la nuit, la lune ne vire pas (règle « une couleur qui vire la nuit »).
+A.plush.onBeforeCompile = (sh) => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n\ttotalEmissiveRadiance *= vColor.rgb;\n#endif')
+}
+A.plush.customProgramCacheKey = () => 'atelier-plush-glow'

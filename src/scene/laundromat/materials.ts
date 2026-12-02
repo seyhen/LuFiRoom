@@ -1,5 +1,5 @@
 import { AdditiveBlending, DoubleSide, MeshBasicMaterial, MeshStandardMaterial } from 'three'
-import { gummy } from '../materials'
+import { gummy, skin } from '../materials'
 import { leafy } from '../nature/materials'
 import {
   bottleTex, cassetteTex, haloTex, changerTex, clockTex, corkTex, counterSignTex, dispenserHeadTex, drumTex, dropsTex, floorTex, hoursTex, letteringTex,
@@ -122,6 +122,18 @@ export const L = {
   bottleGreen: gummy(0x6fcf9f, { roughness: 0.3, clearcoat: 0.8 }),
   paper: gummy(0xf7f4ea, { roughness: 0.9 }),
   ink: gummy(0x2b3a44, { roughness: 0.5 }),
+  // les formes molles d'une seule peau (blob) : la couleur vient des sommets. Le linge, la toile ; le plastique moulé du banc
+  soft: skin({ roughness: 0.88, clearcoat: 0.04, sheen: 0.5, emissive: 0xffffff, emissiveIntensity: 0.1 }),
+  moulded: skin({ roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2, sheen: 0, emissive: 0xffffff, emissiveIntensity: 0.06 }),
   // les sprites : halos du néon, de la lampe, du réverbère
   glowCool: new MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.25, blending: AdditiveBlending, depthWrite: false }),
+}
+
+// Les formes molles luisent très doucement de la couleur de leurs sommets, comme leurs jumeaux de la pièce (serviettes et banc à
+// émission propre) : la nuit, le linge ne vire pas au bleu.
+for (const [m, key] of [[L.soft, 'laundromat-soft-glow'], [L.moulded, 'laundromat-moulded-glow']] as const) {
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n\ttotalEmissiveRadiance *= vColor.rgb;\n#endif')
+  }
+  m.customProgramCacheKey = () => key
 }

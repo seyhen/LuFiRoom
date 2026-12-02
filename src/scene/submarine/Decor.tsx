@@ -10,8 +10,14 @@ import { Fern } from '../nature/Fern'
 import { leafy } from '../nature/materials'
 import { DOT, S } from './materials'
 import { gummy } from '../materials'
+import { lathe } from './turned'
 
 const fernDark = leafy(0x3f8a74), fernLight = leafy(0x6fb89a)
+
+// Le piédestal du scaphandre : un socle moulé, un fût galbé, une corniche ; le pot de la fougère : un pot de cuivre tourné à lèvre roulée.
+const PEDESTAL = lathe([[0.0, 0], [0.34, 0], [0.35, 0.025], [0.33, 0.05], [0.3, 0.07], [0.26, 0.1], [0.215, 0.15], [0.2, 0.25], [0.205, 0.4], [0.225, 0.5], [0.26, 0.56], [0.3, 0.6], [0.31, 0.64], [0.29, 0.66], [0.0, 0.66]], 32)
+const POT = lathe([[0.0, 0], [0.1, 0], [0.12, 0.02], [0.16, 0.1], [0.19, 0.2], [0.2, 0.27], [0.19, 0.3], [0.2, 0.31], [0.218, 0.32], [0.222, 0.336], [0.206, 0.348], [0.19, 0.336], [0.186, 0.31], [0.184, 0.27], [0.0, 0.265]], 26)
+const SAUCER = lathe([[0.0, 0], [0.2, 0], [0.26, 0.012], [0.28, 0.03], [0.268, 0.034], [0.24, 0.02], [0.0, 0.016]], 28)
 
 /** Le tapis rond, au centre de la pièce. */
 const RUG = { x: 0.55, z: -0.1, r: 1.75 }
@@ -23,9 +29,16 @@ const helmetGlass = gummy(0x9fd6dc, { roughness: 0.04, clearcoat: 1, clearcoatRo
 function Helmet() {
   return (
     <group position={[-2.12, 0, 2.72]} rotation-y={0.8}>
-      <Part geo={cyl(0.3, 0.34, 0.1, 28)} m={S.woodDark} p={[0, 0.05, 0]} />
-      <Part geo={cyl(0.22, 0.26, 0.55, 24)} m={S.wood} p={[0, 0.37, 0]} />
-      <Part geo={cyl(0.28, 0.28, 0.05, 28)} m={S.brass} p={[0, 0.66, 0]} castShadow={false} />
+      <Part geo={PEDESTAL} m={S.wood} />
+      <Part geo={cyl(0.27, 0.27, 0.05, 28)} m={S.brass} p={[0, 0.685, 0]} castShadow={false} />
+      <Part m={S.brass} p={[0, 0.5, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+        <torusGeometry args={[0.226, 0.014, 8, 36]} />
+      </Part>
+      <Part m={S.brass} p={[0, 0.115, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+        <torusGeometry args={[0.25, 0.012, 8, 36]} />
+      </Part>
+      {/* une plaque de laiton vissée sur le fût : le nom du scaphandrier */}
+      <Part geo={rbox(0.14, 0.07, 0.015, 0.006)} m={S.brass} p={[0, 0.32, 0.205]} castShadow={false} />
       <group position={[0, 0.98, 0]}>
         <Part geo={cyl(0.27, 0.3, 0.1, 28)} m={S.brass} p={[0, -0.22, 0]} />
         <Part geo={SPH} m={S.copper} scale={0.3} />
@@ -62,10 +75,19 @@ function Helmet() {
 function FernPot({ position }: { position: V3 }) {
   return (
     <group position={position}>
-      <Part geo={cyl(0.19, 0.15, 0.3, 22)} m={S.copperDark} p={[0, 0.15, 0]} />
-      <Part geo={cyl(0.2, 0.2, 0.03, 22)} m={S.brass} p={[0, 0.3, 0]} castShadow={false} />
-      <Part geo={cyl(0.17, 0.17, 0.02, 22)} m={S.cream} p={[0, 0.29, 0]} castShadow={false} />
-      <Fern p={[0, 0.3, 0]} size={0.36} n={8} m={fernDark} m2={fernLight} />
+      <Part geo={SAUCER} m={S.brassDull} />
+      <Part geo={POT} m={S.copperDark} p={[0, 0.034, 0]} />
+      <Part m={S.brass} p={[0, 0.2, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+        <torusGeometry args={[0.196, 0.011, 6, 28]} />
+      </Part>
+      {/* deux anneaux de poignée, sur des pattes de laiton */}
+      {[-1, 1].map((s) => (
+        <Part key={s} m={S.brass} p={[s * 0.208, 0.27, 0]} rotation-y={Math.PI / 2} castShadow={false}>
+          <torusGeometry args={[0.04, 0.007, 6, 14]} />
+        </Part>
+      ))}
+      <Part geo={cyl(0.18, 0.18, 0.014, 22)} m={S.cream} p={[0, 0.3, 0]} castShadow={false} />
+      <Fern p={[0, 0.31, 0]} size={0.36} n={8} m={fernDark} m2={fernLight} />
     </group>
   )
 }
@@ -120,6 +142,10 @@ export function Decor() {
       <mesh material={S.rug} position={[RUG.x, 0.0215, RUG.z]} rotation-x={-Math.PI / 2} rotation-z={0.4} receiveShadow>
         <circleGeometry args={[RUG.r, 56]} />
       </mesh>
+      {/* l'ourlet du tapis : un cordon de laine tressée tout autour */}
+      <Part m={S.band} p={[RUG.x, 0.026, RUG.z]} rotation-x={Math.PI / 2} scale={[1, 1, 0.6]} castShadow={false}>
+        <torusGeometry args={[RUG.r + 0.03, 0.026, 6, 72]} />
+      </Part>
       <Helmet />
       {/* entre la console du sonar et l'orgue, à distance des deux */}
       <FernPot position={[-2.5, 0, -1.56]} />
@@ -132,6 +158,10 @@ export function Decor() {
       <group position={[2.35, 3.26, -2.94]}>
         <Part m={S.red}>
           <torusGeometry args={[0.28, 0.08, 14, 36]} />
+        </Part>
+        {/* la ligne de vie, en guirlande autour de la bouée */}
+        <Part m={S.cream} p={[0, 0, 0.0]} castShadow={false}>
+          <torusGeometry args={[0.37, 0.009, 6, 40]} />
         </Part>
         {[0, 1, 2, 3].map((i) => (
           <Part key={i} geo={rbox(0.07, 0.12, 0.17, 0.02)} m={S.cream} p={[Math.cos((i / 4) * TAU) * 0.28, Math.sin((i / 4) * TAU) * 0.28, 0]} rotation-z={(i / 4) * TAU} castShadow={false} />

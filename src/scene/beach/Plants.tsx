@@ -3,13 +3,36 @@ import { Part, SPH, cyl } from '../parts'
 import { Leaf } from '../nature/Leaf'
 import { Vines } from '../nature/Vines'
 import { B } from './materials'
+import { BASKET_TALL, soilMat } from './baskets'
+
+/** Le panier de rotin des grandes plantes : bouche bordée d'un cordon, deux rangs de corde autour du ventre, deux anses, la terre et trois galets. */
+function Basket({ s = 1 }: { s?: number }) {
+  return (
+    <group scale={[s, s, s]}>
+      <Part geo={BASKET_TALL} m={B.rattan} />
+      <Part geo={cyl(0.255, 0.255, 0.012, 24)} m={soilMat} p={[0, 0.405, 0]} castShadow={false} />
+      {[0.11, 0.24].map((y) => (
+        <Part key={y} m={B.cane} p={[0, y, 0]} rotation-x={Math.PI / 2} scale={[1, 1, 1]} castShadow={false}>
+          <torusGeometry args={[0.263 + (y > 0.2 ? 0.035 : 0.025), 0.01, 5, 30]} />
+        </Part>
+      ))}
+      {[-1, 1].map((sd) => (
+        <Part key={sd} m={B.rope} p={[sd * 0.325, 0.3, 0]} castShadow={false}>
+          <torusGeometry args={[0.055, 0.013, 6, 14]} />
+        </Part>
+      ))}
+      {[[0.1, 0.07], [-0.12, 0.1], [0.04, -0.14]].map(([x, z], i) => (
+        <Part key={i} geo={SPH} m={B.sand} scale={[0.04, 0.022, 0.032]} p={[x, 0.416, z]} rotation-y={i} castShadow={false} />
+      ))}
+    </group>
+  )
+}
 
 /** Un palmier kentia dans un panier : des palmes longues et souples qui montent puis retombent en éventail. */
 export function Kentia({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   return (
     <group position={position} scale={scale}>
-      <Part geo={cyl(0.27, 0.22, 0.42, 22)} m={B.rattan} p={[0, 0.21, 0]} />
-      <Part geo={cyl(0.25, 0.25, 0.03, 20)} m={B.wood} p={[0, 0.41, 0]} castShadow={false} />
+      <Basket />
       {Array.from({ length: 10 }, (_, i) => {
         const a = (i / 10) * TAU + i * 0.3, rise = 1.0 + (i % 3) * 0.22, len = 0.95 + (i % 4) * 0.16
         return (
@@ -26,8 +49,7 @@ export function Kentia({ position, scale = 1 }: { position: [number, number, num
 export function Monstera({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
-      <Part geo={cyl(0.3, 0.25, 0.44, 22)} m={B.rattan} p={[0, 0.22, 0]} />
-      <Part geo={cyl(0.27, 0.27, 0.03, 20)} m={B.wood} p={[0, 0.43, 0]} castShadow={false} />
+      <Basket s={1.07} />
       {Array.from({ length: 7 }, (_, i) => {
         const a = (i / 7) * TAU + 0.4, h = 0.3 + (i % 3) * 0.18, lean = 0.25 + (i % 2) * 0.15
         return (

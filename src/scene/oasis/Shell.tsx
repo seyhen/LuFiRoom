@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Path, Shape } from 'three'
+import { ExtrudeGeometry, LatheGeometry, Path, Shape, Vector2 } from 'three'
 import { Part, SPH_MID, cyl, rbox, rrPath, worldUV, noRay } from '../parts'
 import { D } from './materials'
 
@@ -30,6 +30,13 @@ const backWall = mudWall(BACK_H, [[ARCH.x0, ARCH.x1, ARCH.y0, ARCH.top]])
 const leftWall = mudWall(LEFT_H, [[-WINDOW.z1, -WINDOW.z0, WINDOW.y0, WINDOW.top]])
 
 const IN = -3.0 // la face intérieure des deux murs
+
+// La poterie de l'étagère, tournée (rayon, hauteur) : deux bols creux à pied, une cruche de cuivre à col étroit, un vase effilé.
+const lathe = (pts: [number, number][]) => new LatheGeometry(pts.map(([r, y]) => new Vector2(r, y)), 28)
+const BOWL_A = lathe([[0.001, 0], [0.03, 0], [0.034, 0.012], [0.062, 0.03], [0.082, 0.07], [0.084, 0.076], [0.078, 0.074], [0.058, 0.04], [0.03, 0.022], [0.001, 0.02]])
+const BOWL_B = lathe([[0.001, 0], [0.026, 0], [0.03, 0.01], [0.05, 0.026], [0.066, 0.06], [0.068, 0.065], [0.062, 0.063], [0.046, 0.034], [0.024, 0.02], [0.001, 0.018]])
+const JUG = lathe([[0.001, 0], [0.04, 0], [0.058, 0.02], [0.07, 0.07], [0.062, 0.12], [0.04, 0.16], [0.032, 0.19], [0.04, 0.215], [0.052, 0.235], [0.046, 0.236], [0.028, 0.215], [0.022, 0.19]])
+const VASE = lathe([[0.001, 0], [0.022, 0], [0.036, 0.03], [0.042, 0.08], [0.03, 0.14], [0.02, 0.18], [0.02, 0.21], [0.03, 0.235], [0.026, 0.236], [0.014, 0.21]])
 
 /** Une poutre de palmier qui dépasse du mur : un fût court, son bout clair. `axis` : le sens dans lequel elle sort (le fond : z ; la gauche : x). */
 function Beam({ at, y, axis }: { at: number; y: number; axis: 'z' | 'x' }) {
@@ -103,11 +110,17 @@ export function Shell() {
       <group position={[IN + 0.14, 1.35, 1.0]}>
         <Part geo={rbox(0.3, 0.05, 1.0, 0.015)} m={D.woodDark} castShadow={false} />
         {[-0.38, 0.38].map((z) => <Part key={z} geo={rbox(0.2, 0.2, 0.05, 0.015)} m={D.woodDark} p={[-0.05, -0.12, z]} rotation-z={0.4} castShadow={false} />)}
-        <Part geo={cyl(0.075, 0.05, 0.07, 14)} m={D.clay} p={[0.0, 0.06, -0.3]} castShadow={false} />
-        <Part geo={cyl(0.06, 0.04, 0.06, 14)} m={D.clayPlain} p={[0.02, 0.055, -0.14]} castShadow={false} />
-        <Part geo={cyl(0.05, 0.075, 0.12, 14)} m={D.copper} p={[0.0, 0.085, 0.14]} castShadow={false} />
-        <Part geo={cyl(0.03, 0.05, 0.05, 14)} m={D.copper} p={[0.0, 0.17, 0.14]} castShadow={false} />
-        <Part geo={cyl(0.02, 0.02, 0.1, 8)} m={D.clayDark} p={[0.0, 0.08, 0.36]} castShadow={false} />
+        {/* deux bols creux (celui de gauche peint), une cruche de cuivre (bec, anse, bouchon de laiton), un vase de terre */}
+        <mesh geometry={BOWL_A} material={D.clay} position={[0, 0.025, -0.3]} castShadow={false} />
+        <mesh geometry={BOWL_B} material={D.clayPlain} position={[0.02, 0.025, -0.14]} castShadow={false} />
+        <mesh geometry={BOWL_B} material={D.clayDark} position={[0.02, 0.05, -0.14]} scale={0.78} castShadow={false} />
+        <group position={[0, 0.025, 0.16]}>
+          <mesh geometry={JUG} material={D.copper} castShadow />
+          <Part m={D.copper} p={[-0.06, 0.12, 0]} rotation-z={Math.PI / 2 + 0.15} castShadow={false}><torusGeometry args={[0.07, 0.009, 6, 14, Math.PI]} /></Part>
+          <Part geo={cyl(0.01, 0.022, 0.05, 8)} m={D.copper} p={[0.07, 0.2, 0]} rotation-z={-0.9} castShadow={false} />
+          <Part m={D.brass} p={[0, 0.115, 0]} rotation-x={Math.PI / 2} castShadow={false}><torusGeometry args={[0.067, 0.006, 6, 24]} /></Part>
+        </group>
+        <mesh geometry={VASE} material={D.clayDark} position={[0, 0.025, 0.4]} castShadow={false} />
       </group>
     </>
   )

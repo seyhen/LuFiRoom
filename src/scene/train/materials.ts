@@ -1,5 +1,5 @@
 import { BackSide, DoubleSide, MeshBasicMaterial } from 'three'
-import { M, gummy } from '../materials'
+import { M, gummy, skin } from '../materials'
 import { leafy } from '../nature/materials'
 import { boardTex, carpetTex, panelTex, pageTextTex, persianTex, streakTex } from './textures'
 
@@ -15,6 +15,8 @@ leftPanels.repeat.set(6.5, 1)
  * Dehors, la livrée bleu nuit et son filet doré.
  */
 export const T = {
+  /** Velours et laine moulés (blob) : la couleur vient des sommets. */
+  plush: skin({ roughness: 0.85, clearcoat: 0.05, emissive: 0xffffff, emissiveIntensity: 0.1 }),
   wall: gummy(0xffffff, { map: wallPanels, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.5 }),
   panels: gummy(0xffffff, { map: leftPanels, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.5 }),
   carpet: gummy(0xffffff, { map: carpetTex, roughness: 0.95, clearcoat: 0 }),
@@ -70,3 +72,9 @@ export const T = {
   ink: M.ink,
   rain: new MeshBasicMaterial({ map: streakTex, transparent: true, opacity: 0, depthWrite: false }),
 }
+
+// La peluche luit très doucement de la couleur de ses sommets : la nuit, la lune ne vire pas (règle « une couleur qui vire la nuit »).
+T.plush.onBeforeCompile = (sh) => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n\ttotalEmissiveRadiance *= vColor.rgb;\n#endif')
+}
+T.plush.customProgramCacheKey = () => 'train-plush-glow'

@@ -8,22 +8,42 @@ import { Part, SPH, cyl, noRay, rbox, type V3 } from '../parts'
 import { LIVE, Static } from '../Static'
 import { L } from './materials'
 import { JUG_PINK, Jug } from './Jug'
+import { blob, cone, ell } from '../blob'
+import { Color } from 'three'
+import { foldedTowel } from './soft'
 
 const TOP = 0.9 // le dessus de la table
 const T = 0.014 // l'épaisseur de la serviette
 // le geste, en secondes depuis le début du son (channels/fold.ts) : secouer, poser, lisser deux fois, plier
 const SHAKE = 0.5, LAND = 0.65, PATS = [0.95, 1.25], FOLD0 = 1.55, FOLD1 = 2.15
 
-/** Une serviette pliée de la pile : son éponge, la bande tissée qui en fait le tour. */
+const COLORS = new Map([[L.white, 0xf7f7f2], [L.coral, 0xf28a78], [L.sky, 0x8cc6ee], [L.pinkCloth, 0xf4a6c6], [L.mintCloth, 0x9fe0c4], [L.butter, 0xf6d77a], [L.lilac, 0xc4a8ea]])
+/** Une serviette pliée de la pile : un coussin d'éponge, le pli arrondi, la bande tissée peinte sur la peau (`foldedTowel`). */
 function Folded({ p, m, band, w = 0.34, d = 0.26, ry = 0 }: { p: V3; m: typeof L.coral; band: typeof L.coral; w?: number; d?: number; ry?: number }) {
   return (
     <group position={p} rotation-y={ry}>
-      {/* sans ombre : 4 cm d'épaisseur n'en font pas une qui se voie, et chaque couleur garde un seul tracé */}
-      <Part geo={rbox(w, 0.045, d, 0.018)} m={m} p={[0, 0.0225, 0]} castShadow={false} />
-      <Part geo={rbox(0.05, 0.053, d + 0.008, 0.02)} m={band} p={[w * 0.28, 0.0225, 0]} castShadow={false} />
+      {/* sans ombre : 4 cm d'épaisseur n'en font pas une qui se voie */}
+      <Part geo={foldedTowel(COLORS.get(m)!, COLORS.get(band)!, w, d)} m={L.soft} castShadow={false} />
     </group>
   )
 }
+
+// le linge à plier, en vrac dans le panier : un T-shirt corail, un drap blanc roulé, un pull lilas, une manche qui pend sur le bord
+const CLOTHES = blob(
+  [
+    ell([-0.03, 0.075, 0.0], [0.2, 0.06, 0.12], { color: 0xf28a78, rot: [0, 0.3, 0] }),
+    ell([0.1, 0.1, 0.03], [0.13, 0.055, 0.09], { color: 0xf7f7f2, rot: [0, -0.4, 0], k: 0.04 }),
+    ell([-0.12, 0.105, -0.04], [0.1, 0.05, 0.075], { color: 0xc4a8ea, k: 0.04 }),
+    cone([0.04, 0.11, 0.1], [0.06, 0.12, 0.19], 0.04, 0.034, { color: 0xf28a78, k: 0.03 }),
+    cone([0.06, 0.12, 0.19], [0.07, 0.05, 0.215], 0.034, 0.03, { color: 0xf28a78, k: 0.03 }),
+  ],
+  { h: 0.015, k: 0.035 },
+)
+// une paire de chaussettes roulées : la boule de laine, le talon, le liseré rayé de la tige
+const SOCK = blob(
+  [ell([0, 0.032, 0], [0.052, 0.034, 0.044], { color: 0xf7f7f2 }), ell([0.03, 0.02, 0.025], [0.025, 0.02, 0.022], { color: 0xf7f7f2, k: 0.02 })],
+  { h: 0.011, k: 0.02, paint: (p, c) => { if (Math.abs(((p.y * 90) % 2) - 1) < 0.5 && p.y > 0.035) c.lerp(new Color(0xf28a78), 0.8); return c } },
+)
 
 /**
  * La grande table pliante au milieu de la laverie : un plateau de stratifié crème bordé de menthe, ses pieds de tube et leurs
@@ -106,15 +126,11 @@ export function FoldingTable({ position }: { position: V3 }) {
           {[-0.08, 0.08].map((z) => (
             <Part key={z} geo={rbox(0.008, 0.05, 0.06, 0.004)} m={L.frameDark} p={[0.251, 0.07, z]} castShadow={false} />
           ))}
-          <Part geo={SPH} m={L.coral} scale={[0.2, 0.07, 0.12]} p={[-0.03, 0.12, 0.0]} rotation-y={0.3} castShadow={false} />
-          <Part geo={SPH} m={L.white} scale={[0.13, 0.06, 0.1]} p={[0.1, 0.15, 0.03]} rotation-y={-0.4} castShadow={false} />
-          <Part geo={SPH} m={L.lilac} scale={[0.1, 0.05, 0.08]} p={[-0.12, 0.16, -0.04]} castShadow={false} />
-          {/* une manche qui pend par-dessus le bord */}
-          <Part geo={rbox(0.07, 0.12, 0.025, 0.012)} m={L.coral} p={[0.05, 0.12, 0.18]} rotation-x={0.25} castShadow={false} />
+          <Part geo={CLOTHES} m={L.soft} p={[0, 0.04, 0]} castShadow={false} />
         </group>
         {/* les chaussettes roulées, près de la serviette */}
-        <Part geo={SPH} m={L.coral} scale={[0.05, 0.04, 0.045]} p={[0.27, TOP + 0.038, -0.18]} castShadow={false} />
-        <Part geo={SPH} m={L.white} scale={[0.035, 0.03, 0.04]} p={[0.27, TOP + 0.03, -0.1]} castShadow={false} />
+        <Part geo={SOCK} m={L.soft} p={[0.27, TOP, -0.18]} rotation-y={0.5} castShadow={false} />
+        <Part geo={SOCK} m={L.soft} p={[0.27, TOP, -0.09]} rotation-y={-0.3} scale={0.85} castShadow={false} />
       </Static>
       {/* la serviette qu'on plie : une moitié posée, l'autre qui se rabat dessus ; l'éponge et sa bande sur chaque face */}
       <group ref={towel} position={[0, TOP, 0.02]} userData={LIVE}>

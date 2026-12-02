@@ -1,10 +1,14 @@
 import { useMemo } from 'react'
-import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
+import { CatmullRomCurve3, LatheGeometry, TubeGeometry, Vector2, Vector3 } from 'three'
 import { reduceMotion } from '../anim'
 import { useBeat } from '../objects/useBeat'
 import { Part, cyl, rbox, type V3 } from '../parts'
 import { Static } from '../Static'
 import { A } from './materials'
+
+// La coque d'une oreillette, tournée (rayon, hauteur ; l'axe est celui de la coque) : un galet bombé à tranche arrondie ; et son coussin, un anneau mou.
+const CUP = new LatheGeometry([[0.001, -0.032], [0.07, -0.032], [0.093, -0.02], [0.1, 0.0], [0.096, 0.02], [0.075, 0.031], [0.04, 0.034], [0.001, 0.034]].map(([r, y]) => new Vector2(r, y)), 32)
+const PAD = new LatheGeometry([[0.001, 0.0], [0.05, 0.0], [0.082, 0.004], [0.098, 0.018], [0.1, 0.034], [0.092, 0.048], [0.078, 0.05], [0.07, 0.04], [0.06, 0.012], [0.001, 0.01]].map(([r, y]) => new Vector2(r, y)), 32)
 
 /**
  * Le casque, objet « radio » de la cabine : un casque à réduction de bruit lilas et crème, debout sur la tablette, le serre-tête en
@@ -24,8 +28,8 @@ export function Headphones({ position, ry = Math.PI / 4 }: { position: V3; ry?: 
           {/* les deux coques : coussin crème côté oreille, coque, plaque et bague au dehors */}
           {[-1, 1].map((s) => (
             <group key={s} position={[s * 0.18, 0.115, 0]}>
-              <Part geo={cyl(0.1, 0.1, 0.055, 24)} m={A.cup} rotation-z={Math.PI / 2} p={[s * 0.0, 0, 0]} />
-              <Part geo={cyl(0.092, 0.098, 0.045, 24)} m={A.cushion} rotation-z={Math.PI / 2} p={[-s * 0.048, 0, 0]} />
+              <Part geo={CUP} m={A.cup} rotation-z={Math.PI / 2} p={[s * 0.0, 0, 0]} />
+              <Part geo={PAD} m={A.cushion} rotation-z={s * Math.PI / 2} p={[-s * 0.03, 0, 0]} />
               <Part geo={cyl(0.07, 0.07, 0.012, 20)} m={A.band} rotation-z={Math.PI / 2} p={[s * 0.034, 0, 0]} castShadow={false} />
               <Part m={A.steel} rotation-y={Math.PI / 2} p={[s * 0.043, 0, 0]} castShadow={false}>
                 <torusGeometry args={[0.052, 0.006, 6, 20]} />

@@ -1,7 +1,7 @@
 import { TAU } from '../../math'
 import { Part, cyl } from '../parts'
 import { Leaf } from '../nature/Leaf'
-import { Vessel, innerR } from '../igloo/Vessel'
+import { turned } from './soft'
 import { K } from './materials'
 
 // Grandes feuilles de figuier lyre : [hauteur, angle autour du tronc, inclinaison]. Serrées sur le tronc, plus petites en haut.
@@ -9,14 +9,27 @@ const LEAVES = Array.from({ length: 20 }, (_, i) => [0.72 + i * 0.066, i * 2.4, 
 // Deux branches qui partent du tronc, chacune avec son bouquet de feuilles au bout : [hauteur du départ, angle, longueur, pente].
 // (vers la pièce, jamais vers le mur du fond ni hors du plancher)
 const BRANCHES = [[1.15, 0.3, 0.36, 0.75], [1.45, -0.9, 0.3, 0.7]] as const
-const POT = { rt: 0.26, rb: 0.21, h: 0.5 }
+// Le cache-pot de laiton, tourné d'une pièce : un pied à gradin, un ventre, une bague moulurée au col, le bord roulé, puis la paroi dedans.
+const POT_SHELL = turned([[0.001, 0], [0.17, 0], [0.19, 0.015], [0.2, 0.05], [0.235, 0.12], [0.258, 0.28], [0.262, 0.4], [0.288, 0.43], [0.292, 0.47], [0.272, 0.5], [0.252, 0.485], [0.248, 0.44], [0.225, 0.2], [0.2, 0.06], [0.001, 0.055]], 32)
+const SOIL_R = 0.246
 
 /** Un grand figuier lyre au feuillage dense, deux branches, dans un cache-pot de laiton ouvert (on voit la terre), près de la fenêtre. */
 export function FigTree() {
   return (
     <group position={[2.82, 0, -2.78]}>
-      <Vessel p={[0, 0, 0]} rt={POT.rt} rb={POT.rb} h={POT.h} m={K.brass} inner={K.brassInner} t={0.014} />
-      <Part geo={cyl(innerR(POT.rt, POT.rb, POT.h, 0.44, 0.014), innerR(POT.rt, POT.rb, POT.h, 0.44, 0.014), 0.02, 24)} m={K.soil} p={[0, 0.44, 0]} castShadow={false} />
+      <Part geo={POT_SHELL} m={K.brass} />
+      {/* deux bagues moulurées autour du ventre, et deux anneaux de laiton */}
+      {[[0.15, 0.232], [0.3, 0.262]].map(([y, r]) => (
+        <Part key={y} m={K.brass} p={[0, y, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+          <torusGeometry args={[r, 0.011, 6, 32]} />
+        </Part>
+      ))}
+      {[-1, 1].map((sd) => (
+        <Part key={sd} m={K.brass} p={[sd * 0.305, 0.36, 0]} castShadow={false}>
+          <torusGeometry args={[0.045, 0.011, 6, 14]} />
+        </Part>
+      ))}
+      <Part geo={cyl(SOIL_R, SOIL_R, 0.02, 24)} m={K.soil} p={[0, 0.435, 0]} castShadow={false} />
       <Part geo={cyl(0.025, 0.04, 1.6, 8)} m={K.walnut} p={[0, 1.24, 0]} />
       {LEAVES.map(([y, a, tilt], i) => {
         const small = i > 14

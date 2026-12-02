@@ -1,9 +1,13 @@
-import { Part, SPH, cyl, orient, rbox, type V3 } from '../parts'
+import { Part, SPH, cyl, orient, type V3 } from '../parts'
 import { Foliage } from '../nature/Foliage'
 import { foliage, moss, stone } from '../nature/materials'
 import { K } from './materials'
+import { turn } from '../igloo/turned'
 
 const needles = foliage(0x3a9a62), needlesLight = foliage(0x5cb878), cushion = moss(0x5f9a4a), pebble = stone(0x8a8296)
+
+// le pot ovale (tourné puis aplati en z) : pied rentré, panse ronde, col, lèvre roulée vers l'extérieur
+const POT = turn([[0, 0.03], [0.15, 0.03], [0.205, 0.05], [0.248, 0.1], [0.252, 0.15], [0.245, 0.17], [0.268, 0.178], [0.275, 0.19], [0.262, 0.2], [0.232, 0.198], [0.225, 0.19], [0, 0.19]], 36)
 
 /** Un tube de tronc entre deux points, avec une articulation arrondie au bout. */
 function Limb({ a, b, r0, r1 }: { a: V3; b: V3; r0: number; r1: number }) {
@@ -23,15 +27,17 @@ function Limb({ a, b, r0, r1 }: { a: V3; b: V3; r0: number; r1: number }) {
 export function Bonsai({ position }: { position: V3 }) {
   return (
     <group position={position} scale={1.3}>
-      {/* le pot : cuve émaillée, lèvre, pieds ; la terre, la mousse, les galets */}
-      <Part geo={rbox(0.5, 0.14, 0.36, 0.045)} m={K.glazeBlue} p={[0, 0.1, 0]} />
-      <Part geo={rbox(0.54, 0.03, 0.4, 0.014)} m={K.glazeBlue} p={[0, 0.175, 0]} castShadow={false} />
-      {[-0.19, 0.19].flatMap((x) => [-0.11, 0.11].map((z) => <Part key={`${x}${z}`} geo={rbox(0.07, 0.03, 0.06, 0.012)} m={K.glazeBlue} p={[x, 0.015, z]} castShadow={false} />))}
-      <Part geo={rbox(0.44, 0.02, 0.3, 0.008)} m={K.woodDark} p={[0, 0.185, 0]} castShadow={false} />
-      <Part geo={SPH} m={cushion} scale={[0.15, 0.025, 0.1]} p={[-0.1, 0.197, 0.04]} castShadow={false} />
-      <Part geo={SPH} m={cushion} scale={[0.1, 0.02, 0.08]} p={[0.13, 0.195, -0.05]} castShadow={false} />
-      <Part geo={SPH} m={pebble} scale={[0.04, 0.025, 0.035]} p={[0.15, 0.2, 0.09]} castShadow={false} />
-      <Part geo={SPH} m={pebble} scale={[0.03, 0.02, 0.028]} p={[-0.17, 0.198, -0.08]} castShadow={false} />
+      {/* le pot : une cuve ovale émaillée, tournée, sa lèvre roulée, un liseré crème sur la panse, quatre pieds boule ; la terre dessus */}
+      <Part geo={POT} m={K.glazeBlue} scale={[1, 1, 0.72]} />
+      <Part m={K.cream} p={[0, 0.128, 0]} rotation-x={Math.PI / 2} scale={[1, 0.72, 1]} castShadow={false}>
+        <torusGeometry args={[0.2535, 0.0075, 6, 40]} />
+      </Part>
+      {[-0.17, 0.17].flatMap((x) => [-0.1, 0.1].map((z) => <Part key={`${x}${z}`} geo={SPH} m={K.glazeBlue} scale={[0.045, 0.02, 0.04]} p={[x, 0.016, z]} castShadow={false} />))}
+      <Part geo={cyl(0.228, 0.228, 0.02, 32)} m={K.woodDark} p={[0, 0.192, 0]} scale={[1, 1, 0.72]} castShadow={false} />
+      <Part geo={SPH} m={cushion} scale={[0.15, 0.025, 0.1]} p={[-0.1, 0.204, 0.04]} castShadow={false} />
+      <Part geo={SPH} m={cushion} scale={[0.1, 0.02, 0.08]} p={[0.13, 0.203, -0.05]} castShadow={false} />
+      <Part geo={SPH} m={pebble} scale={[0.04, 0.025, 0.035]} p={[0.15, 0.207, 0.09]} castShadow={false} />
+      <Part geo={SPH} m={pebble} scale={[0.03, 0.02, 0.028]} p={[-0.17, 0.206, -0.08]} castShadow={false} />
       {/* le tronc en S, évasé à la base, et les trois branches maîtresses */}
       <Part geo={SPH} m={K.woodDark} scale={[0.065, 0.045, 0.06]} p={[0, 0.2, 0]} castShadow={false} />
       <Limb a={[0, 0.2, 0]} b={[0.035, 0.32, 0.0]} r0={0.05} r1={0.04} />

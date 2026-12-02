@@ -11,6 +11,7 @@ import { Lantern } from './Lantern'
 import { Chef, Customer, LuckyCat } from './Chef'
 import { Pot } from './Pot'
 import { Wok } from './Wok'
+import { turn } from '../igloo/turned'
 
 /** La carriole de ramen : son centre au sol. Le comptoir est au nord (z−), les clients au sud (z+). */
 export const YATAI = { x: 0.9, z: -0.75, counter: 0.99 }
@@ -104,17 +105,22 @@ function Bowl({ position, rotation = 0 }: { position: V3; rotation?: number }) {
   )
 }
 
-/** Un tabouret rond, laqué rouge, sur un pied chromé à repose-pied. */
+// le tabouret : une assise capitonnée bombée à bourrelet, un socle en cloche
+const SEAT = turn([[0, 0], [0.17, 0], [0.19, 0.012], [0.202, 0.04], [0.195, 0.076], [0.172, 0.09], [0.1, 0.098], [0, 0.1]], 28)
+const FOOT = turn([[0, 0], [0.19, 0], [0.196, 0.012], [0.17, 0.026], [0.07, 0.036], [0.034, 0.06], [0, 0.06]], 28)
+/** Un tabouret rond : assise de vinyle rouge capitonnée (un bouton), collerette et pied chromés, repose-pied, socle en cloche. */
 function Stool({ position }: { position: V3 }) {
   return (
     <group position={position}>
-      <Part geo={cyl(0.19, 0.17, 0.09, 24)} m={K.vinyl} p={[0, 0.58, 0]} />
-      <Part geo={cyl(0.2, 0.2, 0.02, 24)} m={K.steel} p={[0, 0.535, 0]} castShadow={false} />
+      <Part geo={SEAT} m={K.vinyl} p={[0, 0.54, 0]} />
+      <Part geo={SPH} m={K.redDark} scale={[0.02, 0.012, 0.02]} p={[0, 0.637, 0]} castShadow={false} />
+      <Part geo={cyl(0.2, 0.2, 0.02, 24)} m={K.steel} p={[0, 0.532, 0]} castShadow={false} />
       <Part geo={cyl(0.025, 0.025, 0.5, 8)} m={K.steel} p={[0, 0.27, 0]} />
       <Part m={K.steel} p={[0, 0.2, 0]} rotation-x={Math.PI / 2} castShadow={false}>
         <torusGeometry args={[0.13, 0.012, 6, 20]} />
       </Part>
-      <Part geo={cyl(0.17, 0.19, 0.03, 20)} m={K.steelDark} p={[0, 0.015, 0]} />
+      {[-1, 1].map((s) => <Part key={s} geo={cyl(0.008, 0.008, 0.13, 5)} m={K.steel} p={[s * 0.065, 0.2, 0]} rotation-z={Math.PI / 2} castShadow={false} />)}
+      <Part geo={FOOT} m={K.steelDark} />
     </group>
   )
 }

@@ -149,6 +149,8 @@ export const S = {
   foamVeil: skyFade(new MeshBasicMaterial({ map: foamTex, transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide }), F3),
   // le pêcheur qui rame : ciré jaune, peau, bottes
   slicker: out(far(0xf2c14e, { roughness: 0.55, clearcoat: 0.4 })),
+  /** Le pêcheur d'une seule peau (voir Fisherman) : ciré jaune, suroît, nuque, mains. */
+  fisher: out(far(0xffffff, { roughness: 0.55, vertexColors: true })),
   skin: out(far(0xe8b898, { roughness: 0.6 })),
   boot: out(far(0x3a4250, { roughness: 0.5, clearcoat: 0.4 })),
   sail: out(far(0xfbf6ee, { roughness: 0.8, side: DoubleSide })),

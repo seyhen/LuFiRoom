@@ -20,6 +20,9 @@ export const L = {
   brassDull: gummy(0xb98c3e, { roughness: 0.4, clearcoat: 0.5 }),
   iron: gummy(0x3b3b48, { roughness: 0.45, clearcoat: 0.4 }),
   ironLight: gummy(0x5c5c6c, { roughness: 0.4, clearcoat: 0.5 }),
+  /** L'ancre : fer rouillé, clair sur le lambris marine. */
+  rust: gummy(0xa8683f, { roughness: 0.6, clearcoat: 0.2 }),
+  rustDark: gummy(0x7a4a30, { roughness: 0.6, clearcoat: 0.2 }),
   oak: gummy(0xb27c52, { roughness: 0.5, clearcoat: 0.4 }),
   oakDark: gummy(0x6e4a32, { roughness: 0.5, clearcoat: 0.35 }),
   oakPale: gummy(0xd2a678, { roughness: 0.5, clearcoat: 0.35 }),

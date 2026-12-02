@@ -1,20 +1,21 @@
 import type { Material } from 'three'
-import { Part, SPH, cyl, rbox, type V3 } from '../parts'
+import { Part, cyl, rbox, type V3 } from '../parts'
 import { K } from './materials'
+import { turn } from '../igloo/turned'
 
 const GLASS = [K.bottleGreen, K.bottleBrown]
 const CAPS = [K.red, K.yellow, K.brass]
 const XS = [-0.26, -0.087, 0.087, 0.26], ZS = [-0.15, 0, 0.15]
 
-/** Une bouteille de bière de 33 cl : corps, étiquette, épaule, goulot, capsule. Haute de 0,29 pour tenir sous la caisse du dessus. */
-function Bottle({ position, glass, cap, tilt = 0 }: { position: V3; glass: Material; cap: Material; tilt?: number }) {
+// la bouteille de 33 cl d'un seul tour : fond creux, panse, épaule qui se resserre, long col, bague de la capsule
+const BOTTLE = turn([[0, 0.006], [0.024, 0], [0.032, 0.007], [0.0345, 0.02], [0.0345, 0.128], [0.0325, 0.152], [0.026, 0.175], [0.018, 0.2], [0.0138, 0.222], [0.0136, 0.25], [0.0168, 0.255], [0.0168, 0.263], [0, 0.263]], 14)
+/** Une bouteille de bière de 33 cl : corps tourné, étiquette, capsule. Haute de 0,29 pour tenir sous la caisse du dessus. */
+function Bottle({ position, glass, cap, tilt = 0, rotation }: { position: V3; glass: Material; cap: Material; tilt?: number; rotation?: V3 }) {
   return (
-    <group position={position} rotation-z={tilt}>
-      <Part geo={cyl(0.034, 0.034, 0.14, 12)} m={glass} p={[0, 0.07, 0]} castShadow={false} />
+    <group position={position} rotation-z={tilt} rotation={rotation}>
+      <Part geo={BOTTLE} m={glass} castShadow={false} />
       <Part geo={cyl(0.0355, 0.0355, 0.05, 12)} m={K.cream} p={[0, 0.07, 0]} castShadow={false} />
-      <Part geo={SPH} m={glass} scale={[0.034, 0.03, 0.034]} p={[0, 0.145, 0]} castShadow={false} />
-      <Part geo={cyl(0.013, 0.022, 0.08, 10)} m={glass} p={[0, 0.215, 0]} castShadow={false} />
-      <Part geo={cyl(0.0175, 0.0175, 0.018, 10)} m={cap} p={[0, 0.265, 0]} castShadow={false} />
+      <Part geo={cyl(0.0185, 0.0165, 0.016, 12)} m={cap} p={[0, 0.268, 0]} castShadow={false} />
     </group>
   )
 }
@@ -63,14 +64,48 @@ export function Crates() {
       <BeerCrate position={[0, 0, 0]} color={K.red} />
       <BeerCrate position={[0.02, 0.3, 0.01]} rotation={0.08} color={K.yellow} empty={[1, 4, 7, 10]} />
       <Bottle position={[-0.52, 0, 0.22]} glass={K.bottleBrown} cap={K.red} />
-      <group position={[-0.62, 0.034, 0.08]} rotation-y={0.9}>
-        <Part geo={cyl(0.034, 0.034, 0.14, 12)} m={K.bottleGreen} p={[0.07, 0, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-        <Part geo={SPH} m={K.bottleGreen} scale={[0.03, 0.034, 0.034]} p={[0.15, 0, 0]} castShadow={false} />
-        <Part geo={cyl(0.013, 0.022, 0.08, 10)} m={K.bottleGreen} p={[0.2, 0, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-        <Part geo={cyl(0.0175, 0.0175, 0.018, 10)} m={K.yellow} p={[0.25, 0, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-      </group>
+      <Bottle position={[-0.66, 0.0345, 0.08]} rotation={[0, 0.9, -Math.PI / 2]} glass={K.bottleGreen} cap={K.yellow} />
       <Part geo={cyl(0.018, 0.018, 0.008, 10)} m={K.brass} p={[-0.4, 0.004, 0.32]} castShadow={false} />
-      <Part geo={rbox(0.52, 0.2, 0.4, 0.02)} m={K.kraft} p={[-0.88, 0.1, -0.1]} rotation-y={0.4} />
+      <KraftBox position={[-0.9, 0, -0.1]} ry={0.4} />
+    </group>
+  )
+}
+
+// le radis blanc (daïkon) : épaule ronde, flanc qui s'effile jusqu'à la radicelle
+const DAIKON = turn([[0, 0], [0.01, 0.012], [0.026, 0.06], [0.036, 0.13], [0.034, 0.2], [0.022, 0.26], [0.01, 0.3], [0.004, 0.34], [0, 0.35]], 12)
+
+/**
+ * Le carton de radis du primeur, ouvert : quatre parois et un fond de carton, deux rabats ouverts vers l'extérieur, trois daïkon debout dedans, leurs fanes qui dépassent. Le pied du carton est au sol.
+ */
+function KraftBox({ position, ry }: { position: V3; ry: number }) {
+  const W = 0.52, H = 0.2, D = 0.4, t = 0.012
+  return (
+    <group position={position} rotation-y={ry}>
+      <Part geo={rbox(W, 0.012, D, 0.004)} m={K.kraft} p={[0, 0.006, 0]} />
+      {[-1, 1].map((s) => <Part key={`f${s}`} geo={rbox(W, H, t, 0.004)} m={K.kraft} p={[0, H / 2, s * (D / 2 - t / 2)]} />)}
+      {[-1, 1].map((s) => <Part key={`s${s}`} geo={rbox(t, H, D - 2 * t, 0.004)} m={K.kraft} p={[s * (W / 2 - t / 2), H / 2, 0]} />)}
+      {/* le bandeau noir imprimé sur la paroi de devant */}
+      <Part geo={rbox(W + 0.002, 0.04, t + 0.002, 0.003)} m={K.iron} p={[0, 0.06, D / 2 - t / 2]} castShadow={false} />
+      {/* les rabats longs, relevés à l'extérieur, les rabats courts écartés */}
+      {[-1, 1].map((s) => (
+        <group key={s} position={[0, H, s * (D / 2)]} rotation-x={-s * 0.95}>
+          <Part geo={rbox(W - 0.01, 0.006, D / 2 - 0.01, 0.002)} m={K.kraft} p={[0, 0, s * (D / 4)]} castShadow={false} />
+        </group>
+      ))}
+      {[-1, 1].map((s) => (
+        <group key={`e${s}`} position={[s * (W / 2), H, 0]} rotation-z={s * 0.5}>
+          <Part geo={rbox(0.12, 0.006, D - 0.1, 0.002)} m={K.kraft} p={[s * 0.06, 0, 0]} castShadow={false} />
+        </group>
+      ))}
+      {/* les radis : debout dans le carton, penchés, la racine en haut */}
+      {[[-0.14, -0.08, 0.2, 0.1], [0.02, 0.06, -0.15, 0.14], [0.16, -0.06, 0.12, -0.2]].map(([x, z, rz, rx], i) => (
+        <group key={i} position={[x, 0.03, z]} rotation={[rx, i, rz]}>
+          <Part geo={DAIKON} m={K.leekWhite} p={[0, 0.0, 0]} castShadow={false} />
+          {[-1, 0, 1].map((k) => (
+            <Part key={k} geo={cyl(0.01, 0.014, 0.18, 6)} m={K.scallion} p={[k * 0.018, 0.35, k * 0.01]} rotation={[k * 0.35, 0, -k * 0.3]} castShadow={false} />
+          ))}
+        </group>
+      ))}
     </group>
   )
 }

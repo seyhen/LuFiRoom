@@ -8,10 +8,19 @@ import { mood, reduceMotion, useParticles, useSquash } from '../anim'
 import { glowTex } from '../textures'
 import { LIVE, Static } from '../Static'
 import { O } from './materials'
+import { lathe } from './turned'
 import { leafTex } from './textures'
 import { Foliage } from '../nature/Foliage'
 import { Rock } from '../nature/Rock'
 
+// La lanterne de pierre (tōrō), tournée : un socle en coussin, un fût galbé à anneau, une plate-forme en pétales, la chambre du feu à six
+// pans (six segments : les fenêtres tombent sur les faces), un grand toit à six pans aux bords relevés, et le joyau du sommet.
+const T_BASE = lathe([[0.0, 0], [0.32, 0], [0.345, 0.02], [0.33, 0.07], [0.26, 0.12], [0.17, 0.15], [0.12, 0.16]], 24)
+const T_POST = lathe([[0.12, 0.14], [0.125, 0.22], [0.108, 0.36], [0.1, 0.46], [0.118, 0.5], [0.118, 0.54], [0.1, 0.58], [0.092, 0.7], [0.108, 0.76]], 20)
+const T_DECK = lathe([[0.1, 0.74], [0.24, 0.755], [0.33, 0.78], [0.35, 0.82], [0.32, 0.86], [0.26, 0.9], [0.0, 0.9]], 6)
+const T_BOX = lathe([[0.17, 0.9], [0.195, 0.92], [0.195, 1.24], [0.175, 1.27], [0.0, 1.27]], 6)
+const T_ROOF = lathe([[0.2, 1.26], [0.5, 1.265], [0.56, 1.3], [0.55, 1.325], [0.48, 1.322], [0.34, 1.37], [0.22, 1.44], [0.12, 1.51], [0.06, 1.54]], 6)
+const T_JEWEL = lathe([[0.0001, 1.53], [0.05, 1.54], [0.072, 1.57], [0.068, 1.61], [0.04, 1.66], [0.0, 1.72]], 14)
 const bell = new SphereGeometry(0.083, 20, 10, 0, TAU, 0, Math.PI / 2)
 
 /** Le furin, clochette de verre pendue à l'avant-toit, et sa bande de papier qui prend le vent. */
@@ -82,24 +91,20 @@ export function StoneLantern() {
   })
   return (
     <group ref={g} userData={{ id: 'lamp' }} position={[2.78, 0, -0.55]}>
-      <Part geo={cyl(0.3, 0.34, 0.14, 6)} m={O.stone[0]} p={[0, 0.07, 0]} />
-      <Part geo={cyl(0.1, 0.13, 0.7, 8)} m={O.stone[1]} p={[0, 0.49, 0]} />
-      <Part geo={cyl(0.3, 0.22, 0.12, 6)} m={O.stone[0]} p={[0, 0.9, 0]} />
-      {/* la chambre du feu, ses fenêtres de papier */}
-      <Part geo={cyl(0.19, 0.19, 0.3, 6)} m={O.stone[2]} p={[0, 1.11, 0]} />
-      {/* une fenêtre au milieu de chaque face tournée vers la pièce (les faces du prisme à six pans sont à 0°, 60°, 120°… ;
-          posées à 30°, elles tombaient sur une arête et en sortaient coupées) */}
+      <Part geo={T_BASE} m={O.stone[0]} />
+      <Part geo={T_POST} m={O.stone[1]} />
+      <Part geo={T_DECK} m={O.stone[0]} />
+      {/* la chambre du feu : six pans, la base du toit en dessous */}
+      <Part geo={T_BOX} m={O.stone[2]} />
+      {/* une fenêtre au milieu de chaque face tournée vers la pièce (les six segments du lathe : faces à 0°, 60°, 120°… en (cos a, sin a)) */}
       {[0, 1, 2, 3].map((i) => {
         const a = (i / 6) * TAU
-        return <Part key={i} geo={rbox(0.13, 0.17, 0.02, 0.008)} m={O.lanternGlow} p={[Math.cos(a) * 0.166, 1.11, Math.sin(a) * 0.166]} rotation-y={-a + Math.PI / 2} castShadow={false} />
+        return <Part key={i} geo={rbox(0.13, 0.17, 0.02, 0.008)} m={O.lanternGlow} p={[Math.cos(a) * 0.166, 1.08, Math.sin(a) * 0.166]} rotation-y={-a + Math.PI / 2} castShadow={false} />
       })}
-      {/* le toit large aux bords relevés, et son bouton */}
-      <Part m={O.stone[1]} p={[0, 1.38, 0]}>
-        <coneGeometry args={[0.46, 0.26, 6]} />
-      </Part>
-      <Part geo={cyl(0.44, 0.46, 0.04, 6)} m={O.stone[1]} p={[0, 1.27, 0]} />
-      <Part geo={SPH} m={O.moss} scale={[0.3, 0.06, 0.3]} p={[0.05, 1.36, 0.02]} castShadow={false} />
-      <Part geo={SPH} m={O.stone[2]} scale={[0.07, 0.09, 0.07]} p={[0, 1.55, 0]} />
+      {/* le toit à six pans aux bords relevés, sa mousse, le joyau */}
+      <Part geo={T_ROOF} m={O.stone[1]} />
+      <Part geo={SPH} m={O.moss} scale={[0.15, 0.035, 0.11]} p={[0.2, 1.4, 0.16]} castShadow={false} />
+      <Part geo={T_JEWEL} m={O.stone[2]} />
       <pointLight ref={light} color={0xffb35e} intensity={0} distance={6} decay={1.5} position={[0, 1.1, 0.3]} />
       <sprite ref={glow} scale={1.3} position={[0, 1.11, 0.1]} raycast={noRay}>
         <spriteMaterial map={glowTex} blending={AdditiveBlending} transparent depthWrite={false} opacity={0} />

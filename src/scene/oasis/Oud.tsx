@@ -1,12 +1,14 @@
 import { useRef } from 'react'
-import { LatheGeometry, Vector2, type Group } from 'three'
+import { Color, LatheGeometry, Vector2, type Group } from 'three'
+import { blob, box, ell } from '../blob'
 import { reduceMotion } from '../anim'
 import { canvasTex } from '../paint'
 import { gummy } from '../materials'
-import { Part, SPH, cyl, rbox, worldUV, type V3 } from '../parts'
+import { Part, SPH, cyl, rbox, type V3 } from '../parts'
 import { Static } from '../Static'
 import { useBeat } from '../objects/useBeat'
 import { D } from './materials'
+import { K } from './skins'
 
 /** Le dos de l'oud : des douelles de deux bois, en bandes serrées qui suivent la coque (u autour, v du bord au fond). */
 const ribs = canvasTex(256, 64, (x) => {
@@ -22,6 +24,27 @@ const BOWL = new LatheGeometry(Array.from({ length: 13 }, (_, i) => {
   const t = (i / 12) * (Math.PI / 2)
   return new Vector2(Math.max(0.001, Math.cos(t)), -Math.sin(t))
 }), 36)
+
+// Le long coussin d'ikat et le petit coussin turquoise, d'une seule peau molle (refonte 2026-12-02).
+const BANDS = [0xb5532c, 0xefe0bc, 0x2a417d, 0xefe0bc, 0xd79a2c, 0xefe0bc].map((c) => new Color(c)), TEAL = new Color(0x2f8a86), CREAM = new Color(0xefe0bc), MUSTARD = new Color(0xd79a2c)
+const LONG = blob(
+  [
+    box([0, 0.092, 0], [0.975, 0.082, 0.4], 0.08, { color: 0xefe0bc }),
+    ell([0, 0.115, 0], [0.88, 0.085, 0.33], { color: 0xefe0bc, k: 0.1 }),
+    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ell([x * 0.93, 0.085, z * 0.36], [0.06, 0.07, 0.06], { color: 0xefe0bc, k: 0.05 }))),
+  ],
+  { h: 0.024, k: 0.06, paint: (p, c) => c.copy(BANDS[((Math.floor((p.x + 1 + Math.sin(p.z * 17) * 0.015) / 0.16) % 6) + 6) % 6]) },
+)
+const SMALL = blob(
+  [box([0, 0.07, 0], [0.24, 0.055, 0.19], 0.05, { color: 0x2f8a86 }), ell([0, 0.09, 0], [0.2, 0.055, 0.155], { color: 0x2f8a86, k: 0.07 })],
+  {
+    h: 0.016, k: 0.05,
+    paint: (p, c) => {
+      const gx = Math.round(p.x / 0.09), gz = Math.round(p.z / 0.09), d = Math.hypot(p.x - gx * 0.09, p.z - gz * 0.09)
+      return (gx + gz) % 2 === 0 && d < 0.026 ? c.copy(d < 0.012 ? MUSTARD : CREAM) : c.copy(TEAL)
+    },
+  },
+)
 
 const SC = 1.9 // l'oud est agrandi : un jouet de la pièce, pas la taille réelle
 const CUSHION_TOP = 0.2
@@ -43,14 +66,14 @@ export function Oud({ position, ry = 0 }: { position: V3; ry?: number }) {
       <group ref={g} userData={{ id: 'radio' }} position={position} rotation-y={ry}>
         <Static>
           {/* le coussin long d'ikat, ses glands aux quatre coins ; un petit coussin turquoise calé derrière */}
-          <Part geo={worldUV(rbox(1.95, CUSHION_TOP, 0.8, 0.08), 0.8)} m={D.cushionA} p={[0, CUSHION_TOP / 2, 0]} />
+          <Part geo={LONG} m={K.fabric} />
           {[-0.98, 0.98].flatMap((x) => [-0.41, 0.41].map((z) => (
             <group key={`${x}${z}`} position={[x * 1.01, 0.04, z * 1.01]}>
               <Part geo={SPH} m={D.tassel} scale={0.035} castShadow={false} />
               <Part m={D.tassel} p={[0, -0.05, 0]} rotation-x={Math.PI} castShadow={false}><coneGeometry args={[0.032, 0.07, 8]} /></Part>
             </group>
           )))}
-          <Part geo={worldUV(rbox(0.5, 0.15, 0.4, 0.07), 0.8)} m={D.cushionB} p={[0.62, 0.17, -0.42]} rotation={[0.18, 0.4, 0]} />
+          <Part geo={SMALL} m={K.fabric} p={[0.62, 0.115, -0.42]} rotation={[0.18, 0.4, 0]} />
           {/* la plume d'aigle sur le coussin, devant l'oud : la tige, les barbes, la bande sombre */}
           <group position={[0.3, CUSHION_TOP, 0.34]} rotation-y={0.6}>
             <Part geo={cyl(0.005, 0.005, 0.2, 6)} m={D.bone} p={[0, 0.006, 0]} rotation-z={Math.PI / 2} castShadow={false} />

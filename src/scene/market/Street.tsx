@@ -12,6 +12,17 @@ import { YATAI } from './Yatai'
 import { Bicycle } from './Bicycle'
 import { Bonsai } from './Bonsai'
 import { Crates } from './Crates'
+import { turn } from '../igloo/turned'
+
+// le tonneau : douelles qui se bombent au milieu, fond et dessus un peu rentrés
+const barrelR = (y: number) => 0.3 + 0.05 * Math.sin((Math.PI * y) / 0.69)
+const BARREL = turn([[0, 0], ...Array.from({ length: 13 }, (_, i): [number, number] => [barrelR((i / 12) * 0.69) - (i === 0 || i === 12 ? 0.012 : 0), (i / 12) * 0.69]), [0, 0.69]], 32)
+// la poubelle d'acier : une paroi à trois nervures, un bord roulé ; son couvercle bombé à poignée
+const canR = (y: number) => 0.208 + 0.04 * (y / 0.7) + [0.15, 0.32, 0.49].reduce((a, c) => a + 0.013 * Math.max(0, 1 - Math.abs(y - c) / 0.025), 0)
+const CAN = turn([[0, 0], [0.19, 0], ...Array.from({ length: 36 }, (_, i): [number, number] => [canR(0.01 + (i / 35) * 0.69), 0.01 + (i / 35) * 0.69]), [0.232, 0.705], [0.22, 0.7], [0, 0.7]], 28)
+const CAN_LID = turn([[0, 0], [0.262, 0], [0.268, 0.01], [0.256, 0.024], [0.2, 0.036], [0.08, 0.048], [0.04, 0.054], [0.036, 0.066], [0, 0.07]], 28)
+// le verre de bière : évasé, un pied épais, la mousse au bord
+const GLASS = turn([[0, 0], [0.036, 0], [0.036, 0.014], [0.04, 0.02], [0.046, 0.12], [0.044, 0.122], [0.0001, 0.122]], 20)
 
 // Les flaques : [x, z, demi-axe x, demi-axe z, couleur du reflet]. Elles prennent les couleurs de ce qui est près d'elles.
 const PUDDLES: [number, number, number, number, number][] = [
@@ -94,16 +105,22 @@ function Grill() {
         <Steam at={[0, 0.7, 0]} every={1.2} />
       </group>
       <group position={[-0.25, 0, 2.15]}>
-        <Part geo={cyl(0.33, 0.33, 0.7, 24)} m={K.wood} p={[0, 0.35, 0]} />
-        <Part geo={cyl(0.345, 0.345, 0.04, 24)} m={K.woodPale} p={[0, 0.72, 0]} />
-        {[0.2, 0.52].map((y) => (
-          <Part key={y} geo={cyl(0.34, 0.34, 0.025, 24)} m={K.iron} p={[0, y, 0]} castShadow={false} />
+        <Part geo={BARREL} m={K.wood} />
+        <Part geo={cyl(0.345, 0.345, 0.04, 24)} m={K.woodPale} p={[0, 0.71, 0]} />
+        {/* les cerclages de fer : quatre anneaux qui suivent le galbe */}
+        {[0.06, 0.2, 0.49, 0.63].map((y) => (
+          <Part key={y} m={K.iron} p={[0, y, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+            <torusGeometry args={[barrelR(y) + 0.004, 0.014, 6, 32]} />
+          </Part>
         ))}
         {[-0.12, 0.1].map((x, i) => (
           <group key={x} position={[x, 0.74, i * 0.1 - 0.05]}>
-            <Part geo={cyl(0.045, 0.04, 0.12, 12)} m={K.glass} p={[0, 0.06, 0]} castShadow={false} />
-            <Part geo={cyl(0.04, 0.04, 0.07, 12)} m={K.yellow} p={[0, 0.035, 0]} castShadow={false} />
-            <Part geo={cyl(0.042, 0.042, 0.025, 12)} m={K.cream} p={[0, 0.13, 0]} castShadow={false} />
+            <Part geo={GLASS} m={K.glass} castShadow={false} />
+            <Part geo={cyl(0.042, 0.037, 0.095, 14)} m={K.yellow} p={[0, 0.0625, 0]} castShadow={false} />
+            <Part geo={cyl(0.044, 0.044, 0.026, 14)} m={K.cream} p={[0, 0.123, 0]} castShadow={false} />
+            <Part m={K.glass} p={[0.056, 0.07, 0]} castShadow={false}>
+              <torusGeometry args={[0.026, 0.007, 6, 14, Math.PI]} />
+            </Part>
           </group>
         ))}
         <Part geo={cyl(0.1, 0.09, 0.012, 16)} m={K.bowl} p={[0.05, 0.74, 0.2]} castShadow={false} />
@@ -113,8 +130,13 @@ function Grill() {
       </group>
       {[[-0.85, 2.55, 0.3], [0.45, 2.45, -0.4]].map(([x, z, r], i) => (
         <group key={i} position={[x, 0, z]} rotation-y={r}>
-          <Part geo={rbox(0.42, 0.34, 0.32, 0.04)} m={i ? K.red : K.yellow} p={[0, 0.17, 0]} />
-          <Part geo={rbox(0.36, 0.03, 0.26, 0.012)} m={K.iron} p={[0, 0.35, 0]} castShadow={false} />
+          {/* une caisse à bouteilles retournée : l'âme sombre entre deux ceintures, quatre montants, le fond devenu siège, la poignée creuse */}
+          <Part geo={rbox(0.38, 0.26, 0.28, 0.02)} m={K.iron} p={[0, 0.17, 0]} castShadow={false} />
+          {[0.035, 0.31].map((y) => <Part key={y} geo={rbox(0.42, 0.07, 0.32, 0.02)} m={i ? K.red : K.yellow} p={[0, y, 0]} />)}
+          {[-0.19, 0.19].flatMap((x2) => [-0.14, 0.14].map((z2) => <Part key={`${x2}${z2}`} geo={rbox(0.06, 0.3, 0.06, 0.015)} m={i ? K.red : K.yellow} p={[x2, 0.17, z2]} castShadow={false} />))}
+          <Part geo={rbox(0.42, 0.03, 0.32, 0.012)} m={i ? K.red : K.yellow} p={[0, 0.355, 0]} castShadow={false} />
+          <Part geo={rbox(0.36, 0.014, 0.26, 0.006)} m={K.iron} p={[0, 0.375, 0]} castShadow={false} />
+          {[-1, 1].map((sx) => <Part key={sx} geo={rbox(0.012, 0.05, 0.12, 0.004)} m={K.iron} p={[sx * 0.215, 0.31, 0]} castShadow={false} />)}
         </group>
       ))}
     </>
@@ -127,9 +149,18 @@ function Greenery() {
     <>
       <Bonsai position={[2.7, 0, 2.2]} />
       <group position={[-1.6, 0, -2.7]}>
-        <Part geo={cyl(0.24, 0.21, 0.7, 20)} m={K.steel} p={[0, 0.35, 0]} />
-        <Part geo={cyl(0.26, 0.26, 0.05, 20)} m={K.steelDark} p={[0, 0.72, 0]} castShadow={false} />
-        <Part geo={cyl(0.03, 0.03, 0.03, 8)} m={K.steelDark} p={[0, 0.76, 0]} castShadow={false} />
+        <Part geo={CAN} m={K.steel} />
+        <Part geo={CAN_LID} m={K.steelDark} p={[0, 0.7, 0]} />
+        <Part m={K.steelDark} p={[0, 0.775, 0]} rotation-y={0.4} castShadow={false}>
+          <torusGeometry args={[0.04, 0.008, 6, 12]} />
+        </Part>
+        {/* les deux anses latérales et une étiquette orange de tri, d'un côté */}
+        {[-1, 1].map((sx) => (
+          <Part key={sx} m={K.steelDark} p={[sx * 0.246, 0.5, 0]} rotation-y={Math.PI / 2} castShadow={false}>
+            <torusGeometry args={[0.04, 0.008, 6, 12, Math.PI]} />
+          </Part>
+        ))}
+        <Part geo={rbox(0.13, 0.16, 0.012, 0.004)} m={K.yellow} p={[0.0, 0.4, 0.238]} castShadow={false} />
         {/* les sacs, du côté libre de la poubelle (à droite et devant) : plus contre le distributeur */}
         {[[0.4, 0.18, -0.02], [0.12, 0.14, 0.34]].map(([x, y, z], i) => (
           <group key={i} position={[x, y, z]}>

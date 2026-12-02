@@ -79,6 +79,14 @@ export const G = {
   seed: gummy(0xe2b84a, { roughness: 0.6, clearcoat: 0.2 }),
   bowlIn: gummy(0xf4ecd8, { roughness: 0.5, clearcoat: 0.3, side: BackSide }),
   bird: skin({ roughness: 0.5, clearcoat: 0.45 }),
+  // les formes d'une seule peau (blob) : osier du fauteuil, coussins, sac de terreau ; la couleur vient des sommets
+  soft: skin({ roughness: 0.82, clearcoat: 0.05, sheen: 0.3, emissive: 0xffffff, emissiveIntensity: 0.08 }),
   // la lanterne
   lanternGlass: gummy(0xfff2cf, { roughness: 0.2, clearcoat: 0.8, emissive: 0xffc36a, emissiveIntensity: 0.1 }),
 }
+
+// Elles luisent à peine de la couleur de leurs sommets : la nuit, le coussin crème et l'osier miel ne virent pas au bleu.
+G.soft.onBeforeCompile = (sh) => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n\ttotalEmissiveRadiance *= vColor.rgb;\n#endif')
+}
+G.soft.customProgramCacheKey = () => 'greenhouse-soft-glow'

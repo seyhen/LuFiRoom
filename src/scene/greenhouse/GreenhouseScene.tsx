@@ -1,5 +1,6 @@
 import { Motes } from '../Floaters'
-import { Part, cyl, rbox } from '../parts'
+import { Part, rbox } from '../parts'
+import { turn } from './soft'
 import { Static } from '../Static'
 import { Shell } from './Shell'
 import { Phonograph } from './Phonograph'
@@ -13,24 +14,30 @@ import { FallenLeaves, Odds, PlantStand, PottingBench, Rug, WickerChair } from '
 import { G } from './materials'
 import { Surroundings } from './out/Surroundings'
 
-/** La petite table de rotin sous le phonographe : un plateau rond, trois pieds, une entretoise tressée. */
+// Le plateau tourné de la table de rotin : un disque à bord roulé en brins, légèrement creusé ; au-dessous, la ceinture tressée
+const TOP_DISC = turn([[0.001, 0], [0.31, 0], [0.335, 0.01], [0.352, 0.026], [0.35, 0.042], [0.335, 0.05], [0.322, 0.04], [0.31, 0.036], [0.001, 0.036]], 40)
+const APRON = turn([[0.3, 0.0], [0.312, 0.01], [0.312, 0.035], [0.3, 0.045], [0.296, 0.02]], 40)
+/** La petite table de rotin sous le phonographe : un plateau tourné au bord roulé, trois pieds galbés, un plateau de rangement tressé. */
 function RattanTable({ position }: { position: [number, number, number] }) {
   const top = 0.72
   return (
     <group position={position}>
-      <Part geo={cyl(0.34, 0.34, 0.04, 26)} m={G.wicker} p={[0, top - 0.02, 0]} />
-      <Part geo={cyl(0.36, 0.36, 0.02, 26)} m={G.woodDark} p={[0, top - 0.05, 0]} castShadow={false} />
+      <Part geo={TOP_DISC} m={G.wicker} p={[0, top - 0.04, 0]} />
+      <Part geo={APRON} m={G.woodDark} p={[0, top - 0.09, 0]} castShadow={false} />
       {[0, 1, 2].map((i) => (
         <group key={i} rotation-y={(i / 3) * Math.PI * 2 + 0.5}>
-          <Part geo={cyl(0.025, 0.03, top - 0.06, 8)} m={G.wicker} p={[0.24, (top - 0.06) / 2, 0]} rotation-z={0.06} castShadow={false} />
+          {/* un pied galbé : fin au milieu, renflé en haut et au pied, incliné vers l'extérieur */}
+          <Part geo={LEG} m={G.wicker} p={[0.24, 0, 0]} rotation-z={0.06} castShadow={false} />
         </group>
       ))}
-      <Part geo={cyl(0.22, 0.22, 0.025, 20)} m={G.wicker} p={[0, 0.22, 0]} castShadow={false} />
+      <Part geo={SHELF} m={G.wicker} p={[0, 0.2, 0]} castShadow={false} />
       {/* sous le plateau : le plateau de bois, deux disques de rechange en pochette */}
       <Part geo={rbox(0.24, 0.012, 0.24, 0.005)} m={G.cushion2} p={[0, 0.238, 0]} rotation-y={0.3} castShadow={false} />
     </group>
   )
 }
+const LEG = turn([[0.001, 0], [0.022, 0], [0.026, 0.02], [0.02, 0.12], [0.018, 0.3], [0.024, 0.44], [0.03, 0.55], [0.034, 0.6], [0.026, 0.63], [0.001, 0.634]], 12)
+const SHELF = turn([[0.001, 0], [0.2, 0], [0.225, 0.012], [0.225, 0.028], [0.2, 0.04], [0.001, 0.036]], 28)
 
 /**
  * Une serre victorienne un soir de pluie, dans le parc d'une orangerie : la charpente de fonte vert bouteille et ses vitres embuées,

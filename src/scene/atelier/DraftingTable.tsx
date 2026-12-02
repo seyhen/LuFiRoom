@@ -1,10 +1,11 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, SphereGeometry, type Group, type PointLight, type Sprite } from 'three'
+import { AdditiveBlending, LatheGeometry, SphereGeometry, Vector2, type Group, type PointLight, type Sprite } from 'three'
 import { TAU, smooth } from '../../math'
 import { Part, SPH, cyl, noRay, rbox } from '../parts'
 import { mood, useSquash } from '../anim'
 import { glowTex } from '../textures'
+import { blob, box, ell } from '../blob'
 import { A } from './materials'
 
 const AT: [number, number, number] = [0.2, 0, -2.05]
@@ -109,15 +110,31 @@ export function DraftingTable() {
   )
 }
 
-/** Le tabouret d'atelier, réglable, devant la table. */
+// L'assise du tabouret : un coussin de cuir terre cuite bombé, piqué de petits points de couture, d'un seul tenant (blob)
+const SEAT = blob(
+  [
+    box([0, 0, 0], [0.205, 0.035, 0.205], 0.035, { color: 0xb2582c }),
+    ell([0, 0.025, 0], [0.19, 0.04, 0.19], { color: 0xc7703e, k: 0.05 }),
+  ],
+  { h: 0.014 },
+)
+const COLUMN = new LatheGeometry([[0.001, 0], [0.035, 0.004], [0.03, 0.02], [0.018, 0.05], [0.018, 0.22], [0.034, 0.25], [0.034, 0.3], [0.022, 0.32], [0.022, 0.5], [0.04, 0.52], [0.001, 0.52]].map(([x, y]) => new Vector2(x, y)), 14)
+
+/** Le tabouret d'atelier, réglable, devant la table : assise de cuir, colonne tournée à vis de réglage, quatre pieds et leur repose-pieds. */
 export function Stool() {
   return (
     <group position={[0.25, 0, -1.2]}>
-      <Part geo={cyl(0.2, 0.2, 0.06, 20)} m={A.oak} p={[0, 0.66, 0]} />
-      <Part geo={cyl(0.025, 0.025, 0.6, 8)} m={A.steel} p={[0, 0.35, 0]} />
+      <Part geo={cyl(0.185, 0.185, 0.02, 20)} m={A.steel} p={[0, 0.628, 0]} castShadow={false} />
+      <Part geo={SEAT} m={A.plush} p={[0, 0.655, 0]} />
+      <Part geo={COLUMN} m={A.steel} p={[0, 0.13, 0]} />
       {[0, 1, 2, 3].map((i) => {
         const a = (i / 4) * TAU + 0.4
-        return <Part key={i} geo={cyl(0.015, 0.015, 0.42, 6)} m={A.steel} p={[Math.cos(a) * 0.12, 0.17, Math.sin(a) * 0.12]} rotation={[-Math.sin(a) * 0.65, 0, Math.cos(a) * 0.65]} />
+        return (
+          <group key={i}>
+            <Part geo={cyl(0.015, 0.015, 0.42, 6)} m={A.steel} p={[Math.cos(a) * 0.12, 0.17, Math.sin(a) * 0.12]} rotation={[-Math.sin(a) * 0.65, 0, Math.cos(a) * 0.65]} />
+            <Part geo={SPH} m={A.ink} scale={[0.026, 0.014, 0.026]} p={[Math.cos(a) * 0.245, 0.012, Math.sin(a) * 0.245]} castShadow={false} />
+          </group>
+        )
       })}
       <Part m={A.steel} p={[0, 0.22, 0]} rotation-x={Math.PI / 2} castShadow={false}>
         <torusGeometry args={[0.17, 0.01, 6, 20]} />

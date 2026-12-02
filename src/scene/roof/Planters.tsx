@@ -2,6 +2,7 @@ import { Part, SPH, cyl, rbox } from '../parts'
 import { Foliage } from '../nature/Foliage'
 import { Rosette } from '../nature/Rosette'
 import { Lantern } from './Lounge'
+import { Pot } from './Pot'
 import { R } from './materials'
 
 /** La jardinière de bois le long du parapet : trois touffes de lavande en fleurs, un plant de tomates tuteuré. */
@@ -43,8 +44,11 @@ export function Planter() {
 export function OliveTree() {
   return (
     <group position={[2.25, 0, -2.55]}>
-      <Part geo={cyl(0.32, 0.26, 0.55, 22)} m={R.terracotta} p={[0, 0.275, 0]} />
-      <Part geo={cyl(0.3, 0.3, 0.03, 20)} m={R.log} p={[0, 0.55, 0]} castShadow={false} />
+      <Pot p={[0, 0, 0]} r={0.33} h={0.55} />
+      {/* le gravier de surface autour du tronc */}
+      {[[0.12, 0.08], [-0.14, 0.1], [0.05, -0.16], [-0.1, -0.08]].map(([x, z], i) => (
+        <Part key={i} geo={SPH} m={R.cornice} scale={[0.03, 0.014, 0.025]} p={[x, 0.525, z]} rotation-y={i} castShadow={false} />
+      ))}
       <Part geo={cyl(0.05, 0.075, 0.7, 10)} m={R.log} p={[0.03, 0.88, 0]} rotation-z={0.12} />
       <Part geo={cyl(0.035, 0.05, 0.6, 10)} m={R.log} p={[-0.1, 1.42, 0.04]} rotation={[0.15, 0, 0.35]} />
       <Part geo={cyl(0.03, 0.045, 0.55, 10)} m={R.log} p={[0.14, 1.4, -0.03]} rotation={[-0.1, 0, -0.4]} />
@@ -61,8 +65,7 @@ export function Herbs() {
     <>
       {[0.6, 0.95, 1.3].map((z, i) => (
         <group key={i} position={[-3.19, 1.02, z]}>
-          <Part geo={cyl(0.09, 0.07, 0.14, 14)} m={R.terracotta} p={[0, 0.07, 0]} />
-          <Part geo={cyl(0.08, 0.08, 0.02, 12)} m={R.log} p={[0, 0.135, 0]} castShadow={false} />
+          <Pot p={[0, 0, 0]} r={0.09} h={0.14} castShadow={false} />
           <Foliage v={i + 1} p={[0, 0.12, 0]} s={[0.1, 0.16 + (i % 2) * 0.04, 0.1]} ry={i} m={R.herbF[i]} shadow={false} />
         </group>
       ))}

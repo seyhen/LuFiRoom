@@ -1,16 +1,29 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, CylinderGeometry, DoubleSide, type Group, type PointLight, type Sprite } from 'three'
+import { AdditiveBlending, CatmullRomCurve3, CylinderGeometry, BackSide, DoubleSide, TubeGeometry, Vector3, type Group, type PointLight, type Sprite } from 'three'
 import { TAU, smooth } from '../../math'
 import { Part, SPH, cyl, noRay, rbox } from '../parts'
 import { mood, reduceMotion, useSquash } from '../anim'
 import { glowTex } from '../textures'
 import { LIVE, Static } from '../Static'
 import { DOT, S } from './materials'
+import { gummy } from '../materials'
+import { Vessel } from '../igloo/Vessel'
+import { lathe } from './turned'
 import { FISH_BODY, FISH_MAT, FISH_TAIL, FishEyes } from './Creatures'
 
 /** La table ronde : son centre au sol et la hauteur du plateau. */
 export const TABLE = { x: 0.8, z: -0.5, top: 0.8 }
+// La table : un plateau d'acajou à chant rond (lathe), un balustre de laiton à bagues, trois pieds cambrés qui finissent en boule.
+const T_TOP = lathe([[0.0, TABLE.top - 0.06], [0.585, TABLE.top - 0.06], [0.625, TABLE.top - 0.05], [0.64, TABLE.top - 0.03], [0.625, TABLE.top - 0.008], [0.58, TABLE.top], [0.0, TABLE.top]], 44)
+const T_STEM = lathe([[0.15, 0.1], [0.17, 0.14], [0.11, 0.2], [0.075, 0.28], [0.095, 0.34], [0.12, 0.38], [0.085, 0.43], [0.068, 0.5], [0.07, 0.62], [0.1, 0.7], [0.14, TABLE.top - 0.1], [0.2, TABLE.top - 0.07]], 24)
+const T_LEG = new TubeGeometry(new CatmullRomCurve3([new Vector3(0.08, 0.34, 0), new Vector3(0.22, 0.27, 0), new Vector3(0.36, 0.14, 0), new Vector3(0.46, 0.06, 0), new Vector3(0.5, 0.04, 0)]), 16, 0.032, 8)
+// la tasse : une soucoupe creuse tournée, la tasse ouverte (Vessel) et son café
+const SAUCER = lathe([[0.0, 0], [0.04, 0], [0.07, 0.008], [0.08, 0.02], [0.073, 0.022], [0.066, 0.012], [0.0, 0.008]], 22)
+const cupIn = S.cream.clone()
+cupIn.side = BackSide
+const coffee = gummy(0x4a2a1c, { roughness: 0.15, clearcoat: 0.9 })
+
 // L'abat-jour : une demi-gouttière de verre vert, ouverte vers le bas et vers l'avant.
 const shade = new CylinderGeometry(0.1, 0.1, 0.36, 20, 1, true, -Math.PI * 0.1, Math.PI * 1.2).rotateZ(Math.PI / 2)
 const shadeMat = S.lampGlass.clone()
@@ -92,16 +105,21 @@ export function Table() {
   const { x, z, top } = TABLE
   return (
     <>
-      <Part geo={cyl(0.62, 0.62, 0.06, 40)} m={S.wood} p={[x, top - 0.03, z]} />
-      <Part geo={cyl(0.64, 0.64, 0.03, 40)} m={S.brass} p={[x, top - 0.075, z]} castShadow={false} />
-      <Part geo={cyl(0.075, 0.1, top - 0.1, 16)} m={S.brass} p={[x, (top - 0.1) / 2, z]} />
-      <Part geo={cyl(0.12, 0.12, 0.05, 20)} m={S.brassDull} p={[x, 0.32, z]} castShadow={false} />
+      <Part geo={T_TOP} m={S.wood} p={[x, 0, z]} />
+      {/* un jonc de laiton au chant du plateau, un filet incrusté dessus, et la bague sous le plateau */}
+      <Part m={S.brass} p={[x, top - 0.03, z]} rotation-x={Math.PI / 2} castShadow={false}>
+        <torusGeometry args={[0.642, 0.011, 8, 56]} />
+      </Part>
+      <Part m={S.brass} p={[x, top + 0.002, z]} rotation-x={Math.PI / 2} scale={[1, 1, 0.3]} castShadow={false}>
+        <torusGeometry args={[0.47, 0.006, 6, 56]} />
+      </Part>
+      <Part geo={T_STEM} m={S.brass} p={[x, 0, z]} />
       {[0, 1, 2].map((i) => {
         const a = (i / 3) * TAU + 0.4
         return (
           <group key={i} position={[x, 0, z]} rotation-y={-a}>
-            <Part geo={rbox(0.5, 0.05, 0.07, 0.02)} m={S.brass} p={[0.22, 0.05, 0]} rotation-z={-0.04} />
-            <Part geo={SPH} m={S.brass} scale={[0.06, 0.05, 0.06]} p={[0.46, 0.05, 0]} castShadow={false} />
+            <Part geo={T_LEG} m={S.brass} />
+            <Part geo={SPH} m={S.brassDull} scale={[0.055, 0.045, 0.055]} p={[0.5, 0.045, 0]} castShadow={false} />
           </group>
         )
       })}
@@ -127,10 +145,11 @@ export function Table() {
         <Part geo={rbox(0.14, 0.018, 0.2, 0.006)} m={S.paper} p={[0.075, 0.034, 0]} rotation-z={-0.06} castShadow={false} />
       </group>
       <group position={[x + 0.35, top, z - 0.28]}>
-        <Part geo={cyl(0.07, 0.07, 0.012, 20)} m={S.cream} p={[0, 0.006, 0]} castShadow={false} />
-        <Part geo={cyl(0.04, 0.034, 0.07, 16)} m={S.cream} p={[0, 0.047, 0]} />
-        <Part m={S.cream} p={[0.045, 0.05, 0]} castShadow={false}>
-          <torusGeometry args={[0.02, 0.006, 6, 12, Math.PI * 1.2]} />
+        <Part geo={SAUCER} m={S.cream} castShadow={false} />
+        <Vessel p={[0, 0.012, 0]} rt={0.042} rb={0.032} h={0.07} m={S.cream} inner={cupIn} t={0.005} />
+        <Part geo={cyl(0.037, 0.037, 0.004, 16)} m={coffee} p={[0, 0.068, 0]} castShadow={false} />
+        <Part m={S.cream} p={[0.047, 0.05, 0]} castShadow={false}>
+          <torusGeometry args={[0.022, 0.006, 6, 12, Math.PI * 1.2]} />
         </Part>
       </group>
     </>

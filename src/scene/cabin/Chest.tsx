@@ -1,5 +1,5 @@
 import { M } from '../materials'
-import { Part, SPH, rbox, type V3 } from '../parts'
+import { Batch, Part, SPH, rbox, type Item, type V3 } from '../parts'
 import { C } from './materials'
 
 // Le coffre : corps (1,4 × 0,64 × 0,72) centré en x = 1,9, z = -2,7 ; sa façade est en z = -2,34. Tout ce qui est posé sur la
@@ -7,6 +7,15 @@ import { C } from './materials'
 const X = 1.9, FZ = -2.34
 const STRAPS = [1.47, 2.33]
 const CORNERS: V3[] = [[1.3, 0.55, FZ], [2.5, 0.55, FZ], [1.3, 0.14, FZ], [2.5, 0.14, FZ]]
+
+// Les planches de la façade et du flanc (côté caméra) : quatre rangs de 12 cm, chacun d'un ton un peu différent, avec un vrai joint entre deux.
+const TONES = [0xffffff, 0xe9d2c0, 0xf6e4d4, 0xdcc0aa]
+const ROWS = [0.165, 0.305, 0.445, 0.585]
+const PLANKS: Item[] = [
+  ...ROWS.map((y, i): Item => ({ p: [X, y, FZ], s: [1.38, 0.124, 0.024], c: TONES[i] })),
+  ...ROWS.map((y, i): Item => ({ p: [2.6, y, -2.7], s: [0.024, 0.124, 0.7], c: TONES[(i + 2) % 4] })),
+]
+const FEET: Item[] = [[1.28, -2.4], [2.52, -2.4], [1.28, -3.0], [2.52, -3.0]].map(([x, z]) => ({ p: [x, 0.03, z], s: [0.14, 0.06, 0.14] }))
 
 /**
  * Coffre en planches sous la fenêtre, cerclé de fer : deux rainures entre les planches, deux pentures de fer à rivets qui montent
@@ -20,10 +29,9 @@ export function Chest() {
       <Part geo={rbox(1.46, 0.1, 0.78, 0.06)} m={M.toffeeLight} p={[X, 0.66, -2.7]} />
       {/* le socle mouluré */}
       <Part geo={rbox(1.44, 0.08, 0.76, 0.03)} m={C.log} p={[X, 0.04, -2.7]} />
-      {/* les joints entre les planches de la façade */}
-      {[0.24, 0.42].map((y) => (
-        <Part key={y} geo={rbox(1.28, 0.016, 0.02, 0.006)} m={C.log} p={[X, y, FZ + 0.003]} castShadow={false} />
-      ))}
+      {/* les planches de la façade et du flanc, en relief de 1,2 cm sur le corps ; quatre petits pieds aux coins */}
+      <Batch geo={rbox(1, 1, 1, 0.3)} m={C.beam} items={PLANKS} />
+      <Batch geo={rbox(1, 1, 1, 0.3)} m={C.log} items={FEET} />
       {/* les pentures, de la base jusque sur le chant du couvercle (le dessus est pris par le tourne-disque), et leurs rivets */}
       {STRAPS.map((x) => (
         <group key={x}>

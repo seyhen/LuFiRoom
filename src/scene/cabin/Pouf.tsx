@@ -1,27 +1,37 @@
-import { LatheGeometry, Vector2 } from 'three'
+import { Color } from 'three'
+import { blob, box, ell } from '../blob'
 import { Part, SPH } from '../parts'
+import { skin } from '../materials'
 import { C } from './materials'
 
-// Profil d'un pouf : cylindre aux bords bien ronds (rayon 0.34, hauteur 0.38). Les mailles convergent au centre du dessus.
-const R = 0.34, H = 0.38, K = 0.13
-const pts = [new Vector2(0.001, 0)]
-for (let i = 0; i <= 6; i++) {
-  const a = -Math.PI / 2 + (i / 6) * (Math.PI / 2)
-  pts.push(new Vector2(R - K + Math.cos(a) * K, K + Math.sin(a) * K))
-}
-for (let i = 0; i <= 6; i++) {
-  const a = (i / 6) * (Math.PI / 2)
-  pts.push(new Vector2(R - K + Math.cos(a) * K, H - K + Math.sin(a) * K))
-}
-pts.push(new Vector2(0.001, H))
-const poufGeo = new LatheGeometry(pts, 32)
+// Un pouf de grosse maille, d'une seule peau molle : le corps rond, aplati sous le poids, creusé d'un pli sur le dessus. Côtes verticales de
+// tricot (peintes), une bande canneberge en ceinture, un pompon au centre.
+const CREAM = 0xf4e4cf, RIB = new Color(0xdcc6a8), CRAN = new Color(0xd25c72), tmp = new Color()
+const POUF = blob(
+  [
+    box([0, 0, 0], [0.34, 0.19, 0.34], 0.17, { color: CREAM }),
+    ell([0, 0.01, 0], [0.355, 0.17, 0.355], { color: CREAM, k: 0.06 }),
+    ell([0, 0.2, 0], [0.12, 0.05, 0.12], { op: 'sub', k: 0.06 }),
+  ],
+  {
+    h: 0.024,
+    k: 0.05,
+    paint: (p, c) => {
+      const a = Math.atan2(p.z, p.x), rib = 0.5 + 0.5 * Math.sin(a * 34)
+      if (Math.abs(p.y + 0.0) < 0.04 && Math.hypot(p.x, p.z) > 0.25) return c.copy(tmp.copy(CRAN).lerp(RIB, rib * 0.25))
+      return c.lerp(RIB, rib * 0.55 * Math.min(1, Math.hypot(p.x, p.z) / 0.2))
+    },
+  },
+)
+const knit = skin({ roughness: 0.9, clearcoat: 0.03, sheen: 0.7 })
 
 /** Pouf en grosse maille au bord du tapis. */
 export function Pouf() {
   return (
-    <group position={[1.2, 0, 0.95]}>
-      <Part geo={poufGeo} m={C.knitPouf} />
-      <Part geo={SPH} m={C.knit} scale={[0.05, 0.025, 0.05]} p={[0, H, 0]} castShadow={false} />
+    <group position={[1.2, 0.19, 0.95]} rotation-y={0.4}>
+      <Part geo={POUF} m={knit} />
+      {/* le pompon de laine au creux du dessus */}
+      <Part geo={SPH} m={C.wool} scale={[0.06, 0.05, 0.06]} p={[0, 0.17, 0]} castShadow={false} />
     </group>
   )
 }

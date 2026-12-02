@@ -5,19 +5,25 @@ import { Foliage } from '../nature/Foliage'
 import { Leaf } from '../nature/Leaf'
 import { Rosette } from '../nature/Rosette'
 import { Vines } from '../nature/Vines'
-import { Vessel } from '../igloo/Vessel'
+import { potGeo, turn } from './soft'
 import { G } from './materials'
 
-/** Un pot de terre cuite : paroi, bord roulé, terre en dessous du bord. `p` est le sol. */
-export function Pot({ p, r = 0.16, h = 0.22, soil = true }: { p: V3; r?: number; h?: number; soil?: boolean }) {
+/**
+ * Un pot de terre cuite tourné (`potGeo`) : pied, ventre qui s'évase, gros bourrelet du bord, la terre en petit monticule dedans,
+ * et pour un grand pot sa soucoupe. `p` est le sol.
+ */
+export function Pot({ p, r = 0.16, h = 0.22 }: { p: V3; r?: number; h?: number; soil?: boolean }) {
   return (
     <group position={p}>
-      <Part geo={cyl(r, r * 0.74, h, 20)} m={G.terracotta} p={[0, h / 2, 0]} />
-      <Part geo={cyl(r * 1.1, r * 1.1, h * 0.14, 20)} m={G.terracotta} p={[0, h - h * 0.07, 0]} castShadow={false} />
-      {soil && <Part geo={cyl(r * 0.96, r * 0.96, 0.01, 20)} m={G.soil} p={[0, h + 0.002, 0]} castShadow={false} />}
+      <Part geo={potGeo(r, h, r > 0.15 ? 28 : 16)} m={G.terracotta} />
+      {/* la terre, bombée jusqu'au ras du bord : les tiges y plantent leur pied */}
+      <Part geo={SPH} m={G.soil} scale={[r * 0.94, h * 0.13, r * 0.94]} p={[0, h * 0.89, 0]} castShadow={false} />
+      {r >= 0.15 && <Part geo={SAUCER} m={G.terracotta} scale={r / 0.3} p={[0, 0, 0]} castShadow={false} />}
     </group>
   )
 }
+// la soucoupe d'un grand pot (pour r = 0,3) : un plat bas à bord roulé
+const SAUCER = turn([[0.001, 0], [0.26, 0], [0.31, 0.012], [0.355, 0.03], [0.365, 0.04], [0.352, 0.044], [0.34, 0.034], [0.3, 0.018], [0.001, 0.016]], 32)
 
 /** Un palmier kentia : un faisceau de stipes fins qui montent d'un grand pot, et de longues palmes pennées qui retombent en arc. */
 export function Palm({ position, s = 1 }: { position: V3; s?: number }) {
@@ -59,14 +65,19 @@ export function Monstera({ position, s = 1 }: { position: V3; s?: number }) {
   )
 }
 
+const COPPER = turn([[0.001, 0], [0.21, 0], [0.245, 0.02], [0.285, 0.12], [0.3, 0.24], [0.285, 0.36], [0.292, 0.41], [0.31, 0.43], [0.305, 0.445], [0.285, 0.44], [0.27, 0.4], [0.268, 0.34]], 36)
 /** Un citronnier en pot : un tronc grêle, un houppier rond, des citrons jaunes, un grand pot de cuivre. */
 export function LemonTree({ position }: { position: V3 }) {
   return (
     <group position={position}>
-      <group>
-        <Vessel p={[0, 0, 0]} rt={0.3} rb={0.24} h={0.42} m={G.horn} inner={G.terracotta} rim={G.horn} t={0.012} />
-        <Part geo={cyl(0.27, 0.27, 0.01, 20)} m={G.soil} p={[0, 0.34, 0]} castShadow={false} />
-      </group>
+      {/* le grand pot de cuivre martelé : pied, ventre, col, lèvre roulée, deux filets ; la terre en monticule */}
+      <Part geo={COPPER} m={G.horn} />
+      {[0.1, 0.28].map((y) => (
+        <Part key={y} m={G.ironDark} p={[0, y, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+          <torusGeometry args={[y < 0.2 ? 0.265 : 0.292, 0.008, 6, 36]} />
+        </Part>
+      ))}
+      <Part geo={SPH} m={G.soil} scale={[0.27, 0.05, 0.27]} p={[0, 0.37, 0]} castShadow={false} />
       <Part geo={cyl(0.03, 0.045, 1.0, 8)} m={G.lacquer} p={[0, 0.8, 0]} />
       <Part geo={cyl(0.015, 0.02, 0.4, 6)} m={G.lacquer} p={[0.12, 1.2, 0]} rotation-z={-0.8} castShadow={false} />
       <Part geo={cyl(0.015, 0.02, 0.4, 6)} m={G.lacquer} p={[-0.12, 1.15, 0.05]} rotation-z={0.8} castShadow={false} />
@@ -84,13 +95,21 @@ export function LemonTree({ position }: { position: V3 }) {
 export function FernStand({ position, h = 0.7 }: { position: V3; h?: number }) {
   return (
     <group position={position}>
-      <Part geo={cyl(0.03, 0.04, h, 8)} m={G.woodDark} p={[0, h / 2, 0]} />
-      <Part geo={cyl(0.2, 0.2, 0.03, 20)} m={G.woodDark} p={[0, h, 0]} />
-      <Part geo={cyl(0.14, 0.14, 0.03, 16)} m={G.woodDark} p={[0, 0.02, 0]} castShadow={false} />
-      <Pot p={[0, h + 0.015, 0]} r={0.15} h={0.2} />
-      <Fern p={[0, h + 0.2, 0]} size={0.55} n={9} m={G.fernM} m2={G.leafLight} />
+      {/* le piédestal tourné : socle évasé, boule, fût qui s'affine, collerette, plateau creusé */}
+      <Part geo={pedestal(h)} m={G.woodDark} />
+      <Pot p={[0, h + 0.013, 0]} r={0.15} h={0.2} />
+      <Fern p={[0, h + 0.213, 0]} size={0.55} n={9} m={G.fernM} m2={G.leafLight} />
     </group>
   )
+}
+const pedestals = new Map<number, ReturnType<typeof turn>>()
+function pedestal(h: number) {
+  let g = pedestals.get(h)
+  if (!g) {
+    g = turn([[0.001, 0], [0.15, 0], [0.16, 0.015], [0.13, 0.04], [0.06, 0.07], [0.075, 0.1], [0.085, 0.13], [0.06, 0.16], [0.032, 0.2], [0.03, h * 0.5], [0.04, h * 0.7], [0.07, h * 0.8], [0.04, h * 0.86], [0.04, h * 0.9], [0.09, h * 0.93], [0.2, h * 0.975], [0.215, h], [0.205, h + 0.015], [0.19, h + 0.018], [0.001, h + 0.012]], 28)
+    pedestals.set(h, g)
+  }
+  return g
 }
 
 /** Une orchidée en pot : deux feuilles larges, une hampe arquée et ses fleurs. */
@@ -107,6 +126,7 @@ export function Orchid({ position, pink = true }: { position: V3; pink?: boolean
   )
 }
 
+const BASKET = turn([[0.001, -0.15], [0.05, -0.15], [0.1, -0.13], [0.15, -0.075], [0.178, -0.012], [0.19, 0.0], [0.186, 0.012], [0.172, 0.006], [0.15, -0.012]], 28)
 /** Une suspension : un panier de fer en forme de coupe, accroché à trois chaînes, plein de plantes retombantes. */
 export function HangingBasket({ position, drop = 0.6, seed = 1, kind = 'vines' }: { position: V3; drop?: number; seed?: number; kind?: 'vines' | 'fern' }) {
   return (
@@ -118,7 +138,7 @@ export function HangingBasket({ position, drop = 0.6, seed = 1, kind = 'vines' }
       ))}
       <Part geo={SPH} m={G.brass} scale={0.025} castShadow={false} />
       <group position={[0, -drop, 0]}>
-        <Part geo={cyl(0.17, 0.09, 0.14, 18)} m={G.ironDark} p={[0, -0.07, 0]} />
+        <Part geo={BASKET} m={G.ironDark} />
         <Part geo={cyl(0.15, 0.15, 0.012, 18)} m={G.soil} p={[0, -0.003, 0]} castShadow={false} />
         {kind === 'vines'
           ? <Vines p={[0, 0, 0]} strands={[[0.1, 0.05, 0.6], [-0.1, 0.08, 0.45], [0.02, -0.11, 0.7], [-0.06, -0.09, 0.35]]} m={G.leaf} m2={G.leafLight} size={0.07} seed={seed} />

@@ -7,6 +7,7 @@ import { mood, reduceMotion, useSquash } from '../../anim'
 import { LIVE, Static } from '../../Static'
 import { Part, SPH, cyl, rbox } from '../../parts'
 import { S } from './materials'
+import { FISHER } from './Fisherman'
 import { SEA } from './Sea'
 import { HULL } from './Landing'
 
@@ -79,12 +80,9 @@ export function Rowboat() {
             </group>
           ))}
         </Static>
-        {/* le buste (il se penche à chaque coup), la tête, le suroît */}
+        {/* le buste d'une seule peau (il se penche à chaque coup) : ciré, capuche, suroît à long bord de nuque, mains sur les avirons */}
         <group ref={torso} position={[0.03, 0.28, 0]}>
-          <Part geo={rbox(0.2, 0.34, 0.34, 0.08)} m={S.slicker} p={[0, 0.18, 0]} />
-          <Part geo={SPH} m={S.skin} p={[-0.03, 0.46, 0]} scale={0.085} />
-          <Part geo={SPH} m={S.slicker} p={[-0.02, 0.5, 0]} scale={[0.11, 0.06, 0.11]} />
-          <Part geo={cyl(0.13, 0.13, 0.014, 14)} m={S.slicker} p={[-0.04, 0.48, 0]} castShadow={false} />
+          <Part geo={FISHER} m={S.fisher} />
         </group>
         {/* les deux avirons : pivot au tolet, la pelle dehors ; les bras sont dans le repère du tolet */}
         {[-1, 1].map((s, i) => (

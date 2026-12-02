@@ -1,7 +1,10 @@
+import { Color } from 'three'
+import { blob, box } from '../blob'
 import { gummy } from '../materials'
 import { Cat } from '../objects/Cat'
 import { Part, SPH, cyl, rbox, type V3 } from '../parts'
 import { Static } from '../Static'
+import { S } from './skins'
 
 // Le sac de transport : toile bleu pétrole, panneaux de filet sombre sur les côtés, fermeture éclair, poignées de sangle ; le chaton
 // roux tigré roulé en boule sur un plaid, le dessus ouvert (le rabat replié en arrière). Matières propres à l'objet.
@@ -19,6 +22,24 @@ const KITTEN = {
 
 const L = 0.66, W = 0.42, H = 0.24, T = 0.03
 
+// Le sac d'une seule peau molle (refonte 2026-12-02) : une coque de toile arrondie, creusée d'une cavité, le flanc de devant coupé plus bas
+// (on voit le chaton) ; le filet sombre des côtés est peint sur les sommets.
+const TEAL = new Color(0x3f8a92), NETC = new Color(0x22323a), DARKC = new Color(0x2c6168)
+const CARRIER = blob(
+  [
+    box([0, 0.12, 0], [L / 2, 0.12, W / 2], 0.06, { color: 0x3f8a92 }),
+    box([0, 0.17, 0], [L / 2 - T, 0.12, W / 2 - T], 0.03, { op: 'sub', k: 0.02 }),
+    box([0, 0.22, 0.22], [L / 2 - 0.05, 0.06, 0.07], 0.03, { op: 'sub', k: 0.02 }),
+  ],
+  {
+    h: 0.02, k: 0.03,
+    paint: (p, c) => {
+      if (p.y < 0.05) return c.copy(DARKC)
+      return Math.abs(p.z) > W / 2 - 0.06 && p.y > 0.07 && p.y < (p.z > 0 ? 0.152 : 0.212) && Math.abs(p.x) < L / 2 - 0.045 ? c.copy(NETC) : c.copy(TEAL)
+    },
+  },
+)
+
 /**
  * Le sac de transport d'un passager, posé sur le siège du couloir de la rangée 1, et le chaton qui y dort : le ronron (objet `cat`,
  * son `purr`, celui du chat de la chambre, repris à la demande du propriétaire). Le chaton est le chat partagé (`objects/Cat.tsx`,
@@ -30,15 +51,11 @@ export function PetCarrier({ position, ry = 0 }: { position: V3; ry?: number }) 
   return (
     <group position={position} rotation-y={ry}>
       <Static>
-        {/* le fond et le plaid */}
-        <Part geo={rbox(L, 0.04, W, 0.02)} m={BAG_DARK} p={[0, 0.02, 0]} />
-        <Part geo={rbox(L - 0.1, 0.03, W - 0.1, 0.015)} m={FLEECE} p={[0, 0.055, 0]} castShadow={false} />
-        {/* les parois : toile aux bouts, filet sombre sur les côtés (le côté caméra plus bas pour voir le chaton), un liseré de toile */}
-        {[-1, 1].map((s) => <Part key={`e${s}`} geo={rbox(T, H, W, 0.012)} m={BAG} p={[s * (L / 2 - T / 2), H / 2, 0]} />)}
-        <Part geo={rbox(L - 2 * T, H, T, 0.012)} m={NET} p={[0, H / 2, -(W / 2 - T / 2)]} />
-        <Part geo={rbox(L - 2 * T, H * 0.6, T, 0.012)} m={NET} p={[0, H * 0.3, W / 2 - T / 2]} />
-        <Part geo={rbox(L + 0.012, 0.035, T + 0.014, 0.012)} m={BAG} p={[0, H, -(W / 2 - T / 2)]} castShadow={false} />
-        <Part geo={rbox(L + 0.012, 0.035, T + 0.014, 0.012)} m={BAG} p={[0, H * 0.6, W / 2 - T / 2]} castShadow={false} />
+        {/* la coque, ses parois et son filet ; le plaid au fond */}
+        <Part geo={CARRIER} m={S.vinyl} castShadow={false} />
+        <Part geo={rbox(L - 0.1, 0.03, W - 0.1, 0.015)} m={FLEECE} p={[0, 0.06, 0]} castShadow={false} />
+        {/* un liseré de toile le long du bord de devant */}
+        <Part geo={rbox(L - 0.07, 0.03, 0.02, 0.01)} m={BAG} p={[0, H * 0.6 + 0.005, W / 2 - 0.045]} castShadow={false} />
         {/* le rabat ouvert, replié en arrière contre le côté du fond, avec sa fermeture éclair et la tirette */}
         <group position={[0, H, -W / 2]} rotation-x={-1.15}>
           <Part geo={rbox(L - 0.02, 0.025, W * 0.9, 0.012)} m={BAG} p={[0, 0, -W * 0.45]} />

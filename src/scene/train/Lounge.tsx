@@ -5,6 +5,14 @@ import { T } from './materials'
 import { Garment } from '../objects/Garment'
 import { Leaf } from '../nature/Leaf'
 import { Vessel, innerR } from '../igloo/Vessel'
+import { LatheGeometry, Vector2 } from 'three'
+
+const lathe = (pts: number[][], seg = 26) => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), seg)
+// les boîtes à chapeaux : corps tourné (pied débordant, carton) et couvercle à rebord bombé
+const HAT_BODY = lathe([[0.001, 0], [0.214, 0], [0.222, 0.012], [0.218, 0.28], [0.001, 0.28]])
+const HAT_LID = lathe([[0.2, 0.262], [0.234, 0.268], [0.236, 0.31], [0.226, 0.332], [0.17, 0.345], [0.001, 0.348]])
+const HAT2_BODY = lathe([[0.001, 0], [0.152, 0], [0.16, 0.012], [0.158, 0.18], [0.001, 0.18]])
+const HAT2_LID = lathe([[0.145, 0.168], [0.17, 0.173], [0.172, 0.2], [0.16, 0.218], [0.001, 0.224]])
 
 /** Le tapis persan au milieu du compartiment, et sa frange. */
 export function PersianRug() {
@@ -181,16 +189,19 @@ export function Flowers() {
       ))}
       {/* les boîtes à chapeaux, dans l'angle du fond à droite, loin de la valise ouverte */}
       <group position={[2.55, 0, 2.5]}>
-        {/* la grande boîte : couvercle rouge, ruban doré noué, étiquette de voyage ; la petite repose entièrement dessus */}
-        <Part geo={cyl(0.22, 0.22, 0.28, 22)} m={T.cream} p={[0, 0.14, 0]} />
-        <Part geo={cyl(0.225, 0.225, 0.05, 22)} m={T.velvet} p={[0, 0.305, 0]} castShadow={false} />
+        {/* la grande boîte : corps tourné, couvercle rouge à rebord, ruban doré noué, étiquette de voyage ; la petite repose entièrement dessus */}
+        <Part geo={HAT_BODY} m={T.cream} />
+        <Part geo={HAT_LID} m={T.velvet} castShadow={false} />
         <Part geo={cyl(0.2255, 0.2255, 0.018, 22)} m={T.gold} p={[0, 0.2, 0]} castShadow={false} />
+        <Part geo={SPH} m={T.gold} scale={[0.03, 0.022, 0.03]} p={[0.0, 0.2, 0.226]} castShadow={false} />
         <Part geo={cyl(0.07, 0.07, 0.006, 16)} m={T.stickerA} p={[0.14, 0.13, 0.17]} rotation={[Math.PI / 2, 0, 0]} rotation-z={-0.65} castShadow={false} />
-        <Part geo={rbox(0.05, 0.018, 0.018, 0.006)} m={T.gold} p={[-0.17, 0.34, 0.08]} rotation-y={0.5} castShadow={false} />
-        <Part geo={cyl(0.16, 0.16, 0.2, 20)} m={T.teal} p={[0.03, 0.43, 0.02]} />
-        <Part geo={cyl(0.165, 0.165, 0.04, 20)} m={T.gold} p={[0.03, 0.53, 0.02]} castShadow={false} />
-        <Part geo={SPH} m={T.gold} scale={0.025} p={[0.03, 0.56, 0.02]} castShadow={false} />
-        <Part geo={cyl(0.1, 0.1, 0.006, 16)} m={T.stickerC} p={[0.14, 0.42, 0.17]} rotation={[Math.PI / 2, 0, 0]} rotation-z={-0.6} castShadow={false} />
+        <Part geo={rbox(0.05, 0.018, 0.018, 0.006)} m={T.gold} p={[-0.17, 0.355, 0.08]} rotation-y={0.5} castShadow={false} />
+        <group position={[0.03, 0.346, 0.02]}>
+          <Part geo={HAT2_BODY} m={T.teal} />
+          <Part geo={HAT2_LID} m={T.gold} castShadow={false} />
+          <Part geo={SPH} m={T.gold} scale={0.025} p={[0, 0.2, 0]} castShadow={false} />
+          <Part geo={cyl(0.1, 0.1, 0.006, 16)} m={T.stickerC} p={[0.11, 0.07, 0.12]} rotation={[Math.PI / 2, 0, 0]} rotation-z={-0.6} castShadow={false} />
+        </group>
       </group>
     </>
   )

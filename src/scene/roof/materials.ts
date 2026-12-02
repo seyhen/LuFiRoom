@@ -16,6 +16,8 @@ deck.repeat.set(6.4, 6.4)
  * La ville autour reste bleue et lointaine ; ses fenêtres s'allument la nuit.
  */
 export const R = {
+  /** Velours et laine moulés (blob) : la couleur vient des sommets. */
+  plush: skin({ roughness: 0.85, clearcoat: 0.05, emissive: 0xffffff, emissiveIntensity: 0.1 }),
   base: gummy(0x9a5444, { roughness: 0.8, clearcoat: 0.05 }),
   cornice: gummy(0xd8c8b0, { roughness: 0.6 }),
   tar: gummy(0x4a4448, { roughness: 0.9, clearcoat: 0 }),
@@ -87,3 +89,9 @@ export const R = {
   beacon: new MeshBasicMaterial({ color: 0xff4a4a }),
   moon: new MeshBasicMaterial({ color: 0xfaf4e0, transparent: true, opacity: 0 }),
 }
+
+// La peluche luit très doucement de la couleur de ses sommets : la nuit, la lune ne vire pas (règle « une couleur qui vire la nuit »).
+R.plush.onBeforeCompile = (sh) => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n\ttotalEmissiveRadiance *= vColor.rgb;\n#endif')
+}
+R.plush.customProgramCacheKey = () => 'roof-plush-glow'

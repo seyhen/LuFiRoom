@@ -9,6 +9,11 @@ import { A } from './materials'
 import { Cup } from './Kitchenette'
 import { Leaf } from '../nature/Leaf'
 import { Vines } from '../nature/Vines'
+import { Armchair } from './Armchair'
+import { LatheGeometry, Vector2 } from 'three'
+
+// le pied tourné du guéridon : galette, balustre à deux renflements, collerette sous le plateau
+const PEDESTAL = new LatheGeometry([[0.001, 0], [0.16, 0], [0.175, 0.012], [0.15, 0.03], [0.08, 0.05], [0.04, 0.09], [0.03, 0.14], [0.05, 0.2], [0.055, 0.26], [0.03, 0.32], [0.022, 0.38], [0.032, 0.44], [0.05, 0.5], [0.04, 0.55], [0.09, 0.585], [0.001, 0.585]].map(([x, y]) => new Vector2(x, y)), 20)
 
 // Les dos de livres, rangée par rangée : chaque étagère a sa propre suite (tirée d'un hasard fixe), avec des livres penchés
 // contre leur voisin, des trous, une pile couchée, et sur la tranche une bande de titre plus claire.
@@ -88,50 +93,23 @@ export function Bookcase() {
   )
 }
 
-// Le plaid du fauteuil, en pans successifs [x, y, largeur, hauteur, inclinaison z] (repère du fauteuil) : posé sur l'assise,
-// il remonte contre l'accoudoir de gauche, passe dessus et retombe dehors jusqu'à mi-hauteur, frangé.
-const THROW: [number, number, number, number, number][] = [[-0.09, 0.54, 0.34, 0.036, 0], [-0.272, 0.6, 0.036, 0.15, 0.3], [-0.36, 0.672, 0.17, 0.036, 0], [-0.452, 0.53, 0.036, 0.3, 0]]
-function Throw() {
-  return (
-    <group position={[0, 0, 0.12]}>
-      {THROW.map(([x, y, w, h, rz], i) => (
-        <group key={i} position={[x, y, 0]} rotation-z={rz}>
-          <Part geo={rbox(w, h, 0.42, 0.016)} m={A.cream} castShadow={i !== 1} />
-          {/* deux bandes terre cuite qui font le tour du pan, un peu plus épaisses que lui */}
-          {[-0.12, 0.12].map((z) => (
-            <Part key={z} geo={rbox(w + (w < 0.05 ? 0.012 : -0.01), h + (h < 0.05 ? 0.012 : -0.01), 0.035, 0.012)} m={A.terracotta} p={[0, 0, z]} castShadow={false} />
-          ))}
-        </group>
-      ))}
-      {/* la frange, sous le pan qui pend */}
-      {Array.from({ length: 9 }, (_, i) => (
-        <Part key={i} geo={cyl(0.006, 0.004, 0.05, 4)} m={A.cream} p={[-0.452, 0.355, -0.18 + i * 0.045]} castShadow={false} />
-      ))}
-    </group>
-  )
-}
-
 /** Le coin lecture : un fauteuil de velours ocre, un plaid, un guéridon et sa pile de livres, un lampadaire en arc. */
 export function ReadingCorner() {
   return (
     <>
       <group position={[-1.15, 0, 2.15]} rotation-y={1.05}>
-        {[[-0.3, -0.28], [0.3, -0.28], [-0.3, 0.28], [0.3, 0.28]].map(([x, z]) => (
-          <Part key={`${x}${z}`} geo={cyl(0.03, 0.02, 0.16, 8)} m={A.oakDark} p={[x, 0.08, z]} rotation={[-z * 0.4, 0, x * 0.4]} />
+        <Armchair />
+        {/* la frange du plaid, sous le pan qui pend dehors */}
+        {Array.from({ length: 9 }, (_, i) => (
+          <Part key={i} geo={cyl(0.006, 0.004, 0.05, 4)} m={A.cream} p={[-0.472, 0.365, 0.12 - 0.18 + i * 0.045]} castShadow={false} />
         ))}
-        <Part geo={rbox(0.82, 0.24, 0.76, 0.12)} m={A.ochre} p={[0, 0.3, 0]} />
-        <Part geo={rbox(0.62, 0.12, 0.6, 0.06)} m={A.ochre} p={[0, 0.46, 0.06]} />
-        <Part geo={SPH} m={A.ochre} scale={[0.44, 0.42, 0.14]} p={[0, 0.72, -0.3]} rotation-x={-0.12} />
-        {[-1, 1].map((s) => (
-          <Part key={s} geo={rbox(0.14, 0.3, 0.7, 0.07)} m={A.ochre} p={[s * 0.36, 0.5, 0.02]} />
-        ))}
-        <Part geo={rbox(0.36, 0.3, 0.12, 0.08)} m={A.prussian} p={[0.08, 0.66, -0.18]} rotation={[-0.2, 0, 0.15]} />
-        <Throw />
       </group>
       <group position={[-2.2, 0, 2.55]}>
         <Part geo={cyl(0.22, 0.22, 0.03, 22)} m={A.oak} p={[0, 0.6, 0]} />
-        <Part geo={cyl(0.025, 0.035, 0.6, 8)} m={A.oakDark} p={[0, 0.3, 0]} />
-        <Part geo={cyl(0.15, 0.17, 0.02, 18)} m={A.oakDark} p={[0, 0.01, 0]} castShadow={false} />
+        <Part geo={PEDESTAL} m={A.oakDark} />
+        <Part m={A.brass} p={[0, 0.575, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+          <torusGeometry args={[0.06, 0.007, 6, 18]} />
+        </Part>
         {[[0.28, 0.04, A.terracotta], [0.24, 0.035, A.cream], [0.22, 0.04, A.prussian]].map(([w, h, m], i) => (
           <Part key={i} geo={rbox(w as number, h as number, 0.18, 0.01)} m={m as typeof A.cream} p={[0, 0.635 + i * 0.04, 0]} rotation-y={i * 0.25} castShadow={false} />
         ))}

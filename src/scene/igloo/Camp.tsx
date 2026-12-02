@@ -8,6 +8,7 @@ import { reduceMotion } from '../anim'
 import { I } from './materials'
 import { Vessel } from './Vessel'
 import { Trout } from './Trout'
+import { FABRIC, MITT, SCARF, SOCKS } from './Soft'
 
 // Ce qui sèche sur le séchoir : [x le long de la barre, sorte, couleur].
 const LAUNDRY: [number, 'sock' | 'mitten' | 'scarf', 'red' | 'wool' | 'grey'][] = [
@@ -49,25 +50,26 @@ export function DryingRack({ position, ry = 0 }: { position: V3; ry?: number }) 
           <Part geo={rbox(0.018, 0.05, 0.024, 0.006)} m={I.crate} p={[0, 0.01, 0]} castShadow={false} />
           {kind === 'sock' && (
             <>
-              <Part geo={rbox(0.08, 0.24, 0.035, 0.03)} m={mat(c)} p={[0, -0.13, 0]} />
-              <Part geo={SPH} m={mat(c)} scale={[0.06, 0.045, 0.022]} p={[0.035, -0.255, 0]} />
-              <Part geo={rbox(0.085, 0.04, 0.038, 0.012)} m={c === 'red' ? I.wool : I.woolRed} p={[0, -0.03, 0]} castShadow={false} />
+              <mesh geometry={SOCKS[c === 'red' ? 'red' : 'wool']} material={FABRIC} castShadow />
+              {/* la maille du talon : trois points de couture */}
+              {[0, 1, 2].map((k) => (
+                <Part key={k} geo={SPH} m={c === 'red' ? I.wool : I.woolRed} scale={[0.004, 0.004, 0.004]} p={[-0.018, -0.215 - k * 0.012, 0.034]} castShadow={false} />
+              ))}
             </>
           )}
           {kind === 'mitten' && (
             <>
-              <Part geo={SPH} m={I.leather} scale={[0.065, 0.1, 0.03]} p={[0, -0.13, 0]} />
-              <Part geo={SPH} m={I.leather} scale={[0.025, 0.045, 0.022]} p={[-0.06, -0.12, 0]} rotation-z={0.5} />
+              <mesh geometry={MITT} material={FABRIC} castShadow />
               <Part geo={cyl(0.05, 0.05, 0.06, 14)} m={mat(c)} p={[0, -0.025, 0]} />
             </>
           )}
           {kind === 'scarf' && (
             <>
-              <Part geo={rbox(0.11, 0.44, 0.016, 0.008)} m={I.woolRed} p={[-0.02, -0.21, 0.012]} />
-              <Part geo={rbox(0.11, 0.34, 0.016, 0.008)} m={I.woolRed} p={[0.04, -0.16, -0.012]} />
-              {/* les franges et deux rayures crème */}
-              {[-0.38, -0.3].map((y) => (
-                <Part key={y} geo={rbox(0.112, 0.03, 0.018, 0.004)} m={I.wool} p={[-0.02, y, 0.012]} castShadow={false} />
+              <mesh geometry={SCARF[0]} material={FABRIC} position={[-0.02, 0, 0.012]} castShadow />
+              <mesh geometry={SCARF[1]} material={FABRIC} position={[0.04, 0, -0.012]} castShadow />
+              {/* les franges de laine au bout du pan de devant */}
+              {Array.from({ length: 7 }, (_, k) => (
+                <Part key={k} geo={cyl(0.004, 0.0035, 0.045, 4)} m={I.woolRed} p={[-0.02 - 0.05 + k * 0.0167, -0.43, 0.012]} castShadow={false} />
               ))}
             </>
           )}

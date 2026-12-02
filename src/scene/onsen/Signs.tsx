@@ -8,6 +8,18 @@ import { mood, reduceMotion, useWorldPointSize } from '../anim'
 import { bulbGlowTex } from '../textures'
 import { LIVE } from '../Static'
 import { O } from './materials'
+import { lathe } from './turned'
+
+// le corps d'une lanterne de papier : des cerceaux de bambou qui font des plis serrés, plus larges au ventre, deux couronnes noires
+const RIBS = 11
+const CHOCHIN = lathe(
+  [[0.045, 0], ...Array.from({ length: RIBS * 2 + 1 }, (_, i): [number, number] => {
+    const u = i / (RIBS * 2), belly = Math.sin(u * Math.PI) ** 0.55
+    return [0.045 + 0.1 * belly - (i % 2 ? 0.014 * belly : 0), 0.015 + u * 0.4]
+  }), [0.045, 0.43]],
+  22,
+)
+const CAP = lathe([[0.062, 0], [0.07, 0.006], [0.07, 0.03], [0.06, 0.04], [0.046, 0.045]], 14)
 
 /** Le noren : rideau indigo fendu en deux, une bande rouge en haut, et le signe ゆ (« bain chaud ») en blanc, au pinceau. */
 const norenTex = canvasTex(256, 256, (x) => {
@@ -62,14 +74,12 @@ export function Chochin() {
       {[-0.9, 1.55].map((z, i) => (
         <group key={z} ref={(el) => void (el && (g.current[i] = el))} userData={LIVE} position={[-1.62, 3.08, z]}>
           <Part geo={cyl(0.004, 0.004, 0.18, 4)} m={O.ink} p={[0, -0.09, 0]} castShadow={false} />
-          <Part geo={cyl(0.07, 0.07, 0.04, 14)} m={O.ink} p={[0, -0.2, 0]} castShadow={false} />
-          <Part geo={SPH} m={O.chochin} scale={[0.15, 0.22, 0.15]} p={[0, -0.42, 0]} castShadow={false} />
-          {[-0.3, -0.42, -0.54].map((y) => (
-            <Part key={y} m={O.ink} p={[0, y, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-              <torusGeometry args={[0.145 * Math.cos(((y + 0.42) / 0.22) * 1.2), 0.004, 4, 20]} />
-            </Part>
-          ))}
-          <Part geo={cyl(0.07, 0.07, 0.04, 14)} m={O.ink} p={[0, -0.64, 0]} castShadow={false} />
+          <Part geo={CAP} m={O.ink} p={[0, -0.235, 0]} castShadow={false} />
+          <Part geo={CHOCHIN} m={O.chochin} p={[0, -0.64, 0]} castShadow={false} />
+          <Part geo={CAP} m={O.ink} p={[0, -0.64, 0]} rotation-x={Math.PI} castShadow={false} />
+          {/* le petit gland rouge qui pend sous la lanterne */}
+          <Part geo={cyl(0.003, 0.003, 0.06, 4)} m={O.ink} p={[0, -0.67, 0]} castShadow={false} />
+          <Part geo={SPH} m={O.red} scale={[0.012, 0.022, 0.012]} p={[0, -0.71, 0]} castShadow={false} />
         </group>
       ))}
     </>

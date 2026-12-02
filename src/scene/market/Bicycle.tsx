@@ -1,7 +1,23 @@
-import type { Material } from 'three'
+import { ExtrudeGeometry, Shape, type Material } from 'three'
 import { TAU } from '../../math'
 import { Part, SPH, cyl, orient, rbox, type V3 } from '../parts'
 import { K } from './materials'
+
+// la selle de cuir : un contour effilé vers l'avant (+z), large et arrondi à l'arrière, extrudé et biseauté, posé à plat
+const SADDLE = (() => {
+  const sh = new Shape()
+  // le contour dans le plan (x, y) ; après la mise à plat, y devient -z : le nez est donc en y négatif
+  sh.moveTo(0, -0.11)
+  sh.bezierCurveTo(0.03, -0.11, 0.03, -0.05, 0.045, -0.01)
+  sh.bezierCurveTo(0.075, 0.04, 0.085, 0.09, 0.05, 0.105)
+  sh.bezierCurveTo(0.02, 0.115, -0.02, 0.115, -0.05, 0.105)
+  sh.bezierCurveTo(-0.085, 0.09, -0.075, 0.04, -0.045, -0.01)
+  sh.bezierCurveTo(-0.03, -0.05, -0.03, -0.11, 0, -0.11)
+  const g = new ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.014, bevelSegments: 4, curveSegments: 14 })
+  g.rotateX(-Math.PI / 2)
+  g.translate(0, -0.006, 0)
+  return g
+})()
 
 /** Un tube entre deux points (du cadre, de la fourche, du porte-bagages). */
 function Tube({ a, b, r = 0.016, m = K.teal }: { a: V3; b: V3; r?: number; m?: Material }) {
@@ -53,8 +69,10 @@ export function Bicycle({ position }: { position: V3 }) {
       <Tube a={Hb} b={F} r={0.013} m={K.steel} />
       <Tube a={[0, 0.93, -0.3]} b={[0, 1.04, -0.32]} r={0.012} m={K.steel} />
       {/* la selle de cuir et le pédalier */}
-      <Part geo={SPH} m={K.woodDark} scale={[0.065, 0.028, 0.095]} p={[0, 1.07, -0.34]} />
-      <Part geo={SPH} m={K.woodDark} scale={[0.035, 0.022, 0.05]} p={[0, 1.066, -0.24]} castShadow={false} />
+      <Part geo={SADDLE} m={K.woodDark} p={[0, 1.065, -0.34]} />
+      {/* les deux rails et les ressorts sous la selle, deux rivets de laiton sur le nez */}
+      {[-1, 1].map((sx) => <Part key={sx} geo={cyl(0.004, 0.004, 0.2, 5)} m={K.steelDark} p={[sx * 0.028, 1.036, -0.34]} rotation-x={Math.PI / 2} castShadow={false} />)}
+      {[-1, 1].map((sx) => <Part key={`r${sx}`} geo={SPH} m={K.brass} scale={0.007} p={[sx * 0.014, 1.088, -0.255]} castShadow={false} />)}
       <Part geo={cyl(0.07, 0.07, 0.015, 14)} m={K.steel} p={[-0.045, 0.32, -0.08]} rotation-z={Math.PI / 2} castShadow={false} />
       <Tube a={[-0.05, 0.32, -0.08]} b={[-0.05, 0.22, -0.02]} r={0.01} m={K.steelDark} />
       <Part geo={rbox(0.1, 0.02, 0.05, 0.008)} m={K.iron} p={[-0.1, 0.22, -0.02]} castShadow={false} />

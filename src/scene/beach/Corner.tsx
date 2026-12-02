@@ -4,6 +4,7 @@ import { worldUV, orient, Part, SPH, cyl, rbox } from '../parts'
 import { Candle } from '../objects/Candle'
 import { B } from './materials'
 import { Vessel, innerR } from '../igloo/Vessel'
+import { turned } from './soft'
 
 /** Une coquille Saint-Jacques : un éventail côtelé (des côtes qui rayonnent), ses deux oreilles à la charnière. Posée à plat, charnière vers -z. */
 export function Scallop({ p, s = 1, m = B.shell, rot = 0 }: { p: [number, number, number]; s?: number; m?: typeof B.shell; rot?: number }) {
@@ -59,30 +60,61 @@ const totebag = (() => {
 export function RecordCrate() {
   return (
     <group position={[-2.45, 0, 1.55]}>
-      <Part geo={rbox(0.95, 0.5, 0.52, 0.03)} m={B.wood} p={[0, 0.25, 0]} />
-      {/* les lattes : des rainures sur les deux faces vues de la caméra (+z et +x) */}
-      {[0.12, 0.25, 0.38].map((y) => (
+      {/* le coffre de caisse : un noyau, quatre lattes de bois blanchi en relief sur chaque face vue, des montants d'angle et les patins */}
+      <Part geo={rbox(0.92, 0.46, 0.5, 0.025)} m={B.wood} p={[0, 0.25, 0]} />
+      <Part geo={rbox(0.95, 0.04, 0.53, 0.02)} m={B.driftwood} p={[0, 0.48, 0]} />
+      {[0.1, 0.205, 0.31, 0.415].map((y, i) => (
         <group key={y}>
-          <Part geo={rbox(0.9, 0.014, 0.012, 0.005)} m={B.slab} p={[0, y, 0.262]} castShadow={false} />
-          <Part geo={rbox(0.012, 0.014, 0.48, 0.005)} m={B.slab} p={[0.477, y, 0]} castShadow={false} />
+          <Part geo={rbox(0.9, 0.088, 0.02, 0.012)} m={i % 2 ? B.driftwood : B.slab} p={[0, y, 0.258]} castShadow={false} />
+          <Part geo={rbox(0.02, 0.088, 0.48, 0.012)} m={i % 2 ? B.slab : B.driftwood} p={[0.468, y, 0]} castShadow={false} />
         </group>
       ))}
-      {/* les pochettes, à plat sur le sol */}
+      {[-0.46, 0.46].map((x) => (
+        <Part key={x} geo={rbox(0.05, 0.5, 0.05, 0.02)} m={B.wood} p={[x, 0.25, 0.26]} />
+      ))}
+      <Part geo={rbox(0.05, 0.5, 0.05, 0.02)} m={B.wood} p={[0.47, 0.25, -0.26]} />
+      {/* la poignée de corde du petit côté, passée dans une encoche */}
+      <Part geo={rbox(0.014, 0.05, 0.2, 0.01)} m={B.ink} p={[0.482, 0.34, 0]} castShadow={false} />
+      <Part m={B.rope} p={[0.5, 0.31, 0]} rotation-y={Math.PI / 2} castShadow={false}>
+        <torusGeometry args={[0.08, 0.013, 6, 14, Math.PI]} />
+      </Part>
+      {/* les pochettes de disques, debout en éventail contre le flanc : on voit les tranches colorées */}
       {RECORDS.map(([x, m], i) => (
-        <Part key={i} geo={rbox(0.31, 0.012, 0.31, 0.005)} m={m} p={[0.8 + (i % 2) * 0.01, 0.01 + i * 0.013, 0.1 + x * 0.1]} rotation-y={x * 1.1} castShadow={false} />
+        <Part key={i} geo={rbox(0.014, 0.31, 0.31, 0.006)} m={m} p={[0.62 + i * 0.026, 0.165, 0.05 + x * 0.1]} rotation={[0, x * 0.6, -0.12 - i * 0.006]} castShadow={false} />
       ))}
     </group>
   )
 }
+
+// La planche : un contour de « fish » (nez rond, queue fendue) extrudé sur 5 cm, aux chants bien roulés. Repère : longueur sur y, largeur sur z, épaisseur sur x.
+const BOARD = (() => {
+  const sh = new Shape()
+  sh.moveTo(0, 1.12)
+  sh.bezierCurveTo(0.2, 1.0, 0.3, 0.5, 0.29, 0.0)
+  sh.bezierCurveTo(0.28, -0.5, 0.22, -0.85, 0.2, -1.1)
+  sh.lineTo(0.05, -1.0)
+  sh.lineTo(0, -1.04)
+  sh.lineTo(-0.05, -1.0)
+  sh.lineTo(-0.2, -1.1)
+  sh.bezierCurveTo(-0.22, -0.85, -0.28, -0.5, -0.29, 0.0)
+  sh.bezierCurveTo(-0.3, 0.5, -0.2, 1.0, 0, 1.12)
+  const g = new ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 14 })
+  g.translate(0, 0, -0.015)
+  g.rotateY(Math.PI / 2)
+  return g
+})()
+// Le chapeau de paille : la calotte bombée, le bord large qui retombe, tournés d'une pièce (axe sur y, le dessus vers +y).
+const HAT = turned([[0.001, 0], [0.14, 0.0], [0.2, -0.012], [0.27, -0.04], [0.278, -0.03], [0.2, 0.0], [0.15, 0.012], [0.145, 0.07], [0.135, 0.12], [0.1, 0.152], [0.05, 0.165], [0.001, 0.168]], 28)
 
 /** Une planche de surf pastel appuyée contre le mur, et sa dérive. */
 export function Surfboard() {
   return (
     <group position={[-2.82, 0, 2.55]} rotation={[0, 0, -0.18]}>
       <group position={[0, 1.15, 0]} rotation-x={0.12}>
-        <Part geo={SPH} m={B.shell} scale={[0.05, 1.12, 0.29]} />
-        <Part geo={SPH} m={B.coral} scale={[0.052, 1.0, 0.06]} p={[0.002, 0.02, 0]} castShadow={false} />
-        <Part geo={SPH} m={B.turquoise} scale={[0.053, 0.08, 0.27]} p={[0, -0.25, 0]} castShadow={false} />
+        <Part geo={BOARD} m={B.shell} />
+        <Part geo={SPH} m={B.coral} scale={[0.008, 1.0, 0.05]} p={[0.045, 0.02, 0]} castShadow={false} />
+        <Part geo={SPH} m={B.turquoise} scale={[0.008, 0.07, 0.26]} p={[0.046, -0.25, 0]} castShadow={false} />
+        <Part geo={SPH} m={B.turquoise} scale={[0.008, 0.07, 0.22]} p={[0.046, -0.4, 0]} castShadow={false} />
         {/* la dérive sous la queue, côté pièce, et le plot du leash avec son cordon enroulé */}
         <Part m={B.navy} p={[0.075, -0.88, 0]} rotation={[0, Math.PI / 2, 0.15]} castShadow={false}>
           <cylinderGeometry args={[0.012, 0.06, 0.14, 3, 1]} />
@@ -102,9 +134,18 @@ export function Hats() {
     <>
       {[[-1.95, B.coral], [-1.4, B.turquoise]].map(([z, band], i) => (
         <group key={i} position={[-2.92, 2.45 - i * 0.12, z as number]} rotation-z={-Math.PI / 2 + 0.25}>
-          <Part geo={cyl(0.26, 0.26, 0.02, 28)} m={B.cane} />
-          <Part geo={SPH} m={B.cane} scale={[0.14, 0.11, 0.14]} p={[0, 0.03, 0]} />
-          <Part geo={cyl(0.142, 0.142, 0.035, 22)} m={band as typeof B.coral} p={[0, 0.04, 0]} castShadow={false} />
+          <Part geo={HAT} m={B.cane} />
+          <Part m={band as typeof B.coral} p={[0, 0.03, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+            <torusGeometry args={[0.146, 0.016, 6, 28]} />
+          </Part>
+          {/* le nœud du ruban, sur le côté */}
+          {[-1, 1].map((sd) => (
+            <Part key={sd} geo={SPH} m={band as typeof B.coral} scale={[0.04, 0.02, 0.025]} p={[0.03, 0.03, sd * 0.15]} rotation={[0, sd * 0.6, 0]} castShadow={false} />
+          ))}
+          {/* le bord du chapeau, une natte de cane qui tourne */}
+          <Part m={B.wood} p={[0, -0.034, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+            <torusGeometry args={[0.268, 0.008, 5, 36]} />
+          </Part>
         </group>
       ))}
       {[-1.95, -1.4].map((z, i) => (

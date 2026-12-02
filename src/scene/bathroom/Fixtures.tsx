@@ -1,9 +1,12 @@
 import { TAU } from '../../math'
 import { Garment } from '../objects/Garment'
 import { Candle } from '../objects/Candle'
+import { Color } from 'three'
 import { Part, SPH, cyl, rbox, type V3 } from '../parts'
 import { Vines } from '../nature/Vines'
 import { B } from './materials'
+import { blob, box, cone, ell } from '../blob'
+import { foldedTowel, turn } from './soft'
 import { RolledTowel, Towel } from './Towel'
 
 /** Une gravure encadrée sur le mur du fond (le papier est à z = -3, le cadre déborde de 4 cm). `p` : le centre. */
@@ -56,17 +59,29 @@ export function Robe({ position }: { position: V3 }) {
   )
 }
 
+// Le lavabo : la colonne tournée (pied, bulbe, fût, chapiteau) et une vasque d'une seule peau, un gros bloc de porcelaine aux bords
+// épais creusé d'une cuvette, son dosseret contre le mur.
+const PEDESTAL = turn([[0.001, 0], [0.17, 0], [0.2, 0.012], [0.195, 0.035], [0.13, 0.075], [0.1, 0.16], [0.085, 0.3], [0.092, 0.45], [0.12, 0.6], [0.15, 0.7], [0.15, 0.755]], 32)
+const CREAM = 0xfdf8f2
+const VASQUE = blob(
+  [
+    box([0.2, 0.82, 0], [0.23, 0.075, 0.33], 0.07, { color: CREAM }),
+    box([-0.015, 0.97, 0], [0.02, 0.08, 0.33], 0.018, { color: CREAM, k: 0.03 }),
+    ell([0.22, 0.935, 0], [0.19, 0.105, 0.265], { op: 'sub', k: 0.05 }),
+    // un trop-plein : une petite encoche dans le bord du fond
+    ell([0.34, 0.9, 0], [0.04, 0.02, 0.02], { op: 'sub', k: 0.015 }),
+  ],
+  { h: 0.022, k: 0.04, pad: 0.04, paint: (p, c) => { if (p.y < 0.76) c.multiplyScalar(0.94); return c } },
+)
+
 /** Le lavabo sur colonne, contre le mur de gauche (le dos de la vasque touche le mur, la vasque regarde +x) : colonne de porcelaine, vasque, robinets, miroir ovale. */
 export function Sink({ position }: { position: V3 }) {
   return (
     <group position={position}>
-      {/* la colonne et son pied, la vasque et son rebord, le dosseret */}
-      <Part geo={cyl(0.1, 0.14, 0.62, 20)} m={B.ceramic} p={[0.14, 0.34, 0]} />
-      <Part geo={cyl(0.17, 0.2, 0.05, 22)} m={B.ceramic} p={[0.14, 0.025, 0]} castShadow={false} />
-      <Part geo={rbox(0.46, 0.15, 0.66, 0.07)} m={B.ceramic} p={[0.2, 0.82, 0]} />
-      <Part geo={rbox(0.03, 0.15, 0.66, 0.012)} m={B.ceramic} p={[-0.015, 0.97, 0]} castShadow={false} />
-      <Part geo={cyl(0.2, 0.17, 0.012, 26)} m={B.basin} p={[0.22, 0.9, 0]} scale={[0.9, 1, 1.3]} castShadow={false} />
-      <Part geo={cyl(0.02, 0.02, 0.012, 12)} m={B.chrome} p={[0.22, 0.906, 0]} castShadow={false} />
+      {/* la colonne tournée, la vasque d'une seule peau, la bonde */}
+      <Part geo={PEDESTAL} m={B.ceramic} p={[0.14, 0, 0]} />
+      <Part geo={VASQUE} m={B.glaze} />
+      <Part geo={cyl(0.024, 0.02, 0.012, 14)} m={B.chrome} p={[0.22, 0.836, 0]} castShadow={false} />
       {/* le mélangeur : un col, un bec, deux manettes en croix */}
       <Part geo={cyl(0.016, 0.02, 0.12, 12)} m={B.brass} p={[0.02, 0.97, 0]} castShadow={false} />
       <Part geo={cyl(0.011, 0.011, 0.13, 8)} m={B.brass} p={[0.085, 1.03, 0]} rotation-z={Math.PI / 2} castShadow={false} />
@@ -104,19 +119,37 @@ export function Sink({ position }: { position: V3 }) {
   )
 }
 
+// Le panier à linge : un fût d'osier tourné qui s'évase, le couvercle de bois bombé, un pli de serviette qui sort en dépassant le bord
+const HAMPER = turn([[0.001, 0], [0.205, 0], [0.232, 0.012], [0.245, 0.15], [0.262, 0.35], [0.275, 0.55], [0.278, 0.612]], 28)
+const BAND = (y: number, r: number) => turn([[r - 0.004, y - 0.02], [r + 0.01, y - 0.016], [r + 0.012, y], [r + 0.01, y + 0.016], [r - 0.004, y + 0.02]], 28)
+const BANDS = [[0.2, 0.243], [0.4, 0.266], [0.6, 0.277]].map(([y, r]) => BAND(y, r))
+const LID = turn([[0.001, 0.0], [0.285, 0.0], [0.298, 0.012], [0.296, 0.03], [0.24, 0.05], [0.14, 0.066], [0.001, 0.072]], 28)
+const HAMPER_TOWEL = blob(
+  [
+    cone([0.17, -0.03, 0.02], [0.272, 0.0, 0.03], 0.034, 0.03, { color: 0xf2b99a }),
+    cone([0.272, 0.0, 0.03], [0.302, -0.13, 0.035], 0.03, 0.03, { color: 0xf2b99a, k: 0.03 }),
+    ell([0.305, -0.16, 0.035], [0.028, 0.06, 0.1], { color: 0xf2b99a, k: 0.03 }),
+  ],
+  { h: 0.02, k: 0.03, paint: (p, c) => { if (p.y < -0.17) c.lerp(new Color(0xfdf1e2), 0.8); return c } },
+)
 /** Le panier à linge en osier, à couvercle un peu de travers, un coin de serviette qui dépasse. */
 export function Hamper({ position }: { position: V3 }) {
   return (
     <group position={position}>
-      <Part geo={cyl(0.27, 0.23, 0.62, 22)} m={B.wickerBig} p={[0, 0.31, 0]} />
-      <Part geo={cyl(0.285, 0.285, 0.03, 22)} m={B.woodDark} p={[0, 0.62, 0]} castShadow={false} />
-      <Part geo={cyl(0.235, 0.235, 0.012, 22)} m={B.woodDark} p={[0, 0.02, 0]} castShadow={false} />
-      <Part geo={cyl(0.285, 0.285, 0.03, 22)} m={B.woodDark} p={[0, 0.2, 0]} castShadow={false} />
-      <group position={[0.04, 0.66, 0.02]} rotation={[0.07, 0, -0.1]}>
-        <Part geo={cyl(0.28, 0.28, 0.04, 22)} m={B.wood} castShadow={false} />
-        <Part geo={SPH} m={B.woodDark} scale={0.04} p={[0, 0.045, 0]} castShadow={false} />
+      <Part geo={HAMPER} m={B.wickerBig} />
+      {BANDS.map((g, i) => <Part key={i} geo={g} m={B.woodDark} castShadow={false} />)}
+      <Part geo={cyl(0.235, 0.235, 0.012, 22)} m={B.woodDark} p={[0, 0.006, 0]} castShadow={false} />
+      {/* les deux poignées de corde, de chaque côté */}
+      {[-1, 1].map((sg) => (
+        <Part key={sg} m={B.cloth} p={[0, 0.5, sg * 0.275]} rotation-y={sg > 0 ? 0 : Math.PI} castShadow={false}>
+          <torusGeometry args={[0.04, 0.009, 6, 14]} />
+        </Part>
+      ))}
+      <group position={[-0.02, 0.612, -0.01]} rotation={[-0.06, 0, 0.1]}>
+        <Part geo={LID} m={B.wood} castShadow={false} />
+        <Part geo={SPH} m={B.woodDark} scale={[0.04, 0.03, 0.04]} p={[0, 0.082, 0]} castShadow={false} />
       </group>
-      <Part geo={rbox(0.2, 0.05, 0.1, 0.02)} m={B.towelPeach} p={[0.18, 0.64, 0.14]} rotation={[0.2, 0.5, -0.4]} castShadow={false} />
+      <Part geo={HAMPER_TOWEL} m={B.soft} p={[0, 0.612, 0]} castShadow={false} />
     </group>
   )
 }
@@ -137,11 +170,11 @@ export function ShelfUnit({ position }: { position: V3 }) {
       <RolledTowel p={[0.0, 0.298, 0]} m={B.towelCream} />
       <RolledTowel p={[0.2, 0.298, 0]} m={B.towelSage} />
       {/* une pile pliée, et un savon sur sa soucoupe */}
-      <Part geo={rbox(0.32, 0.07, 0.22, 0.02)} m={B.towelSage} p={[-0.17, 0.67 + 0.035, 0]} castShadow={false} />
-      <Part geo={rbox(0.31, 0.07, 0.21, 0.02)} m={B.towelCream} p={[-0.17, 0.67 + 0.105, 0.005]} rotation-y={0.05} castShadow={false} />
-      <Part geo={rbox(0.3, 0.06, 0.2, 0.02)} m={B.towelRose} p={[-0.17, 0.67 + 0.17, 0]} rotation-y={-0.04} castShadow={false} />
-      <Part geo={cyl(0.07, 0.06, 0.014, 16)} m={B.ceramic} p={[0.2, 0.653, 0.0]} castShadow={false} />
-      <Part geo={rbox(0.09, 0.03, 0.055, 0.014)} m={B.soap} p={[0.2, 0.68, 0.0]} castShadow={false} />
+      <Part geo={foldedTowel('sage', 0.32, 0.22, 0.066)} m={B.soft} p={[-0.17, 0.638, 0]} castShadow={false} />
+      <Part geo={foldedTowel('cream', 0.31, 0.21, 0.066)} m={B.soft} p={[-0.17, 0.703, 0.005]} rotation-y={0.05} castShadow={false} />
+      <Part geo={foldedTowel('rose', 0.3, 0.2, 0.06)} m={B.soft} p={[-0.17, 0.768, 0]} rotation-y={-0.04} castShadow={false} />
+      <Part geo={cyl(0.07, 0.06, 0.014, 16)} m={B.ceramic} p={[0.2, 0.645, 0.0]} castShadow={false} />
+      <Part geo={rbox(0.09, 0.03, 0.055, 0.014)} m={B.soap} p={[0.2, 0.672, 0.0]} castShadow={false} />
       {/* un bocal de cotons, une bougie dans son verre */}
       <Part geo={cyl(0.06, 0.06, 0.15, 16)} m={B.jar} p={[-0.2, 1.1, 0.0]} castShadow={false} />
       {[0, 1, 2, 3, 4, 5].map((i) => <Part key={i} geo={SPH} m={B.towelCream} scale={0.026} p={[Math.cos(i * 1.7) * 0.03, 1.058 + i * 0.016, Math.sin(i * 1.7) * 0.03]} castShadow={false} />)}
@@ -157,34 +190,55 @@ export function ShelfUnit({ position }: { position: V3 }) {
   )
 }
 
-/** Le tapis de bain devant la baignoire (des rayures roses et crème, des franges) et une paire de chaussons moelleux. */
+// Le tapis de bain : un matelas d'éponge d'une seule peau, ses côtes roses et crème en relief, son liseré ; des franges à chaque bout
+const MAT = blob(
+  [
+    box([0, 0.012, 0], [0.56, 0.012, 0.29], 0.012, { color: 0xf4ead8 }),
+    ...Array.from({ length: 7 }, (_, i) => cone([-0.51, 0.022, -0.21 + i * 0.07], [0.51, 0.022, -0.21 + i * 0.07], 0.024, 0.024, { color: i % 2 ? 0xf4ead8 : 0xeeb0bd, k: 0.03 })),
+  ],
+  { h: 0.02, k: 0.03, pad: 0.03 },
+)
+// un chausson d'une seule peau (repère : la pointe vers +x) : semelle rose foncé, dessus bombé, talon, ouverture bordée de fourrure, pompon
+const SLIPPER = blob(
+  [
+    ell([0, 0.026, 0], [0.17, 0.026, 0.07], { color: 0xe496a6, k: 0.02 }),
+    ell([0.05, 0.06, 0], [0.12, 0.058, 0.072], { color: 0xf2bcc6, k: 0.04 }),
+    ell([-0.1, 0.052, 0], [0.075, 0.048, 0.068], { color: 0xf2bcc6, k: 0.04 }),
+    ell([-0.045, 0.1, 0], [0.085, 0.05, 0.05], { op: 'sub', k: 0.025 }),
+    ell([0.085, 0.118, 0], [0.042, 0.038, 0.042], { color: 0xfffaf4, k: 0.015 }),
+  ],
+  {
+    h: 0.015,
+    k: 0.03,
+    paint: (p, c) => {
+      const e = Math.hypot((p.x + 0.045) / 0.105, p.z / 0.07)
+      if (p.y > 0.08 && e < 1.02 && e > 0.6) c.lerp(new Color(0xfffaf4), 0.85)
+      return c
+    },
+  },
+)
+/** Le tapis de bain devant la baignoire (des côtes roses et crème en relief, des franges) et une paire de chaussons moelleux. */
 export function BathMat({ position, ry = 0.05 }: { position: V3; ry?: number }) {
   return (
     <group position={position} rotation-y={ry}>
-      <Part geo={rbox(1.12, 0.016, 0.58, 0.007)} m={B.towelCream} p={[0, 0.008, 0]} castShadow={false} />
-      <mesh material={B.mat} position={[0, 0.0235, 0]} rotation-x={-Math.PI / 2} receiveShadow raycast={() => {}}>
-        <planeGeometry args={[1.06, 0.52]} />
-      </mesh>
+      <Part geo={MAT} m={B.soft} castShadow={false} />
       {[-0.54, 0.54].flatMap((x) => Array.from({ length: 7 }, (_, i) => (
-        <Part key={`${x}${i}`} geo={cyl(0.004, 0.004, 0.05, 5)} m={B.towelCream} p={[x * 1.07, 0.012, -0.24 + i * 0.08]} rotation-z={Math.PI / 2} castShadow={false} />
+        <Part key={`${x}${i}`} geo={cyl(0.004, 0.004, 0.05, 5)} m={B.towelCream} p={[x * 1.075, 0.012, -0.24 + i * 0.08]} rotation-z={Math.PI / 2} castShadow={false} />
       )))}
-      {/* les chaussons : une semelle, un dessus rembourré, un petit nœud */}
+      {/* les chaussons, sur le tapis */}
       {[-0.16, 0.16].map((z) => (
-        <group key={z} position={[0.15, 0.03, z]} rotation-y={-0.3 + z}>
-          <Part geo={rbox(0.26, 0.02, 0.1, 0.01)} m={B.ceramicRose} p={[0, 0, 0]} castShadow={false} />
-          <Part geo={SPH} m={B.towelRose} scale={[0.1, 0.05, 0.062]} p={[0.04, 0.045, 0]} castShadow={false} />
-          <Part geo={SPH} m={B.towelRose} scale={[0.05, 0.035, 0.05]} p={[-0.08, 0.036, 0]} castShadow={false} />
-        </group>
+        <Part key={z} geo={SLIPPER} m={B.soft} p={[0.15, 0.036, z]} rotation-y={-0.3 + z} castShadow={false} />
       ))}
     </group>
   )
 }
 
+const SCALE = blob([box([0, 0.022, 0], [0.17, 0.022, 0.17], 0.021, { color: 0xbfe3d2 }), box([0, 0.012, 0], [0.175, 0.012, 0.175], 0.012, { color: 0xa9d4c0, k: 0.02 })], { h: 0.018, k: 0.02, pad: 0.03 })
 /** Le pèse-personne : une caisse aux coins ronds en porcelaine menthe, un plateau de verre dépoli, un écran de chiffres, deux plages antidérapantes, quatre plots de caoutchouc. */
 export function BathScale({ position, ry = 0 }: { position: V3; ry?: number }) {
   return (
     <group position={position} rotation-y={ry}>
-      <Part geo={rbox(0.34, 0.04, 0.34, 0.03)} m={B.ceramicMint} p={[0, 0.02, 0]} />
+      <Part geo={SCALE} m={B.glaze} />
       <Part geo={rbox(0.3, 0.012, 0.3, 0.02)} m={B.scaleGlass} p={[0, 0.046, 0]} castShadow={false} />
       {/* les deux plages de pied, un petit écran rond et son trait, deux piles de chiffres */}
       {[-0.07, 0.07].map((x) => <Part key={x} geo={rbox(0.095, 0.004, 0.18, 0.012)} m={B.towelCream} p={[x, 0.054, -0.02]} castShadow={false} />)}
@@ -196,39 +250,51 @@ export function BathScale({ position, ry = 0 }: { position: V3; ry?: number }) {
   )
 }
 
-/** Un panier d'osier de serviettes roulées, au sol, et le tabouret en rotin du kalimba. */
+const BASKET = turn([[0.001, 0], [0.2, 0], [0.222, 0.012], [0.238, 0.12], [0.262, 0.3], [0.272, 0.342]], 26)
+const RIM = turn([[0.255, 0.318], [0.283, 0.322], [0.289, 0.342], [0.283, 0.364], [0.262, 0.366]], 26)
+/** Un panier d'osier de serviettes roulées, au sol (fût évasé tourné, jonc de bois au bord, deux anses de corde). */
 export function TowelBasket({ position }: { position: V3 }) {
   return (
     <group position={position}>
-      <Part geo={cyl(0.27, 0.22, 0.34, 20)} m={B.wickerSmall} p={[0, 0.17, 0]} />
-      <Part geo={cyl(0.285, 0.285, 0.026, 20)} m={B.woodDark} p={[0, 0.345, 0]} castShadow={false} />
+      <Part geo={BASKET} m={B.wickerSmall} />
+      <Part geo={RIM} m={B.woodDark} castShadow={false} />
       <RolledTowel p={[-0.1, 0.4, 0.0]} r={0.065} len={0.3} m={B.towelPeach} rotY={0.4} />
       <RolledTowel p={[0.1, 0.4, 0.0]} r={0.065} len={0.3} m={B.towelRose} rotY={-0.5} />
       <RolledTowel p={[0.0, 0.51, 0.0]} r={0.06} len={0.28} m={B.towelCream} rotY={0.1} />
-      {/* les deux anses */}
-      {[-1, 1].map((s) => <Part key={s} geo={cyl(0.016, 0.016, 0.07, 8)} m={B.woodDark} p={[s * 0.27, 0.27, 0]} rotation-z={Math.PI / 2} castShadow={false} />)}
+      {/* les deux anses de corde */}
+      {[-1, 1].map((sg) => (
+        <Part key={sg} m={B.cloth} p={[sg * 0.268, 0.27, 0]} rotation-y={sg * Math.PI / 2} castShadow={false}>
+          <torusGeometry args={[0.04, 0.009, 6, 14]} />
+        </Part>
+      ))}
     </group>
   )
 }
 
-/** Un tabouret rond de rotin, posé sur trois pieds ; dessus, une serviette pliée. `top` : la hauteur du dessus de la serviette. */
+const STOOL_SEAT = turn([[0.001, 0.43], [0.21, 0.43], [0.24, 0.44], [0.255, 0.458], [0.25, 0.48], [0.22, 0.486], [0.001, 0.482]], 30)
+const STOOL_WEAVE = turn([[0.19, 0.36], [0.236, 0.375], [0.246, 0.4], [0.24, 0.426], [0.19, 0.432]], 30)
+// un pied tourné : fin au milieu, renflé en haut et au pied
+const STOOL_LEG = turn([[0.001, 0], [0.017, 0], [0.022, 0.025], [0.017, 0.11], [0.015, 0.22], [0.02, 0.33], [0.03, 0.4], [0.034, 0.435], [0.001, 0.44]], 12)
+/** Un tabouret rond de rotin, posé sur trois pieds tournés ; dessus, une serviette pliée. `top` : la hauteur du dessus de la serviette. */
 export const STOOL_TOP = 0.52
 export function Stool({ position, s = 1 }: { position: V3; s?: number }) {
   return (
     <group position={position} scale={s}>
-      <Part geo={cyl(0.25, 0.25, 0.05, 24)} m={B.woodLight} p={[0, 0.455, 0]} />
-      <Part geo={cyl(0.24, 0.24, 0.06, 24)} m={B.wickerSmall} p={[0, 0.4, 0]} castShadow={false} />
+      <Part geo={STOOL_SEAT} m={B.woodLight} />
+      <Part geo={STOOL_WEAVE} m={B.wickerSmall} castShadow={false} />
       {[0, 1, 2].map((i) => {
         const a = (i / 3) * TAU + 0.5
         return (
-          <group key={i} position={[Math.cos(a) * 0.18, 0, Math.sin(a) * 0.18]} rotation={[-Math.sin(a) * 0.09, 0, Math.cos(a) * 0.09]}>
-            <Part geo={cyl(0.028, 0.02, 0.43, 10)} m={B.wood} p={[0, 0.215, 0]} castShadow={false} />
+          <group key={i} position={[Math.cos(a) * 0.19, 0, Math.sin(a) * 0.19]} rotation={[-Math.sin(a) * 0.09, 0, Math.cos(a) * 0.09]}>
+            <Part geo={STOOL_LEG} m={B.wood} castShadow={false} />
           </group>
         )
       })}
-      <Part geo={cyl(0.19, 0.19, 0.018, 20)} m={B.wood} p={[0, 0.2, 0]} castShadow={false} />
-      {/* le pli de serviette où repose l'instrument */}
-      <Part geo={rbox(0.44, 0.036, 0.3, 0.014)} m={B.towelRose} p={[0, 0.5, 0]} rotation-y={0.2} castShadow={false} />
+      <Part m={B.wood} p={[0, 0.2, 0]} rotation-x={Math.PI / 2} castShadow={false}>
+        <torusGeometry args={[0.172, 0.012, 6, 28]} />
+      </Part>
+      {/* le pli de serviette où repose l'instrument : une éponge épaisse, pliée en trois */}
+      <Part geo={foldedTowel('rose', 0.44, 0.3, 0.034)} m={B.soft} p={[0, 0.484, 0]} rotation-y={0.2} castShadow={false} />
     </group>
   )
 }

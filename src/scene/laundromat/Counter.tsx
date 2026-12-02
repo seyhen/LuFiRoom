@@ -3,11 +3,12 @@ import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, LatheGeometry, Vector2, type Group, type PointLight, type Sprite } from 'three'
 import { smooth } from '../../math'
 import { mood, useSquash } from '../anim'
-import { Part, SPH, cyl, noRay, rbox, type V3 } from '../parts'
+import { Part, SPH, cyl, noRay, orient, rbox, type V3 } from '../parts'
 import { Static } from '../Static'
 import { glowTex } from '../textures'
 import { L } from './materials'
 import { magazineTex } from './textures'
+import { turn } from './soft'
 import { MeshStandardMaterial } from 'three'
 
 const TOP = 0.95
@@ -21,6 +22,8 @@ const SHADE = new LatheGeometry([[0.13, 0], [0.128, 0.02], [0.09, 0.17], [0.088,
   }
   SHADE.computeVertexNormals()
 }
+// l'assise du tabouret : un disque tourné, le chant roulé, la cuvette où l'on s'assoit
+const STOOL_SEAT = turn([[0.001, 0.0], [0.13, 0.0], [0.165, 0.012], [0.178, 0.03], [0.172, 0.05], [0.15, 0.058], [0.08, 0.045], [0.001, 0.042]], 32)
 const MAG = new MeshStandardMaterial({ map: magazineTex('#e46f9b', '#f6d77a', 'MAISON', 3), roughness: 0.6 })
 
 /**
@@ -110,14 +113,25 @@ export function Counter({ position }: { position: V3 }) {
           </mesh>
           <Part geo={rbox(0.05, 0.004, 0.05, 0.002)} m={L.paper} p={[0.075, 0.009, -0.105]} rotation={[0, 0.78, 0.25]} castShadow={false} />
         </group>
-        {/* le tabouret haut, derrière le comptoir : assise ronde, pied central, repose-pied */}
+        {/* le tabouret haut, derrière le comptoir : une assise moulée et creusée, un fût chromé, trois pieds évasés, un repose-pied */}
         <group position={[-0.66, 0, 0.15]}>
-          <Part geo={cyl(0.17, 0.16, 0.05, 24)} m={L.benchSeat} p={[0, 0.66, 0]} />
-          <Part geo={cyl(0.025, 0.03, 0.64, 12)} m={L.chrome} p={[0, 0.33, 0]} />
+          <Part geo={STOOL_SEAT} m={L.benchSeat} p={[0, 0.625, 0]} />
+          <Part geo={cyl(0.025, 0.03, 0.55, 12)} m={L.chrome} p={[0, 0.35, 0]} />
+          <Part geo={cyl(0.05, 0.05, 0.03, 14)} m={L.steelDark} p={[0, 0.62, 0]} castShadow={false} />
+          {[0, 1, 2].map((i) => {
+            const a = (i / 3) * Math.PI * 2 + 0.6, c = Math.cos(a), s = Math.sin(a)
+            const top: [number, number, number] = [c * 0.02, 0.5, s * 0.02], foot: [number, number, number] = [c * 0.24, 0.02, s * 0.24]
+            const dx = foot[0] - top[0], dy = foot[1] - top[1], dz = foot[2] - top[2]
+            return (
+              <group key={i}>
+                <Part geo={cyl(0.016, 0.014, Math.hypot(dx, dy, dz), 8)} m={L.chrome} p={[(top[0] + foot[0]) / 2, (top[1] + foot[1]) / 2, (top[2] + foot[2]) / 2]} rotation={orient([dx, dy, dz])} castShadow={false} />
+                <Part geo={SPH} m={L.rubber} scale={[0.03, 0.016, 0.03]} p={[foot[0], 0.014, foot[2]]} castShadow={false} />
+              </group>
+            )
+          })}
           <Part m={L.chrome} p={[0, 0.25, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-            <torusGeometry args={[0.13, 0.012, 8, 24]} />
+            <torusGeometry args={[0.13, 0.011, 8, 28]} />
           </Part>
-          <Part geo={cyl(0.18, 0.2, 0.03, 24)} m={L.steelDark} p={[0, 0.015, 0]} castShadow={false} />
         </group>
       </group>
       <Lamp position={[x - 0.05, y + TOP, z - 0.3]} />

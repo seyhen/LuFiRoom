@@ -1,8 +1,29 @@
-import { Part, SPH, SPH_MID, cyl, rbox, type V3 } from '../parts'
+import { Color } from 'three'
+import { blob, box, cone, ell } from '../blob'
+import { Part, SPH, cyl, rbox, type V3 } from '../parts'
 import { Static } from '../Static'
 import { A } from './materials'
+import { S } from './skins'
 
 const SEAT_TOP = 0.512
+
+// Les affaires du voyage, d'une seule peau (refonte 2026-12-02) : la trousse (un boudin de toile), l'oreiller et le plaid sous plastique,
+// la valise (coque bombée), le sac de sport (un boudin à deux calottes qui s'affaisse).
+const POUCH = blob([box([0, 0, 0], [0.11, 0.04, 0.065], 0.036, { color: 0xf4d27c }), ell([0, 0.012, 0], [0.105, 0.045, 0.06], { color: 0xf8dc92, k: 0.04 })], { h: 0.014, k: 0.03 })
+const PILLOW = blob([box([0, 0, 0], [0.16, 0.036, 0.13], 0.034, { color: 0xf3efe2 }), ell([0, 0.012, 0], [0.17, 0.042, 0.14], { color: 0xfffcf2, k: 0.05 })], { h: 0.02, k: 0.04 })
+const lilac = new Color(0xb4a4dc), ivory = new Color(0xf4efe0)
+const PLAID = blob([box([0, 0, 0], [0.18, 0.03, 0.15], 0.028, { color: 0xb4a4dc }), ell([0, 0.012, 0], [0.19, 0.036, 0.16], { color: 0xb4a4dc, k: 0.05 })], {
+  h: 0.02, k: 0.04, paint: (p, c) => c.copy(Math.abs(p.x + 0.04) < 0.022 || Math.abs(p.x + 0.1) < 0.008 ? ivory : lilac),
+})
+const CASE = blob([box([0, 0, 0], [0.25, 0.39, 0.15], 0.085, { color: 0xf09a86 }), ell([0, 0.0, 0.005], [0.24, 0.37, 0.145], { color: 0xf6a894, k: 0.07 })], { h: 0.032, k: 0.05 })
+const DUFFEL = blob(
+  [
+    cone([-0.2, 0, 0], [0.2, 0, 0], 0.15, 0.15, { color: 0x6f8fd0 }),
+    ...[-1, 1].map((s) => ell([s * 0.215, 0, 0], [0.065, 0.15, 0.15], { color: 0x4f6fb0, k: 0.04 })),
+    ell([0, 0.1, 0], [0.22, 0.07, 0.12], { color: 0x7d9be0, k: 0.08 }),
+  ],
+  { h: 0.026, k: 0.05 },
+)
 
 /** Sur le siège du milieu de la rangée 1 : un livre de poche posé ouvert, face contre l'assise, et une trousse de toilette jaune dont la tirette est restée ouverte. `position` : le centre du siège, au sol. */
 export function BookAndPouch({ position }: { position: V3 }) {
@@ -19,7 +40,7 @@ export function BookAndPouch({ position }: { position: V3 }) {
         </group>
         {/* la trousse : un boudin de toile, sa fermeture, sa tirette, une étiquette */}
         <group position={[-0.02, SEAT_TOP, 0.2]} rotation-y={-0.3}>
-          <Part geo={rbox(0.22, 0.08, 0.13, 0.035)} m={A.pouch} p={[0, 0.04, 0]} />
+          <Part geo={POUCH} m={S.fabric} p={[0, 0.042, 0]} />
           <Part geo={rbox(0.2, 0.008, 0.012, 0.003)} m={A.binDark} p={[0, 0.082, 0]} castShadow={false} />
           <Part geo={rbox(0.03, 0.012, 0.022, 0.005)} m={A.steel} p={[0.07, 0.086, 0.0]} castShadow={false} />
           <Part geo={rbox(0.05, 0.016, 0.01, 0.003)} m={A.pillow} p={[-0.08, 0.05, 0.068]} castShadow={false} />
@@ -33,9 +54,9 @@ export function BookAndPouch({ position }: { position: V3 }) {
 export function PillowBag({ position }: { position: V3 }) {
   return (
     <group position={position}>
-      <Part geo={rbox(0.36, 0.08, 0.3, 0.035)} m={A.blanketPlain} p={[-0.02, SEAT_TOP + 0.04, 0.0]} rotation-y={0.1} castShadow={false} />
+      <Part geo={PLAID} m={S.fabric} p={[-0.02, SEAT_TOP + 0.045, 0.0]} rotation-y={0.1} castShadow={false} />
       <Part geo={rbox(0.38, 0.1, 0.32, 0.04)} m={A.pillowBag} p={[-0.02, SEAT_TOP + 0.045, 0.0]} rotation-y={0.1} castShadow={false} />
-      <Part geo={rbox(0.32, 0.075, 0.26, 0.035)} m={A.coverPlain} p={[0.0, SEAT_TOP + 0.13, 0.02]} rotation-y={-0.15} castShadow={false} />
+      <Part geo={PILLOW} m={S.fabric} p={[0.0, SEAT_TOP + 0.135, 0.02]} rotation-y={-0.15} castShadow={false} />
       <Part geo={rbox(0.34, 0.095, 0.28, 0.04)} m={A.pillowBag} p={[0.0, SEAT_TOP + 0.135, 0.02]} rotation-y={-0.15} castShadow={false} />
     </group>
   )
@@ -49,7 +70,7 @@ export function Suitcase({ position, ry = Math.PI / 4 }: { position: V3; ry?: nu
   return (
     <group position={position} rotation-y={ry}>
       <Static>
-        <Part geo={rbox(0.5, 0.78, 0.3, 0.07)} m={A.suitcase} p={[0, 0.5, 0]} />
+        <Part geo={CASE} m={S.shell} p={[0, 0.5, 0]} />
         {[-0.17, -0.085, 0, 0.085, 0.17].map((x) => <Part key={x} geo={rbox(0.03, 0.62, 0.012, 0.005)} m={A.suitcaseRib} p={[x, 0.5, 0.152]} castShadow={false} />)}
         <Part geo={rbox(0.44, 0.03, 0.26, 0.01)} m={A.rubber} p={[0, 0.9, 0]} castShadow={false} />
         {/* la poignée télescopique : deux tiges d'aluminium, une poignée */}
@@ -79,8 +100,7 @@ export function Duffel({ position, ry = 0.4 }: { position: V3; ry?: number }) {
   return (
     <group position={position} rotation-y={ry}>
       <Static>
-        <Part geo={cyl(0.15, 0.15, 0.5, 20)} m={A.duffel} p={[0, 0.15, 0]} rotation-z={Math.PI / 2} />
-        {[-1, 1].map((s) => <Part key={s} geo={SPH_MID} m={A.duffel} scale={[0.07, 0.15, 0.15]} p={[s * 0.25, 0.15, 0]} />)}
+        <Part geo={DUFFEL} m={S.vinyl} p={[0, 0.15, 0]} />
         <Part geo={rbox(0.5, 0.012, 0.02, 0.005)} m={A.binDark} p={[0, 0.3, 0]} castShadow={false} />
         {/* les anses : deux arceaux de sangle */}
         {[-0.1, 0.1].map((x) => (
