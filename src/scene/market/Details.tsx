@@ -170,14 +170,14 @@ function RoofCat({ position }: { position: V3 }) {
 }
 
 /**
- * Les détails qui font vivre l'allée : la plaque d'égout qui fume, un petit néon « BAR » au-dessus du distributeur, un autre
+ * Les détails qui font vivre l'allée : la plaque d'égout qui fume, un petit néon « バー » au-dessus du distributeur, un autre
  * « 営業中 » (ouvert) près de la baie, et le chat noir du quartier perché sur l'arête du mur.
  */
 export function Details() {
   return (
     <>
       <Manhole position={[-0.55, 0, 0.55]} />
-      <Blade position={[-2.72, 3.1, -1.55]} lines={['B', 'A', 'R']} color="#a8f6ff" glow="#22d3ee" ph={1} />
+      <Blade position={[-2.72, 3.1, -1.55]} lines={['バ', 'ー']} color="#a8f6ff" glow="#22d3ee" ph={1} />
       <Blade position={[-2.72, 3.0, -0.95]} lines={['焼', '鳥']} color="#ffd0b0" glow="#ff5a2a" ph={2.5} w={0.3} h={0.62} />
       <Blade position={[-2.4, 3.45, -2.72]} lines={['お', 'で', 'ん']} color="#d4ffc0" glow="#3fe05a" ph={5.5} w={0.3} h={0.62} />
       <Blade position={[-0.3, 2.75, -2.72]} lines={['営', '業', '中']} color="#ffe9a8" glow="#ffb020" ph={4} w={0.3} h={0.62} />

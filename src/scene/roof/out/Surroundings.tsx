@@ -5,12 +5,15 @@ import { Static } from '../../Static'
 import { SkyFadeClock } from '../../outdoor'
 import { OutdoorPrecip } from '../../objects/OutdoorPrecip'
 import { roof } from '../../../rooms/roof'
-import { Part, rbox } from '../../parts'
+import { Part, rbox, type V3 } from '../../parts'
 import { O } from './materials'
 import { Block, FireEscape, type BlockProps } from './Buildings'
 import { DistantTowers, T } from './Distant'
 import { SteamStack, WoodTank } from './NycGear'
 import { Saxophonist } from './Saxophonist'
+import { Clouds, type CloudSpec } from './Clouds'
+import { Flock, Plume } from './Life'
+import { GlowPoints } from '../../objects/GlowPoints'
 import { AirCon, Billboard, Bulkhead, Chimney, Dish, PigeonCoop, RoofGarden, Skylight, Turbine } from './RoofGear'
 
 /** Les voisins : à droite (plus bas d'un étage), devant à droite (plus bas encore), à gauche devant. */
@@ -24,6 +27,20 @@ const BACK = [
   { x0: -3.4, x1: 3.4, z0: -6.4, z1: -4.0, top: -1.5, b: 1, shift: 0.1 },
 ]
 const BLOCKS = [RIGHT, FRONT, LEFT, ...BACK]
+
+/** Où se pose un point vu de l'écran : `u` à droite, `back` vers le fond, `y` la hauteur (la caméra regarde le long de (1, 0,8, 1)). */
+const at = (u: number, back: number, y: number): V3 => [(u - back) * Math.SQRT1_2, y, (-u - back) * Math.SQRT1_2]
+/** Les cumulus du soir, loin derrière les tours : ils comblent le haut des écrans étroits et passent lentement vers la droite. */
+const CLOUDS: CloudSpec[] = [
+  { p: at(-7, 14, 3), s: 2.4, seed: 3, speed: 0.1 },
+  { p: at(4, 16, 5), s: 2.0, seed: 5, speed: 0.08 },
+  { p: at(10, 13, 2), s: 1.8, seed: 8, speed: 0.12 },
+  { p: at(-2, 19, 6.5), s: 2.6, seed: 12, speed: 0.07 },
+  { p: at(-12, 10, 1), s: 1.7, seed: 15, speed: 0.11 },
+]
+/** Les feux d'avertissement rouges au sommet des deux repères (la flèche et la couronne), qui clignotent la nuit. */
+const BEACONS: V3[] = [[-2.6, 9.85, -10.4], [3.9, 7.8, -10.9]]
+const beacon = () => smooth(mood.night) * (0.5 + 0.5 * Math.sin(performance.now() / 750))
 
 /** Où s'arrête la pluie : sur le toit d'un voisin, sinon tout en bas (elle se perd dans le ciel avant). */
 const rainGround = (x: number, z: number) => {
@@ -93,6 +110,10 @@ export function Surroundings() {
       <Billboard p={[-6.2, LEFT.top, 3.8]} />
       {/* le toit de droite : un saxophoniste, son étui ouvert (interactif : `sax`) */}
       <Saxophonist at={[4.75, RIGHT.top + 0.02, -1.65]} ry={0.8} />
+      <Clouds list={CLOUDS} />
+      <Plume at={[8.7, BACK[1].top + 2.45, -5.5]} />
+      <Flock center={[-6.2, 2.0]} radius={2.3} y={1.3} />
+      <GlowPoints points={BEACONS} color={0xff4a40} size={0.5} level={beacon} />
       <OutdoorPrecip ground={rainGround} area={[-13, 13, -10, 12]} covered />
     </>
   )

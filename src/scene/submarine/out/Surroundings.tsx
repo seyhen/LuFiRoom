@@ -3,6 +3,7 @@ import { SkyFadeClock } from '../../outdoor'
 import { submarine } from '../../../rooms/submarine'
 import { Seabed } from './Seabed'
 import { Jellies } from './Jellies'
+import { MarineSnow, ReefDress, ReefStatic, Turtle } from './Reef'
 import { Bubbles, HullGear, Kelp, Rays, Schools, Whale } from './Life'
 
 /**
@@ -17,10 +18,14 @@ export function Surroundings() {
       <SkyFadeClock room={submarine} />
       <Static>
         <Seabed />
+        <ReefStatic />
       </Static>
+      <ReefDress />
       <Kelp />
       <Schools />
       <Whale />
+      <Turtle />
+      <MarineSnow />
       <Jellies />
       <Bubbles />
       <Rays />

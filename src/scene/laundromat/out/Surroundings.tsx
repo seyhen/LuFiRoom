@@ -1,5 +1,7 @@
+import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, Color, MeshBasicMaterial, PlaneGeometry, SpriteMaterial } from 'three'
+import { AdditiveBlending, Color, Euler, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, SpriteMaterial, Vector3 } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { smooth } from '../../../math'
 import { mood } from '../../anim'
 import { Static } from '../../Static'
@@ -19,6 +21,7 @@ import { Block } from '../../atelier/out/Haussmann'
 import { P } from '../../atelier/out/materials'
 import { PianoWindow } from './PianoWindow'
 import { WetRoad } from './WetRoad'
+import { Morris, Neon, Walker } from './Extras'
 
 // Le dehors de la laverie : le coin de rue d'une ville française, la nuit. Le trottoir fait le tour (la vitrine donne sur la rue,
 // derrière), une rue de côté à droite avec son passage piéton, le réverbère du coin et sa flaque de lumière, une borne à incendie,
@@ -249,6 +252,33 @@ function Scooter({ x, z }: { x: number; z: number }) {
   )
 }
 
+/**
+ * Les flaques de la chaussée et leur reflet de ciel de jour, fondus en deux maillages (un par matériau) au lieu de dix : la laverie était
+ * au-dessus de son budget de tracés (2026-12-02). Chaque plan garde la place, la rotation et les UV qu'il avait en mesh séparé.
+ */
+function Puddles() {
+  const { water, sky } = useMemo(() => {
+    const flat = (w: number, d: number, p: [number, number, number], ry: number) => {
+      const g = new PlaneGeometry(w, d)
+      g.applyMatrix4(new Matrix4().compose(new Vector3(...p), new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, ry)), new Vector3(1, 1, 1)))
+      return g
+    }
+    const gs = PUDDLES.map(([px, py, pz, w, d, ry]) => flat(w, d, [px, py, pz], ry))
+    const ss = PUDDLES.map(([px, py, pz, w, d]) => flat(Math.min(w, d) * 0.42, Math.min(2.4, Math.max(w, d) * 0.8), [px, py + 0.012, pz], Math.PI / 4))
+    const out = { water: mergeGeometries(gs, false)!, sky: mergeGeometries(ss, false)! }
+    gs.concat(ss).forEach((g) => g.dispose())
+    return out
+  }, [])
+  useEffect(() => () => { water.dispose(); sky.dispose() }, [water, sky])
+  return (
+    <>
+      <mesh geometry={water} material={M.puddle} raycast={noRay} />
+      {/* le reflet du ciel de jour dans l'eau : une raie claire par flaque, verticale à l'écran */}
+      <mesh geometry={sky} material={M.streakSky} renderOrder={3} raycast={noRay} />
+    </>
+  )
+}
+
 /** Le soir, le réverbère, la boutique voisine et les fenêtres s'allument. */
 function Evening() {
   useFrame(() => {
@@ -304,6 +334,9 @@ export function Surroundings() {
         </group>
         <Dressing />
         <StreetLamp x={5.5} z={-4.6} />
+        {/* un second réverbère au bout du trottoir de la fleuriste, et la colonne Morris devant la vitrine de la laverie */}
+        <StreetLamp x={-9.4} z={5.3} />
+        <Morris at={[-3.9, SIDEWALK, 4.75]} green={M.green} lit={M.lit} red={M.red} stripe={M.stripe} />
         {/* la borne à incendie, les sacs-poubelle, le banc, les poubelles de la cour */}
         <group position={[5.4, SIDEWALK, 1.6]}>
           <Part geo={cyl(0.13, 0.15, 0.55, 14)} m={M.red} p={[0, 0.27, 0]} castShadow={false} />
@@ -337,18 +370,16 @@ export function Surroundings() {
       <PianoWindow at={[-3.2, 1.68, -10.35]} />
       {/* les voitures de la rue de droite : celle qui attend est interactive (son wetroad), donc hors du <Static> */}
       <WetRoad />
+      {/* les enseignes au néon de la façade d'en face, et la passante au parapluie qui longe la vitrine de loin en loin */}
+      <Neon />
+      <Walker />
+      <sprite position={[-8.95, SIDEWALK + 3.35, 5.3]} scale={1.4} material={M.glow} raycast={noRay} renderOrder={4} />
       <sprite position={[5.95, SIDEWALK + 3.35, -4.6]} scale={1.4} material={M.glow} raycast={noRay} renderOrder={4} />
       <mesh position={[5.95, SIDEWALK + 0.01, -4.6]} rotation-x={-Math.PI / 2} material={M.pool} renderOrder={3} raycast={noRay}><planeGeometry args={[3.6, 3.6]} /></mesh>
       {/* la vitrine du fleuriste étale sa lueur chaude sur le trottoir : un peu de chaleur contre le bleu de la laverie */}
       <mesh position={[-6.7, SIDEWALK + 0.02, 4.7]} rotation-x={-Math.PI / 2} material={M.pool} renderOrder={3} raycast={noRay}><planeGeometry args={[5.4, 2.8]} /></mesh>
       {/* les flaques de la chaussée (celles qui portent un reflet sont allongées dans le sens de la raie : l'axe de l'écran est la diagonale) */}
-      {PUDDLES.map(([px, py, pz, w, d, ry], i) => (
-        <group key={i}>
-          <mesh material={M.puddle} position={[px, py, pz]} rotation={[-Math.PI / 2, 0, ry]} raycast={noRay}><planeGeometry args={[w, d]} /></mesh>
-          {/* le reflet du ciel de jour dans l'eau : une raie claire, verticale à l'écran */}
-          <mesh material={M.streakSky} position={[px, py + 0.012, pz]} rotation={[-Math.PI / 2, 0, Math.PI / 4]} renderOrder={3} raycast={noRay}><planeGeometry args={[Math.min(w, d) * 0.42, Math.min(2.4, Math.max(w, d) * 0.8)]} /></mesh>
-        </group>
-      ))}
+      <Puddles />
       {/* le reflet du réverbère (dans la flaque de la rue de droite), celui de la vitrine de la laverie, celui de la boutique voisine */}
       <mesh material={M.streak} position={[9.4, ROAD + 0.05, 0.2]} rotation={[-Math.PI / 2, 0, Math.PI / 4]} renderOrder={3} raycast={noRay}><planeGeometry args={[0.95, 3.2]} /></mesh>
       <mesh material={M.streakCool} position={[-2.6, ROAD + 0.04, 7.9]} rotation={[-Math.PI / 2, 0, Math.PI / 4]} renderOrder={3} raycast={noRay}><planeGeometry args={[0.85, 2.7]} /></mesh>

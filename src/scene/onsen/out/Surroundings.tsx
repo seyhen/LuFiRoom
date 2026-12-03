@@ -18,6 +18,7 @@ import { Bridge, Torii, Toro, toroGlowAt } from './Shrine'
 import { GlowPoints } from '../../objects/GlowPoints'
 import { BambooGrove, Maple, Pine } from './Trees'
 import { KotoPlayer } from './Koto'
+import { HILL_FIRS, ValleyLife, ValleyStatic } from './Valley'
 
 /** L'eau du ruisseau : un ruban le long du lit, un peu sous les berges ; la texture défile vers l'aval. */
 function streamGeo() {
@@ -47,10 +48,11 @@ function streamGeo() {
 
 const sugi = (x: number, z: number, h: number): Fir => ({ p: [x, groundY(x, z) - 0.05, z], h, w: 0.55, tiers: 5, snow: 0 })
 /** Les cèdres du Japon (sugi), hauts et étroits, sur la pente derrière l'onsen. */
-const SUGI: Fir[] = [
+const SUGI_NEAR: Fir[] = [
   sugi(-3.4, -5.4, 4.8), sugi(-1.4, -6.4, 5.4), sugi(0.9, -5.6, 4.6), sugi(2.8, -6.6, 5.0), sugi(-4.8, -6.8, 5.6), sugi(0.0, -8.0, 5.0),
   sugi(-6.0, -3.6, 5.0), sugi(-7.2, -1.4, 4.6), sugi(-6.6, -5.6, 5.4), sugi(4.4, -7.8, 4.4), sugi(7.8, -5.6, 4.0), sugi(-8.6, 1.6, 4.2),
 ]
+const SUGI: Fir[] = [...SUGI_NEAR, ...HILL_FIRS]
 /** Les rochers des berges et du jardin : [x, z, taille, forme]. */
 const ROCKS: [number, number, number, number][] = [
   [5.9, -2.6, 0.45, 1], [4.4, -0.4, 0.35, 3], [6.2, 0.8, 0.3, 5], [4.0, 5.3, 0.4, 2], [6.0, 5.9, 0.32, 4], [3.9, 2.0, 0.28, 0],
@@ -94,6 +96,7 @@ export function Surroundings() {
       <mesh geometry={ground} material={N.ground} receiveShadow raycast={noRay} />
       <mesh geometry={water} material={N.water} renderOrder={2} raycast={noRay} />
       <Static>
+        <ValleyStatic />
         <Firs list={SUGI} m={N.sugi} snowM={N.snowCap} trunkM={N.bark} seed={9} />
         <BambooGrove c={[-5.6, -0.6]} n={30} r={1.5} />
         <Maple x={-5.6} z={3.2} s={1.15} seed={1} />
@@ -124,6 +127,7 @@ export function Surroundings() {
       <mesh position={[0.5, groundY(0.5, 4.8) + 0.05, 4.8]} rotation-x={-Math.PI / 2} material={pool} renderOrder={2} raycast={noRay}><planeGeometry args={[7, 3.6]} /></mesh>
       <mesh position={[2.7, groundY(2.7, 5.9) + 0.05, 5.9]} rotation-x={-Math.PI / 2} material={pool} renderOrder={2} raycast={noRay}><planeGeometry args={[3.4, 3.4]} /></mesh>
       <GlowPoints points={GLOWS} color={0xffc070} size={0.85} level={() => N.glow.opacity} />
+      <ValleyLife />
       <OutdoorPrecip ground={groundY} area={[-13, 13, -12, 12]} />
     </>
   )

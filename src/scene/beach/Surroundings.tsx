@@ -10,6 +10,9 @@ import { beach } from '../../rooms/beach'
 import { Distant } from './Distant'
 import { Terrain } from './Terrain'
 import { Soarers } from './Gulls'
+import { Cumulus } from './Cumulus'
+import { Sailboats } from './Sailboats'
+import { Dolphins } from './Dolphins'
 import { WIND } from './surroundMaterials'
 import { OutdoorPrecip } from '../objects/OutdoorPrecip'
 import { WATER, groundY } from './isle'
@@ -45,6 +48,9 @@ export function Surroundings() {
       <WindClock />
       <SkyFadeClock room={beach} />
       <Terrain />
+      <Cumulus />
+      <Sailboats />
+      <Dolphins />
       <Soarers list={SOAR} />
       <FloatBoat at={[-1.2, -9.0]} ry={0.5} />
       {/* la pluie et la neige autour du bungalow (jamais dedans) : aucun tracé par beau temps */}

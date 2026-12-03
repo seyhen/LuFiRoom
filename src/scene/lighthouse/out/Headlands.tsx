@@ -1,57 +1,65 @@
-import { useEffect, useMemo } from 'react'
-import { Shape, ShapeGeometry } from 'three'
-import { Static } from '../../Static'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Shape, ShapeGeometry, type BufferGeometry, type Group } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { reduceMotion } from '../../anim'
+import { LIVE, Static } from '../../Static'
 import { Part, SPH, cyl, noRay, rbox, type V3 } from '../../parts'
-import { Rock } from '../../nature/Rock'
 import { S } from './materials'
 import { SEA, ringGeo } from './Sea'
+import { archGeo, cliffGeo, trawlerGeo } from './Stacks'
 
-// Le fond du phare : des falaises qui sortent de la mer derrière la pièce (le haut gauche de l'écran était un aplat de mer et de
-// ciel), un voilier au large. Les falaises se posent à 8 à 10 du centre, sinon `skyFade` les efface.
+// Le fond du phare : la côte de granit qui sort de la mer derrière la pièce (falaises d'un seul volume, strates peintes, calotte d'herbe),
+// l'arche et son aiguille tout au fond à gauche, des voiliers au large et un chalutier qui passe. Les falaises se posent à 8 à 16 du centre :
+// trois plans (près, loin, voile) au fondu de plus en plus large, sinon `skyFade` les efface avant qu'on les voie (coins du haut d'un grand écran).
 
-/** Une falaise : une base large, un second étage plus étroit et décalé, un dessus d'herbe rase, un éboulis dans l'eau. */
-/** L'écume au pied d'une falaise : sans elle la roche se fond dans la brume et semble flotter au-dessus de l'eau. */
 type Plane = 'near' | 'far' | 'veil'
-function CliffFoam({ p, w, i, plane }: { p: [number, number]; w: number; i: number; plane: Plane }) {
-  const g = useMemo(() => ringGeo(w * 0.8, 0.3 + w * 0.12, i * 2.3 + 1), [w, i])
-  useEffect(() => () => g.dispose(), [g])
-  return <mesh geometry={g} position={[p[0], SEA + 0.02, p[1]]} material={plane === 'veil' ? S.foamVeil : plane === 'far' ? S.foamFar : S.foam} renderOrder={3} raycast={noRay} />
-}
+/** [x, z, largeur, hauteur, rotation, graine, forme (a : arche)] */
+type Spec = [number, number, number, number, number, number, 'c' | 'a']
 
-function Cliff({ p, w, h, ry = 0, v = 0, plane = 'near' }: { p: [number, number]; w: number; h: number; ry?: number; v?: number; plane?: Plane }) {
-  const [x, z] = p
-  const rock = { near: S.rock, far: S.rockFar, veil: S.rockVeil }[plane], grass = { near: S.grass, far: S.grassFar, veil: S.grassVeil }[plane], weed = { near: S.weed, far: S.weedFar, veil: S.weedVeil }[plane]
-  return (
-    <group position={[x, SEA, z]} rotation-y={ry}>
-      <Rock v={v} p={[0, -0.6, 0]} s={[w, h * 0.62, w * 0.9]} m={rock[v % 3]} shadow={false} />
-      <Rock v={v + 3} p={[-w * 0.18, h * 0.3, w * 0.05]} s={[w * 0.66, h * 0.55, w * 0.58]} ry={0.7} m={rock[(v + 1) % 3]} moss={grass} shadow={false} />
-      <Rock v={v + 5} p={[w * 0.5, -0.4, w * 0.55]} s={[w * 0.32, h * 0.2, w * 0.3]} ry={1.9} m={rock[(v + 2) % 3]} moss={weed} shadow={false} />
-      <Rock v={v + 1} p={[-w * 0.62, -0.5, w * 0.5]} s={[w * 0.22, h * 0.14, w * 0.22]} ry={0.4} m={rock[v % 3]} shadow={false} />
-    </group>
-  )
-}
-
-/** [x, z, largeur, hauteur, rotation, forme] */
-const CLIFFS: [number, number, number, number, number, number][] = [
-  [-9.8, -1.4, 1.2, 2.8, 0.4, 1],
-  [-7.2, -7.2, 1.3, 3.0, 1.2, 4],
-  [-10.8, 3.4, 0.9, 1.6, 0.9, 2],
+const CLIFFS: Spec[] = [
+  [-9.8, -1.4, 1.25, 2.9, 0.4, 1, 'c'],
+  [-7.4, -7.2, 1.35, 3.1, 1.2, 4, 'c'],
+  [-10.8, 3.6, 0.95, 1.7, 0.9, 2, 'c'],
 ]
-
 /** Le grand fond (grand écran) : des falaises plus hautes à 12 à 16 du centre, de la gauche au fond puis à droite. */
-const FAR_CLIFFS: [number, number, number, number, number, number][] = [
-  [-14.2, -1.5, 2.0, 3.8, 0.6, 3],
-  [-12.4, -8.0, 2.2, 4.2, 1.5, 5],
-  [-6.0, -12.8, 2.0, 3.6, 2.4, 0],
-  [0.4, -14.4, 2.2, 3.8, 0.2, 7],
-  [12.6, -10.2, 2.0, 3.4, 2.8, 4],
+const FAR_CLIFFS: Spec[] = [
+  [-14.4, -1.5, 2.0, 3.8, 0.6, 3, 'c'],
+  [-11.6, -8.6, 1.9, 4.0, Math.PI / 4, 5, 'a'],
+  [-6.0, -12.8, 2.0, 3.6, 2.4, 0, 'c'],
+  [0.4, -14.4, 2.2, 3.8, 0.2, 7, 'c'],
+  [12.6, -10.2, 2.0, 3.4, 2.8, 4, 'c'],
+]
+/** Le tout dernier plan, à 18 du centre : un cap à gauche et un à droite, pour les coins du haut d'un grand écran. */
+const VEIL_CLIFFS: Spec[] = [
+  [-16.8, -1.2, 1.8, 3.2, 0.9, 2, 'c'],
+  [0.2, -17.0, 2.0, 3.6, 2.1, 6, 'c'],
 ]
 
-/** Le tout dernier plan, à 18 du centre : un cap à gauche et un à droite, pour les coins du haut d'un grand écran (fondu `veil`). */
-const VEIL_CLIFFS: [number, number, number, number, number, number][] = [
-  [-16.6, -1.2, 1.8, 3.2, 0.9, 2],
-  [0.2, -16.8, 2.0, 3.6, 2.1, 6],
-]
+const CELL = { near: 0.13, far: 0.2, veil: 0.26 }
+const VEIL = { near: 0, far: 0.1, veil: 0.3 }
+
+let cache: Record<Plane, BufferGeometry[]> | undefined
+const shapes = () => (cache ??= {
+  near: CLIFFS.map(([, , w, h, , s, k]) => (k === 'a' ? archGeo : cliffGeo)(s, w, h, CELL.near, VEIL.near)),
+  far: FAR_CLIFFS.map(([, , w, h, , s, k]) => (k === 'a' ? archGeo : cliffGeo)(s, w, h, CELL.far, VEIL.far)),
+  veil: VEIL_CLIFFS.map(([, , w, h, , s, k]) => (k === 'a' ? archGeo : cliffGeo)(s, w, h, CELL.veil, VEIL.veil)),
+})
+
+/** L'écume au pied de toutes les falaises d'un plan, fusionnée en un seul maillage (au lieu d'un par falaise). */
+function CliffFoam({ list, plane }: { list: Spec[]; plane: Plane }) {
+  const g = useMemo(() => {
+    const geos = list.map(([x, z, w, , , s, k], i) => {
+      const r = ringGeo(w * (k === 'a' ? 1.7 : 1.1), 0.32 + w * 0.14, s * 2.3 + i)
+      return r.translate(x, SEA + 0.02, z)
+    })
+    return mergeGeometries(geos)!
+  }, [list])
+  useEffect(() => () => g.dispose(), [g])
+  return <mesh geometry={g} material={plane === 'veil' ? S.foamVeil : plane === 'far' ? S.foamFar : S.foam} renderOrder={3} raycast={noRay} />
+}
+
+const MATS = { near: 'cliff', far: 'cliffFar', veil: 'cliffVeil' } as const
 
 /** La voile triangulaire, dans le plan (x, y) : bord d'attaque vertical, bord de fuite en biais. */
 const sailGeo = (() => {
@@ -61,9 +69,9 @@ const sailGeo = (() => {
 })()
 
 /** Un voilier au large : coque, cabine, mât, grand-voile et foc. */
-function Sailboat({ p, ry }: { p: V3; ry: number }) {
+function Sailboat({ p, ry, s = 1 }: { p: V3; ry: number; s?: number }) {
   return (
-    <group position={p} rotation-y={ry}>
+    <group position={p} rotation-y={ry} scale={s}>
       <Part geo={SPH} m={S.hull} p={[0, 0.1, 0]} scale={[0.62, 0.2, 0.22]} castShadow={false} />
       <Part geo={rbox(0.3, 0.1, 0.16, 0.04)} m={S.white} p={[-0.04, 0.33, 0]} castShadow={false} />
       <Part geo={cyl(0.014, 0.014, 1.5, 6)} m={S.iron} p={[0.06, 0.88, 0]} castShadow={false} />
@@ -73,16 +81,48 @@ function Sailboat({ p, ry }: { p: V3; ry: number }) {
   )
 }
 
+/**
+ * Le chalutier du large : il passe très lentement derrière la pièce, de gauche à droite de l'écran (u en mètres le long de l'écran,
+ * recul `D`), tangue sur la houle ; aux bouts de sa course, loin, il se fond dans la brume (le fondu des matériaux du dehors).
+ */
+const SX = Math.SQRT1_2, TRAWL_D = 8.4
+function Trawler() {
+  const g = useRef<Group>(null!), t = useRef(0.3), ph = useRef(0)
+  const geo = useMemo(() => trawlerGeo(), [])
+  useFrame((_, dt) => {
+    if (reduceMotion) { g.current.position.set((-2 * 1 - TRAWL_D) * SX, SEA + 0.02, (2 - TRAWL_D) * SX); return }
+    const d = Math.min(dt, 0.05)
+    t.current = (t.current + d * 0.0075) % 1
+    ph.current += d * 0.9
+    const u = -9 + t.current * 18
+    g.current.position.set((u - TRAWL_D) * SX, SEA + 0.04 + Math.sin(ph.current) * 0.03, (-u - TRAWL_D) * SX)
+    // la proue vers la droite de l'écran (+u = direction (1, 0, -1)) : l'axe +x du bateau tourne de -45°
+    g.current.rotation.set(Math.sin(ph.current * 0.8) * 0.03, -Math.PI / 4, Math.sin(ph.current * 1.2 + 1) * 0.035)
+  })
+  return (
+    <group ref={g} userData={LIVE}>
+      <mesh geometry={geo} material={S.trawler} scale={1.5} raycast={noRay} />
+    </group>
+  )
+}
+
 export function Headlands() {
+  const g = shapes()
   return (
     <>
       <Static>
-        {CLIFFS.map(([x, z, w, h, ry, v], i) => <Cliff key={i} p={[x, z]} w={w} h={h} ry={ry} v={v} />)}
-        {FAR_CLIFFS.map(([x, z, w, h, ry, v], i) => <Cliff key={`f${i}`} p={[x, z]} w={w} h={h} ry={ry} v={v} plane="far" />)}
-        {VEIL_CLIFFS.map(([x, z, w, h, ry, v], i) => <Cliff key={`v${i}`} p={[x, z]} w={w} h={h} ry={ry} v={v} plane="veil" />)}
+        {(['near', 'far', 'veil'] as Plane[]).map((pl) => {
+          const list = { near: CLIFFS, far: FAR_CLIFFS, veil: VEIL_CLIFFS }[pl]
+          return list.map(([x, z, , , ry], i) => <Part key={`${pl}${i}`} geo={g[pl][i]} m={S[MATS[pl]]} p={[x, SEA, z]} rotation-y={ry} castShadow={false} />)
+        })}
         <Sailboat p={[-7.6, SEA + 0.02, 1.4]} ry={0.5} />
+        <Sailboat p={[3.4, SEA + 0.02, -10.4]} ry={2.5} s={0.8} />
+        <Sailboat p={[-3.2, SEA + 0.02, -9.8]} ry={0.2} s={0.7} />
       </Static>
-      {[...CLIFFS, ...FAR_CLIFFS, ...VEIL_CLIFFS].map(([x, z, w], i) => <CliffFoam key={i} p={[x, z]} w={w} i={i} plane={i < CLIFFS.length ? 'near' : i < CLIFFS.length + FAR_CLIFFS.length ? 'far' : 'veil'} />)}
+      <CliffFoam list={CLIFFS} plane="near" />
+      <CliffFoam list={FAR_CLIFFS} plane="far" />
+      <CliffFoam list={VEIL_CLIFFS} plane="veil" />
+      <Trawler />
     </>
   )
 }

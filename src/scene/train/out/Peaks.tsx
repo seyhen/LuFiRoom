@@ -14,32 +14,39 @@ import { GROUND, SPEED } from './Line'
 // avait tout effacé et les coins du haut des grands écrans n'avaient que du ciel.
 
 const P = 60 // la crête est périodique sur 60 m
-const Z0 = -15, Z1 = -19.5
+const Z0 = -15, Z1 = -23
 const F = { c: [0, 0] as [number, number], r0: 14, r1: 30, sx: 2.4, sz: 1 }
 const M = {
-  ridge: skyFade(far(0xffffff, { roughness: 0.9, vertexColors: true }), F),
+  ridge: skyFade(far(0xffffff, { roughness: 0.92, vertexColors: true }), F),
   steel: skyFade(far(0x6d7886, { roughness: 0.5 }), F),
   wire: skyFade(far(0x3a3236, { roughness: 0.5 }), F),
 }
 
 const hillW = (x: number) => Math.sin((x / 30) * TAU) * 0.8 + Math.sin((x / 30) * TAU * 2 + 1.3) * 0.5 + Math.sin((x / 30) * TAU * 3 + 0.4) * 0.25
-/** La hauteur au-dessus du sol : celle des collines à leur bord (z = -15), puis la crête qui monte. */
+/** Les massifs : [x, hauteur, largeur]. Chacun est une crête qui monte en pointe arrondie ; ils se rejoignent par des cols. */
+const MASSIFS: [number, number, number][] = [[6, 3.4, 5.2], [14, 1.7, 3.2], [22, 2.4, 4.2], [33, 4.6, 6.2], [41, 2.0, 3.4], [48, 3.0, 4.6], [57, 1.8, 3.4]]
+/** La hauteur des sommets (périodique sur P) : le plus haut des massifs, plus quelques arêtes secondaires. */
+function summit(x: number) {
+  let h = 0
+  for (const [x0, H, W] of MASSIFS) {
+    const d = ((((x - x0 + P / 2) % P) + P) % P) - P / 2
+    h = Math.max(h, H * Math.exp(-Math.pow(Math.abs(d) / W, 1.2)))
+  }
+  const jag = Math.sin((x / P) * TAU * 13 + 0.5) * 0.5 + Math.sin((x / P) * TAU * 21 + 2.1) * 0.3 + Math.sin((x / P) * TAU * 34) * 0.2
+  return h * (1 + jag * 0.12) + jag * 0.1
+}
+/** La hauteur au-dessus du sol : celle des collines à leur bord (z = -15), puis les massifs qui montent. */
 function rise(x: number, z: number) {
   const t = Math.min(1, Math.max(0, (Z0 - z) / (Z0 - Z1)))
-  const peak = Math.pow(1 - Math.abs(Math.sin((x / P) * TAU * 3 + 0.7)), 1.4) * 0.9 + Math.pow(1 - Math.abs(Math.sin((x / P) * TAU * 5 + 2)), 1.6) * 0.5
-  return 2.6 + hillW(x) * 1.1 + Math.pow(t, 0.8) * (0.2 + peak * 1.1)
+  return 2.6 + hillW(x) * 1.1 + Math.pow(t, 0.85) * (0.3 + summit(x) * (0.45 + 0.55 * t) + (Math.sin(z * 1.7 + x * 0.9) * 0.12 + Math.sin(z * 3.1 - x * 1.3) * 0.08) * t)
 }
 
-const GRASS = new Color(0x6a9f66), ROCK = new Color(0x7488a8), SNOW = new Color(0xe8eff9)
+const GRASS = new Color(0x6a9f66), WOOD = new Color(0x3f7860), ROCK = new Color(0x7a8cab), ROCK2 = new Color(0x93a0ba), SNOW = new Color(0xe6edf8), SHADE = new Color(0xaebbd4)
 function ridgeGeo() {
-  const NX = 180, NZ = 8, pos: number[] = [], col: number[] = [], idx: number[] = []
-  const c = new Color()
+  const NX = 360, NZ = 14, pos: number[] = [], col: number[] = [], idx: number[] = []
   for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
-    const x = -P + (i / NX) * 3 * P, z = Z0 - (j / NZ) * (Z0 - Z1), h = rise(x, z), above = h - (2.6 + hillW(x) * 1.1)
-    pos.push(x, GROUND + h, z)
-    const f = above / 1.6 // 0 au pied, 1 au sommet
-    if (f < 0.12) c.copy(GRASS); else if (f < 0.5) c.copy(ROCK).lerp(GRASS, Math.max(0, 1 - (f - 0.12) / 0.2)); else c.copy(ROCK).lerp(SNOW, Math.min(1, (f - 0.5) / 0.2))
-    col.push(c.r, c.g, c.b)
+    const x = -P + (i / NX) * 3 * P, z = Z0 - (j / NZ) * (Z0 - Z1)
+    pos.push(x, GROUND + rise(x, z), z)
   }
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const a = j * (NX + 1) + i, b = a + NX + 1
@@ -47,9 +54,27 @@ function ridgeGeo() {
   }
   const g = new BufferGeometry()
   g.setAttribute('position', new Float32BufferAttribute(pos, 3))
-  g.setAttribute('color', new Float32BufferAttribute(col, 3))
   g.setIndex(idx)
   g.computeVertexNormals()
+  // la couleur, une fois la pente connue : pré, forêt sombre, roche rayée de strates, neige qui descend dans les creux, dessus plus clair
+  const nor = g.attributes.normal, c = new Color()
+  for (let v = 0; v < nor.count; v++) {
+    const x = pos[v * 3], z = pos[v * 3 + 2], y = pos[v * 3 + 1] - GROUND, above = y - (2.6 + hillW(x) * 1.1), ny = nor.getY(v)
+    const grain = Math.sin(x * 2.3 + z * 1.1) * 0.5 + Math.sin(x * 5.1 - z * 2.7) * 0.5
+    const snowLine = 2.1 + grain * 0.35 - (1 - ny) * 1.6
+    if (above < 0.3) c.copy(GRASS)
+    else if (above < 0.9) c.copy(WOOD).lerp(GRASS, Math.max(0, 1 - (above - 0.3) / 0.25) * 0.8)
+    else {
+      c.copy(ROCK).lerp(ROCK2, 0.5 + Math.sin(y * 9 + x * 0.35) * 0.35)
+      if (above < 1.2) c.lerp(WOOD, 1 - (above - 0.9) / 0.3)
+    }
+    if (above > snowLine - 0.2) c.lerp(SNOW, Math.min(1, (above - snowLine + 0.2) / 0.35))
+    // le dessus regarde le ciel : plus clair ; les flancs à l'ombre : plus froids
+    c.lerp(SHADE, Math.max(0, 0.75 - ny) * 0.5)
+    c.multiplyScalar(0.9 + ny * 0.14)
+    col.push(c.r, c.g, c.b)
+  }
+  g.setAttribute('color', new Float32BufferAttribute(col, 3))
   return g
 }
 

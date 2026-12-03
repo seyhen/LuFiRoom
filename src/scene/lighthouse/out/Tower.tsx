@@ -5,9 +5,11 @@ import { smooth } from '../../../math'
 import { mood, reduceMotion } from '../../anim'
 import { LIVE, Static } from '../../Static'
 import { Part, SPH, cyl, noRay, rbox } from '../../parts'
-import { Rock } from '../../nature/Rock'
 import { S } from './materials'
 import { SEA } from './Sea'
+import { isletGeo } from './Stacks'
+
+let islet: ReturnType<typeof isletGeo> | undefined
 
 /** Le phare, sur son îlot derrière à droite : le pied de la tour, sa hauteur. */
 export const TOWER = { x: 6.6, z: -5.4, y: SEA + 0.55, h: 6.0 }
@@ -55,10 +57,8 @@ export function Lighthouse() {
   return (
     <group>
       <Static>
-        {/* l'îlot : des blocs de roche, et une petite plateforme */}
-        <Rock v={1} p={[x, SEA - 0.9, z]} s={[2.0, 1.5, 1.8]} ry={0.4} m={S.rock[0]} moss={S.weed} />
-        <Rock v={4} p={[x - 1.4, SEA - 0.6, z + 1.0]} s={[1.0, 0.9, 0.9]} ry={1.2} m={S.rock[1]} />
-        <Rock v={6} p={[x + 1.2, SEA - 0.5, z + 0.9]} s={[0.8, 0.7, 0.7]} ry={2.4} m={S.rock[2]} moss={S.weed} />
+        {/* l'îlot : un seul volume de granit, un tertre d'herbe sous la tour (une forme calculée une fois) */}
+        <Part geo={(islet ??= isletGeo(0.1))} m={S.islet} p={[x, SEA, z]} rotation-y={0.4} castShadow={false} />
         <Part geo={cyl(1.35, 1.45, 0.2, 28)} m={S.white} p={[x, y - 0.1, z]} />
         {segs.map((s, i) => <Part key={i} geo={cyl(s.r1, s.r0, s.y1 - s.y0, 28)} m={s.m} p={[x, y + (s.y0 + s.y1) / 2, z]} />)}
         {/* la porte et deux fenêtres, côté caméra */}

@@ -15,6 +15,7 @@ import { T } from '../materials'
 import { BRIDGE, DECK } from '../layout'
 import { Hills } from './Hills'
 import { Flautist } from './Flautist'
+import { Life } from './Life'
 
 // Le dehors de la cabane perchée : un pont de corde file au-dessus des cimes jusqu'à une vigie dans le chêne voisin (un petit
 // plancher rond, un garde-corps, un toit pointu de bardeaux, une longue-vue, un fanion), des bocaux-lanternes pendus aux cordes
@@ -111,10 +112,18 @@ function Nest() {
         {[0, 2.1, 4.2].map((a) => <Part key={a} geo={cyl(0.015, 0.015, 0.55, 5)} m={T.walnut} p={[Math.cos(a) * 0.1, 0.26, Math.sin(a) * 0.1]} rotation={[-Math.sin(a) * 0.2, 0, Math.cos(a) * 0.2]} castShadow={false} />)}
         <Part geo={cyl(0.035, 0.05, 0.5, 12)} m={T.brass} p={[0.08, 0.58, 0.05]} rotation={[0.2, 0, -1.2]} castShadow={false} />
       </group>
-      {/* le feuillage du chêne voisin, au-dessus et autour */}
-      <Foliage v={2} p={[x - 0.6, y + 2.2, z - 1.0]} s={[1.3, 0.9, 1.1]} m={T.oak} shadow={false} />
-      <Foliage v={4} p={[x + 1.0, y + 1.8, z - 0.6]} s={[1.0, 0.75, 0.9]} m={T.oakLight} shadow={false} />
-      <Foliage v={1} p={[x + 0.7, y + 2.8, z - 1.2]} s={[0.9, 0.6, 0.8]} m={T.oakDeep} shadow={false} />
+      {/* les branches maîtresses du chêne voisin, qui portent le houppier */}
+      <Part geo={cyl(0.1, 0.2, 2.2, 8)} m={T.bark} p={[x + 0.45, y + 2.3, z - 0.7]} rotation={[-0.5, 0, -0.55]} castShadow={false} />
+      <Part geo={cyl(0.08, 0.16, 1.8, 8)} m={T.bark} p={[x - 0.5, y + 2.1, z - 0.9]} rotation={[-0.45, 0, 0.6]} castShadow={false} />
+      {/* le houppier du chêne voisin : de gros lobes en deux étages, derrière et au-dessus (jamais devant la vigie) */}
+      <Foliage v={2} p={[x - 1.0, y + 2.0, z - 1.3]} s={[1.6, 1.05, 1.4]} m={T.oak} shadow={false} />
+      <Foliage v={4} p={[x + 1.3, y + 1.8, z - 1.0]} s={[1.4, 0.95, 1.2]} m={T.oakLight} shadow={false} />
+      <Foliage v={1} p={[x + 0.2, y + 3.0, z - 1.5]} s={[1.5, 0.9, 1.3]} m={T.oakDeep} shadow={false} />
+      <Foliage v={3} p={[x - 0.2, y + 2.2, z - 2.2]} s={[1.8, 1.1, 1.3]} m={T.oakDeep} shadow={false} />
+      <Foliage v={0} p={[x + 2.1, y + 2.5, z - 2.0]} s={[1.2, 0.85, 1.1]} m={T.oak} shadow={false} />
+      <Foliage v={5} p={[x - 2.1, y + 3.0, z - 2.4]} s={[1.3, 0.85, 1.1]} m={T.oakLight} shadow={false} />
+      {/* un bouquet plus bas sur le tronc, sous le plancher */}
+      <Foliage v={2} p={[x + 0.7, y - 1.5, z - 0.8]} s={[1.0, 0.65, 0.9]} m={T.oakDeep} shadow={false} />
     </group>
   )
 }
@@ -162,6 +171,7 @@ export function Surroundings() {
       </Static>
       <GlowPoints points={LANTERNS.map(([t, dz]): V3 => { const p = at(t, 0.75, dz); return [p[0], p[1] - 0.28, p[2] + 0.05] })} color={0xffcf80} size={0.55} level={() => glow.opacity} />
       <Hills />
+      <Life />
       <TireSwing />
       <Flautist at={[FLAUTIST[0], FLAUTIST[1] + 0.04, FLAUTIST[2]]} />
     </>

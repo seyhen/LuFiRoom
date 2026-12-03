@@ -107,6 +107,30 @@ function CrownTower({ x, z }: { x: number; z: number }) {
   )
 }
 
+/**
+ * Une tour new-yorkaise à gradins (les retraits de 1916 : la masse monte, puis se resserre deux fois avant la couronne), au lieu d'un
+ * prisme : on la reconnaît à sa silhouette en escalier. Chaque retrait a sa corniche ; une bande de pierre claire ceint le pied du
+ * dernier gradin, et le toit porte son local d'ascenseur.
+ */
+function Stack({ w, d, top, tone, crown, i }: { w: number; d: number; top: number; tone: number; crown: Crown; i: number }) {
+  const y1 = top - (i % 3 === 0 ? 2.8 : 2.3), y2 = top - (i % 2 ? 1.0 : 1.3)
+  const k1 = 0.8 - (i % 3) * 0.03, k2 = 0.6 - (i % 2) * 0.04
+  return (
+    <>
+      <Tier w={w} d={d} y0={BOTTOM} y1={y1} tone={tone} />
+      <Tier w={w * k1} d={d * k1} y0={y1} y1={y2} tone={tone} />
+      <Tier w={w * k2} d={d * k2} y0={y2} y1={top} tone={tone} />
+      {crown === 'flat' && (
+        <>
+          <Part geo={rbox(w * k2 * 0.5, 0.3, d * k2 * 0.5, 0.03)} m={T.trim} p={[w * 0.06, top + 0.2, 0]} castShadow={false} />
+          <Part geo={cyl(0.02, 0.02, 0.5, 6)} m={T.steel} p={[-w * 0.12, top + 0.3, d * 0.05]} castShadow={false} />
+        </>
+      )}
+      <Top w={w * k2} d={d * k2} top={top} crown={crown} tone={tone} />
+    </>
+  )
+}
+
 export function DistantTowers() {
   return (
     <>
@@ -114,8 +138,7 @@ export function DistantTowers() {
       <CrownTower x={3.9} z={-10.9} />
       {TOWERS.map(([x, z, w, d, top, t, crown], i) => (
         <group key={i} position={[x, 0, z]}>
-          <Tier w={w} d={d} y0={BOTTOM} y1={top} tone={t} />
-          <Top w={w} d={d} top={top} crown={crown} tone={t} />
+          <Stack w={w} d={d} top={top} tone={t} crown={crown} i={i} />
         </group>
       ))}
     </>

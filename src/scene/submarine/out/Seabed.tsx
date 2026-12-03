@@ -60,7 +60,7 @@ export function Seabed() {
     const brains: Item[] = [], tubes: Item[] = [], anem: Item[] = [], stars: Item[] = [], fans: { p: V3; ry: number; s: number }[] = [], tipItems: Item[] = []
     PATCHES.forEach(([x, z, c], k) => {
       for (let i = 0; i < 3; i++) {
-        const px = x + (r() - 0.5) * 1.4, pz = z + (r() - 0.5) * 1.4, y = floorY(px, pz), s = 0.9 + r() * 0.8
+        const px = x + (r() - 0.5) * 1.4, pz = z + (r() - 0.5) * 1.4, y = floorY(px, pz), s = 1.35 + r() * 0.9
         const bc = branchCoral(k * 7 + i)
         corals.push({ ...bc, p: [px, y - 0.02, pz], s, c })
         bc.tips.forEach((t) => tipItems.push({ p: [px + t[0] * s, y + t[1] * s, pz + t[2] * s], s: 0.032 * s, c }))

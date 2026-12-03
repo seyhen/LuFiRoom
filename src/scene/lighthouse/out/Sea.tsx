@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { TAU, smooth } from '../../../math'
 import { mood, reduceMotion } from '../../anim'
 import { noRay } from '../../parts'
@@ -34,7 +35,9 @@ export const FOAMS: [number, number, number][] = [[0, 0, 2.55], [6.6, -5.4, 1.9]
  * d'écume qui respire au pied de chaque rocher. Grise sous l'orage, plus froide sous la neige, d'encre la nuit.
  */
 export function Sea() {
-  const rings = useMemo(() => FOAMS.map(([, , r], i) => ringGeo(r, 0.5 + r * 0.12, i * 1.7)), [])
+  // les anneaux d'écume des rochers : un seul maillage (un tracé au lieu de six)
+  const rings = useMemo(() => mergeGeometries(FOAMS.map(([x, z, r], i) => ringGeo(r, 0.5 + r * 0.12, i * 1.7).translate(x, 0, z)))!, [])
+  useEffect(() => () => rings.dispose(), [rings])
   const c = useMemo(() => new Color(), [])
   useFrame(({ clock }, delta) => {
     const dt = reduceMotion ? 0 : Math.min(delta, 0.05), st = smooth(mood.storm), n = smooth(mood.night)
@@ -56,7 +59,7 @@ export function Sea() {
       <mesh position={[0, SEA + 0.01, 0]} rotation-x={-Math.PI / 2} material={S.swell} renderOrder={2} raycast={noRay}>
         <planeGeometry args={[70, 70]} />
       </mesh>
-      {FOAMS.map(([x, z], i) => <mesh key={i} geometry={rings[i]} position={[x, SEA + 0.02, z]} material={S.foam} renderOrder={3} raycast={noRay} />)}
+      <mesh geometry={rings} position={[0, SEA + 0.02, 0]} material={S.foam} renderOrder={3} raycast={noRay} />
     </>
   )
 }

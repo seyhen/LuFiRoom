@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { SphereGeometry, type OrthographicCamera } from 'three'
 import { bathroom } from '../../../rooms/bathroom'
@@ -7,10 +7,11 @@ import { mood, reduceMotion } from '../../anim'
 import { life } from '../../life'
 import { OutdoorPrecip } from '../../objects/OutdoorPrecip'
 import { SkyFadeClock } from '../../outdoor'
-import { Batch, type V3 } from '../../parts'
+import { Batch, noRay, type V3 } from '../../parts'
 import { BigBubbles, bigSlots } from './Big'
 import { Bubbles, type Keep } from './Bubbles'
 import { makeBank, makeCloudlets, toItems } from './foam'
+import { makeToiletries } from './toiletries'
 import { viewOf } from './layout'
 import { BUB, O } from './materials'
 import { Sky } from './Sky'
@@ -54,13 +55,18 @@ export function Surroundings() {
     setView((p) => (p.l === v.l && p.r === v.r && p.t === v.t && p.b === v.b && p.ut === v.ut && p.ub === v.ub ? p : v))
   }, [camera, width, height, top, bottom])
   const bank = useMemo(makeBank, [])
+  const clouds = useMemo(() => makeCloudlets(view), [view])
   const foam = useMemo(() => {
-    const all = [...toItems(bank.puffs), ...toItems(makeCloudlets(view))]
+    const all = [...toItems(bank.puffs), ...toItems(clouds.puffs)]
     // petits paquets (< 0,5 de rayon : 40 px au plus) : 12 x 8 ; moyens : 16 x 10 ; grands : 20 x 12
     return { lo: all.filter((i) => (i.s as number) < 0.5), mid: all.filter((i) => (i.s as number) >= 0.5 && (i.s as number) < 0.95), hi: all.filter((i) => (i.s as number) >= 0.95) }
-  }, [bank, view])
+  }, [bank, clouds])
   const layout = useMemo(() => bigSlots(view, bank.top), [view, bank])
   const slots = layout.slots
+  // les objets de toilette ne se posent que sur les nuages que ni une grosse bulle ni la lune ne cachent
+  const perches = useMemo(() => clouds.perches.filter((c) => c.sy < view.ut - 1.3 && c.sy > view.ub + 0.2 && c.sx > view.l + 0.5 && c.sx < view.r - 0.5 && slots.every((s) => Math.hypot(c.sx - s.sx, c.sy + 0.8 - s.sy) > s.r + 0.5) && Math.hypot(c.sx - layout.moon[0], c.sy - layout.moon[1]) > 2), [clouds, slots, layout, view])
+  const toys = useMemo(() => makeToiletries(perches), [perches])
+  useEffect(() => () => toys.dispose(), [toys])
   const keep = useMemo<Keep[]>(() => [...slots.map((s) => ({ sx: s.sx, sy: s.sy, r: s.r })), { sx: layout.moon[0], sy: layout.moon[1], r: 0 }].slice(0, slots.length), [slots, layout])
   // les dessus des grosses bulles (pour les gouttes qui y éclatent), donnés par BigBubbles
   const caps = useRef<() => V3[]>(() => [])
@@ -83,6 +89,7 @@ export function Surroundings() {
       <Batch geo={SPH_S} m={O.foam} items={foam.lo} />
       <Batch geo={SPH_CORE} m={O.foam} items={foam.mid} />
       <Batch geo={SPH_CORE} m={O.foam} items={foam.hi} />
+      {perches.length > 0 && <mesh geometry={toys} material={O.thing} raycast={noRay} />}
       <Bubbles view={view} spots={bank.spots} caps={getCaps} keep={keep} />
       <BigBubbles slots={slots} onCaps={onCaps} />
       <OutdoorPrecip ground={ground} area={AREA} covered />

@@ -1,8 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, CatmullRomCurve3, PlaneGeometry, SpriteMaterial, TorusGeometry, TubeGeometry, Vector3 } from 'three'
+import { AdditiveBlending, CatmullRomCurve3, Euler, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, SpriteMaterial, TorusGeometry, TubeGeometry, Vector3 } from 'three'
 import { smooth } from '../../../math'
-import { mood } from '../../anim'
+import { mood, reduceMotion } from '../../anim'
 import { Static } from '../../Static'
 import { Batch, Part, SPH, cyl, noRay, rbox, type Item, type V3 } from '../../parts'
 import { far } from '../../materials'
@@ -30,6 +30,7 @@ const tube = (pts: V3[], r: number) => new TubeGeometry(new CatmullRomCurve3(pts
 const SIGNS: [string, string, V3, number][] = [
   ['ラーメン', '#ff5ab0', [-3.55, 3.5, 1.6], 0], ['カラオケ', '#5ae0ff', [-3.55, 4.4, -1.4], 0], ['おでん', '#ffd25a', [-3.55, 3.3, -2.9], 0],
   ['餃子', '#ffd25a', [-3.55, 2.6, 2.9], 0], ['居酒屋', '#ff7a4a', [6.3, 3.6, -4.85], Math.PI / 2], ['焼肉', '#ff4a5a', [8.6, 3.0, -4.85], Math.PI / 2], ['スナック', '#c58aff', [4.6, 4.3, -4.85], Math.PI / 2],
+  ['ホテル', '#ff7ac8', [-3.55, 3.95, 5.6], 0], ['ゲーム', '#8affc0', [-3.55, 3.95, 8.2], 0], ['麻雀', '#ff9a5a', [7.5, 4.5, -4.85], Math.PI / 2], ['薬', '#7aff9a', [10.0, 4.6, -4.85], Math.PI / 2],
 ]
 /** L'atlas des enseignes : une colonne de 96 px par enseigne, lettres empilées (un seul matériau, un seul tracé pour les quatre). */
 const ATLAS_W = 96 * SIGNS.length, ATLAS_H = 64 * Math.max(...SIGNS.map(([w]) => w.length)) + 32
@@ -64,9 +65,9 @@ const SIGN_GEOS = SIGNS.map((_, k) => signGeo(k))
 const M = {
   // la chaussée mouillée : un vernis, mais assez mat pour que la lanterne de la carriole n'y fasse pas une traînée de lumière
   road: skyFade(snowTop(far(0x3a3446, { roughness: 0.6, clearcoat: 0.35, clearcoatRoughness: 0.55 }), 1, 0.4, 0.8), F),
-  walk: skyFade(snowTop(far(0x8a8290, { roughness: 0.7 }), 1, 0.4, 0.8), F),
-  steel: skyFade(far(0xc8ccd6, { roughness: 0.22, clearcoat: 0.9, metalness: 0.2 }), F),
-  dark: skyFade(far(0x28222c, { roughness: 0.5 }), F),
+  walk: Z.parapet,
+  steel: Z.steel,
+  dark: Z.dark,
   lantern: skyFade(far(0xe0402e, { roughness: 0.6, emissive: 0xff5a2a, emissiveIntensity: 0.15 }), F),
   scooter: skyFade(far(0x8ad8c0, { roughness: 0.3, clearcoat: 0.8 }), F),
   stool: skyFade(far(0xe04a5a, { roughness: 0.4, clearcoat: 0.6 }), F),
@@ -128,6 +129,42 @@ function Evening() {
   return null
 }
 
+/** Une grande enseigne dressée sur un toit (la même colonne d'atlas que les drapeaux, agrandie) : caisson sombre, deux pieds d'acier, tournée vers l'écran. */
+function RoofSign({ k, at, s = 1.4, ry = Math.PI / 4 }: { k: number; at: V3; s?: number; ry?: number }) {
+  const h = ((0.5 * signH(SIGNS[k][0])) / 96) * s, legs = 0.5
+  return (
+    <group position={[at[0], at[1], at[2]]} rotation-y={ry}>
+      {[-0.2, 0.2].map((dx) => <Part key={dx} geo={cyl(0.025, 0.03, legs, 6)} m={M.steel} p={[dx * s, legs / 2, 0]} castShadow={false} />)}
+      <group position={[0, legs + h / 2, 0]}>
+        <mesh geometry={SIGN_GEOS[k]} material={signMat} scale={s} position={[0, 0, 0.04]} raycast={noRay} />
+        <Part geo={rbox(0.54 * s, h + 0.05, 0.07, 0.025)} m={M.dark} castShadow={false} />
+      </group>
+    </group>
+  )
+}
+
+const tM = new Matrix4(), lM = new Matrix4(), qq = new Quaternion(), ee = new Euler(), pv = new Vector3(), off = new Vector3(), one = new Vector3(1, 1, 1), sc = new Vector3()
+
+/** Les lanternes se balancent doucement au bout de leur fil (plus fort par gros temps) : la phase s'additionne image après image, et
+ *  les copies du `Batch` sont réécrites sans tracé en plus. Les deux guirlandes : la première court le long de z (elle balance en x), l'autre le long de x. */
+function useSwing(lanterns: Item[], lanternRef: React.RefObject<InstancedMesh>) {
+  const ph = useRef(lanterns.map((_, i) => i * 1.37))
+  useFrame((_, dt) => {
+    if (reduceMotion || !lanternRef.current) return
+    const d = Math.min(dt, 0.05), amp = 0.05 + mood.storm * 0.12 + mood.rain * 0.03, half = lanterns.length / 2
+    lanterns.forEach((l, i) => {
+      ph.current[i] += d * (1.0 + (i % 3) * 0.17)
+      const a = Math.sin(ph.current[i]) * amp, along = i < half
+      pv.set(l.p[0], l.p[1] + 0.2, l.p[2])
+      ee.set(along ? 0 : a, 0, along ? -a : 0); qq.setFromEuler(ee)
+      tM.compose(pv, qq, one)
+      const s = l.s as V3
+      lM.compose(off.set(0, -0.2, 0), qq.identity(), sc.set(...s)); lanternRef.current!.setMatrixAt(i, tM.clone().multiply(lM))
+    })
+    lanternRef.current.instanceMatrix.needsUpdate = true
+  })
+}
+
 export function Surroundings() {
   const { wires, lanterns } = useMemo(() => {
     const wires = STRINGS.map(([a, b]) => tube(Array.from({ length: 11 }, (_, i) => sagAt(a, b, i / 10)), 0.012))
@@ -136,7 +173,8 @@ export function Surroundings() {
     return { wires, lanterns }
   }, [])
   const glowPts = useMemo(() => [...lanterns.map((l) => l.p), ...stallLanterns()], [lanterns])
-  const caps = useMemo(() => lanterns.flatMap((l): Item[] => [{ p: [l.p[0], l.p[1] + 0.17, l.p[2]], s: [0.06, 0.03, 0.06] }, { p: [l.p[0], l.p[1] - 0.17, l.p[2]], s: [0.06, 0.03, 0.06] }]), [lanterns])
+  const lanternRef = useRef<InstancedMesh>(null)
+  useSwing(lanterns, lanternRef)
   return (
     <>
       <SkyFadeClock room={market} />
@@ -162,6 +200,9 @@ export function Surroundings() {
             <Part geo={rbox(0.5, 0.04, 0.04, 0.012)} m={M.dark} p={[-0.0, (0.25 * signH(w)) / 96 + 0.04, -0.03]} castShadow={false} />
           </group>
         ))}
+        {/* trois grandes enseignes dressées sur les toits voisins */}
+        <RoofSign k={4} at={[8.6, 5.4, -6.6]} />
+        <RoofSign k={7} at={[-6.0, 4.6, 7.0]} s={1.3} />
         {/* les guirlandes le long des façades */}
         {wires.map((g, i) => <Part key={i} geo={g} m={M.dark} castShadow={false} />)}
         <Scooter p={[4.6, WALK, -3.7]} ry={0.2} />
@@ -171,8 +212,7 @@ export function Surroundings() {
       {/* la yagura de la fête bon-odori, au bout de la rue (interactive : son bonodori), donc hors du <Static> */}
       <Yagura at={[7.4, ROAD, 2.2]} ry={Math.PI / 4} />
       <StreetPuddles />
-      <Batch geo={SPH} m={M.lantern} items={lanterns} />
-      <Batch geo={SPH} m={M.dark} items={caps} />
+      <Batch ref={lanternRef} geo={SPH} m={M.lantern} items={lanterns} />
       <GlowPoints points={glowPts} color={0xff7a50} size={0.7} level={() => M.glow.opacity} />
       <OutdoorPrecip ground={ROAD} area={[-13, 13, -12, 12]} />
     </>

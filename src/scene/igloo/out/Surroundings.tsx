@@ -14,6 +14,7 @@ import { OutdoorPrecip } from '../../objects/OutdoorPrecip'
 import { igloo } from '../../../rooms/igloo'
 import { Penguin } from '../Penguin'
 import { GuitarCamp, Guitarist } from './Guitarist'
+import { Bear, Brash, Fulmars, Seal } from './Wildlife'
 
 // Le dehors de l'igloo : son île de neige est une banquise qui flotte sur une mer arctique. Autour, d'autres plaques de glace qui
 // dansent sur la houle, des icebergs au loin, un kayak tiré sur une plaque, deux manchots qui regardent l'eau.
@@ -65,7 +66,7 @@ function floeGeo(r: number, seed: number) {
 }
 
 /** Les plaques : [x, z, rayon, a un kayak / des manchots]. */
-const FLOES: [number, number, number][] = [[6.0, 2.6, 1.3], [3.4, 6.4, 0.9], [-5.6, 5.2, 1.1], [6.5, -0.8, 1.05], [-2.0, 7.6, 0.6], [5.4, 5.6, 0.45], [-7.0, 1.6, 0.6]]
+const FLOES: [number, number, number][] = [[6.0, 2.6, 1.3], [3.4, 6.4, 0.9], [-5.6, 5.2, 1.1], [6.5, -0.8, 1.05], [-2.0, 7.6, 0.6], [5.4, 5.6, 0.45], [-7.0, 1.6, 0.6], [-6.6, -3.4, 1.15]]
 
 /** Le guitariste de la plaque de droite : ses pieds sur la glace (repère de la plaque, qui tourne de 3 rad) et son cap, de face à la caméra. */
 const GUITAR = { at: [0.05, 0.26, 0.0] as [number, number, number], ry: Math.PI / 4 - 3 }
@@ -177,6 +178,8 @@ export function Surroundings() {
       {FLOES.map(([x, z, r], i) => (
         <Floe key={i} x={x} z={z} r={r} i={i} live={i === 3 && <Guitarist at={GUITAR.at} ry={GUITAR.ry} />}>
           {i === 0 && <Kayak />}
+          {i === 1 && <Seal at={[0.05, 0.26, 0]} ry={-0.55} />}
+          {i === 7 && <Bear at={[-0.45, 0.26, 0.05]} ry={-0.6} />}
           {i === 3 && <GuitarCamp at={GUITAR.at} ry={GUITAR.ry} />}
           {/* deux manchots sur la plaque de gauche, qui regardent l'eau */}
           {i === 2 && (
@@ -187,6 +190,8 @@ export function Surroundings() {
           )}
         </Floe>
       ))}
+      <Brash avoid={FLOES} />
+      <Fulmars />
       <OutdoorPrecip ground={SEA} area={[-13, 13, -12, 12]} covered top={5} />
     </>
   )

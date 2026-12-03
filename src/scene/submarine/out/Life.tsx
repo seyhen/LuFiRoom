@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { TAU, rand, seeded, smooth } from '../../../math'
 import { mood, reduceMotion } from '../../anim'
 import { LIVE, Static } from '../../Static'
-import { Part, SPH, cyl, noRay, rbox } from '../../parts'
+import { Part, SPH, SPH_LO, cyl, noRay, rbox } from '../../parts'
 import { blob, cone, ell, pair } from '../../blob'
 import { CURRENT, D, caustic } from './materials'
 import { floorY } from './Seabed'
@@ -160,7 +160,7 @@ export function Bubbles() {
     })
     m.instanceMatrix.needsUpdate = true
   })
-  return <instancedMesh ref={mesh} args={[SPH, D.bubble, list.length]} frustumCulled={false} raycast={noRay} renderOrder={3} />
+  return <instancedMesh ref={mesh} args={[SPH_LO, D.bubble, list.length]} frustumCulled={false} raycast={noRay} renderOrder={3} />
 }
 
 /** Les rais de lumière qui descendent de la surface : de longues bandes pâles, additives, qui oscillent doucement. */

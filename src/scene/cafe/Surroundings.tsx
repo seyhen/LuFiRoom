@@ -5,6 +5,8 @@ import { StreetWeather } from './StreetWeather'
 import { GutterCat } from './GutterCat'
 import { Terrace } from './Terrace'
 import { Handpanist } from './Handpanist'
+import { OldTown } from './OldTown'
+import { ChimneySmoke } from './ChimneySmoke'
 import { CURB, PUBWALK, RD, SW } from './streetKit'
 
 /** Où la neige s'arrête : le trottoir (devant et à droite), les toits des maisons voisines, sinon la chaussée. */
@@ -28,6 +30,7 @@ export function Surroundings() {
     <>
       <StreetGround />
       <StreetWeather />
+      <ChimneySmoke />
       {/* le joueur de handpan du trottoir de devant : interactif, donc hors du <Static> de la salle */}
       <Handpanist at={[-0.9, 4.4]} ry={Math.PI / 4} />
       {/* la neige du dehors (la pluie a ses filets à elle dans StreetWeather) : aucun tracé quand il ne neige pas */}
@@ -45,6 +48,7 @@ export function SurroundStatic() {
     <>
       <StreetGroundStatic />
       <Terrace />
+      <OldTown />
       <StreetProps />
       <GutterCat />
     </>

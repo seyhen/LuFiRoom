@@ -1,4 +1,4 @@
-import { AdditiveBlending, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping, type Material } from 'three'
+import { AdditiveBlending, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, PointsMaterial, RepeatWrapping, type Material } from 'three'
 import { far, skin } from '../../materials'
 import { canvasTex, seeded } from '../../paint'
 import { skyFade } from '../../outdoor'
@@ -82,6 +82,9 @@ export const sand = sandTex
 export const caustic = causticTex
 
 const out = <T extends MeshStandardMaterial>(m: T) => skyFade(m, F)
+// Les grandes formations du récif, à 9 à 13 du centre : un fondu plus large (r0 8,5, r1 15), sinon l'eau les efface avant qu'on les voie.
+const FR = { ...F, r0: 8.5, r1: 15 }
+const outReef = <T extends MeshStandardMaterial>(m: T) => skyFade(m, FR)
 
 export const D = {
   sand: out(far(0xffffff, { map: sandTex, vertexColors: true, roughness: 0.9, clearcoat: 0 })),
@@ -96,6 +99,15 @@ export const D = {
   star: out(far(0xf08a3c, { roughness: 0.5, clearcoat: 0.5 })),
   kelp: current(out(far(0x6a8a3a, { roughness: 0.6, clearcoat: 0.3, side: DoubleSide })), 0.6),
   kelpDark: current(out(far(0x4f7030, { roughness: 0.6, clearcoat: 0.3, side: DoubleSide })), 0.6),
+  /** Les récifs en volumes (arche, aiguilles, buttes) : roche sombre et plaques de corail, couleurs dans les sommets. */
+  reef: outReef(far(0xffffff, { vertexColors: true, roughness: 0.88 })),
+  /** Coraux en table et éponges en vase : une teinte par copie. */
+  table: out(far(0xffffff, { roughness: 0.55, clearcoat: 0.3 })),
+  vase: out(far(0xffffff, { roughness: 0.75, side: DoubleSide })),
+  /** La tortue : carapace, ventre, tête et nageoires en couleurs de sommets. */
+  turtle: out(far(0xffffff, { vertexColors: true, roughness: 0.5, clearcoat: 0.4 })),
+  /** La neige marine : des grains pâles qui descendent. */
+  snow: skyFade(new PointsMaterial({ map: glowTex, color: 0xdff8f0, size: 10, sizeAttenuation: false, transparent: true, opacity: 0.55, depthWrite: false, blending: AdditiveBlending }), { ...F, additive: true }),
   fish: out(far(0xffffff, { vertexColors: true, roughness: 0.4, clearcoat: 0.6 })),
   whale: out(skin({ roughness: 0.5, clearcoat: 0.4 })),
   // dehors de la coque : hélice, projecteur

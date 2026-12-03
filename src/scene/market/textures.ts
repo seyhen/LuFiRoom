@@ -313,7 +313,11 @@ export const smallNeon = (lines: string[], color: string, glow: string) =>
       x.shadowColor = glow; x.shadowBlur = blur; x.strokeStyle = col; x.lineWidth = w; x.lineJoin = 'round'
       rr(x, 14, 12, 100, 232, 22); x.stroke()
       x.font = `bold ${lines.length > 3 ? 56 : 70}px ${JP}`
-      lines.forEach((c, i) => x.strokeText(c, 64, 128 + (i - (lines.length - 1) / 2) * (lines.length > 3 ? 54 : 70)))
+      lines.forEach((c, i) => {
+        const y = 128 + (i - (lines.length - 1) / 2) * (lines.length > 3 ? 54 : 70)
+        // en écriture verticale, la barre « ー » se couche à la verticale
+        x.save(); x.translate(64, y); if (c === 'ー') x.rotate(Math.PI / 2); x.strokeText(c, 0, 0); x.restore()
+      })
     }
     draw(18, glow, 8); draw(9, color, 5); draw(0, '#ffffff', 1.8)
   })

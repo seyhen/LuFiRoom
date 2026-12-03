@@ -108,6 +108,8 @@ const F3 = { c: [0, 0] as [number, number], r0: 12.5, r1: 23 }
 const outVeil = <T extends MeshStandardMaterial>(m: T, snow: [number, number?, number?] = [0.9, 0.4, 0.8]) => skyFade(snowTop(m, ...snow), F3)
 
 const cliff = (c: number) => farStone(c, { map: strataTex })
+/** La roche des falaises d'un seul volume : les strates sont peintes dans les sommets, aucune texture (ses UV sont vues de dessus). */
+const granite = () => far(0xffffff, { vertexColors: true, roughness: 0.88 })
 
 export const swell = swellTex
 export const foam = foamTex
@@ -119,6 +121,14 @@ export const S = {
   /** L'écume des falaises du fond : même matière, fondu large (sinon elle s'efface à 12,5 et la falaise semble flotter). */
   foamFar: skyFade(new MeshBasicMaterial({ map: foamTex, transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide }), F2),
   rock: [out(cliff(0x6f7a8a)), out(cliff(0x5c6676)), out(cliff(0x7b8494))],
+  /** Les falaises en volumes (près, loin, voile) : la couleur vient des sommets. */
+  cliff: out(granite()),
+  cliffFar: outFar(granite()),
+  cliffVeil: outVeil(granite()),
+  /** Le chalutier : couleurs dans les sommets. */
+  trawler: out(far(0xffffff, { vertexColors: true, roughness: 0.55, clearcoat: 0.3 })),
+  /** L'îlot du phare. */
+  islet: out(granite()),
   weed: out(farMoss(0x4f7a5c)),
   wet: out(far(0x3f4856, { roughness: 0.4, clearcoat: 0.6 })),
   // le phare : blanc, bandes rouges, lanterne de verre, coupole rouge

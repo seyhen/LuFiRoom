@@ -10,6 +10,7 @@ import { GROUND, Line } from './Line'
 import { NextCar } from './Cars'
 import { Hills } from './Hills'
 import { Peaks } from './Peaks'
+import { Mist } from './Mist'
 
 const AREA: [number, number, number, number] = [-15, 15, -12, 11]
 /** Où s'arrête la pluie : sur le toit de la voiture suivante (et son soufflet), sinon sur le pré. */
@@ -40,6 +41,7 @@ export function Surroundings() {
       </Static>
       <Line />
       <Peaks />
+      <Mist />
       <Hills />
       <OutdoorPrecip ground={rainGround} area={AREA} covered />
     </>

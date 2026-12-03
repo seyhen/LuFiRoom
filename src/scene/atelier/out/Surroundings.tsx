@@ -9,6 +9,9 @@ import { P } from './materials'
 import { Antenna, Block, Chimney, INSET, type BlockProps } from './Haussmann'
 import { Steam } from '../../objects/Steam'
 import { Accordionist } from './Accordionist'
+import { Clouds, type CloudSpec } from './Clouds'
+import { Flock } from './Life'
+import { Balloon, Eiffel, Evening as LandmarksEvening, SacreCoeur } from './Landmarks'
 import { Dish, FarBlock, Laundry, Pigeon, RoofEvening, RoofGarden, Skylight, StairCage, Terrasson, WaterTower, type FarProps } from './RoofDress'
 
 /** Les voisins : à droite (le faîte juste sous notre plancher), à gauche devant, devant à droite (plus bas). */
@@ -33,6 +36,17 @@ const FARTHER: FarProps[] = [
   { x0: -10.6, x1: -3.6, z0: -22.4, z1: -17.4, wall: 1.4, top: 3.3, s: 1, dormers: [2, 2], chimney: [-1.0, 0.2] },
   { x0: -2.4, x1: 4.4, z0: -23.6, z1: -18.8, wall: 1.6, top: 3.5, s: 0, dormers: [3, 2], chimney: [1.0, -0.4] },
   { x0: 5.6, x1: 12.4, z0: -21.6, z1: -17.8, wall: 1.5, top: 3.2, s: 1, dormers: [3, 2], chimney: [-0.8, 0.2] },
+]
+
+/** Où se pose un point vu de l'écran : `u` à droite, `back` vers le fond, `y` la hauteur. */
+const at = (u: number, back: number, y: number): [number, number, number] => [(u - back) * Math.SQRT1_2, y, (-u - back) * Math.SQRT1_2]
+/** Les cumulus de Paris, loin derrière les toits : ils comblent le haut des écrans étroits et passent lentement vers la droite. */
+const CLOUDS: CloudSpec[] = [
+  { p: at(-7, 14, 3), s: 2.4, seed: 21, speed: 0.09 },
+  { p: at(5, 17, 4.5), s: 2.2, seed: 22, speed: 0.07 },
+  { p: at(10, 13, 2), s: 1.8, seed: 23, speed: 0.11 },
+  { p: at(-2, 20, 6.5), s: 2.6, seed: 24, speed: 0.06 },
+  { p: at(-12, 10, 1), s: 1.7, seed: 25, speed: 0.1 },
 ]
 
 const rainGround = (x: number, z: number) => {
@@ -96,6 +110,12 @@ export function Surroundings() {
         <Pigeon p={[-7.0, LEFT.top! + 0.075, 2.7]} ry={0.5} />
         <Pigeon p={[-6.9, LEFT.top! + 1.16, 2.4]} ry={1.2} s={1.1} />
       </Static>
+      <LandmarksEvening />
+      <Clouds list={CLOUDS} />
+      <Eiffel p={at(4, 13, 3.65)} h={5.5} />
+      <SacreCoeur p={[-13, 1.45, -1.5]} s={0.9} />
+      <Balloon p={[-8.2, 4.2, -5.8]} s={1.2} />
+      <Flock center={[-6.2, 3.0]} radius={2.2} y={1.8} />
       <Steam at={[6.2, RIGHT.top! + 1.7, -2.4]} every={0.5} />
       <Steam at={[-6.6, LEFT.top! + 1.7, 2.2]} every={0.5} />
       <Steam at={[6.6, FRONT.top! + 1.7, 4.2]} every={0.6} />

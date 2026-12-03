@@ -83,6 +83,13 @@ export const O = {
   ribbon: out(far(0xf4c75a, { roughness: 0.3, clearcoat: 0.9 })),
   // la lanterne : la vitre s'allume le soir (Surroundings)
   lanternGlass: out(far(0xfff0cc, { roughness: 0.2, clearcoat: 0.9, emissive: 0xffb455, emissiveIntensity: 0.2 })),
+  /** Les fenêtres du chalet lointain : s'allument le soir (Chalet.tsx). */
+  chaletGlass: out(far(0xffe3a8, { roughness: 0.3, emissive: 0xffb050, emissiveIntensity: 0.12 })),
+  /** Les boules du sapin de Noël du dehors et son étoile (couleurs par copie). */
+  bauble: out(far(0xffffff, { roughness: 0.22, clearcoat: 0.9 })),
+  starGold: out(far(0xf6cf62, { roughness: 0.3, emissive: 0xf6b84a, emissiveIntensity: 0.35 })),
+  /** Écorce de bouleau : crème presque blanc. */
+  birch: out(far(0xefe8dc, { roughness: 0.8 })),
   berry: out(far(0xc8414f, { roughness: 0.35, clearcoat: 0.8 })),
   holly: out(far(0x2f7d5d, { roughness: 0.4, clearcoat: 0.6 })),
   /** Les traces de pas, un peu plus bleues que la neige (pas de lumière : posées à plat). */

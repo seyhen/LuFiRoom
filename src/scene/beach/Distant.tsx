@@ -3,13 +3,13 @@ import { useFrame } from '@react-three/fiber'
 import { mood } from '../anim'
 import { smooth } from '../../math'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { BufferGeometry, ShapeGeometry, Shape, CanvasTexture, Float32BufferAttribute, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping } from 'three'
+import { BufferGeometry, CanvasTexture, Float32BufferAttribute, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping } from 'three'
 import { skyFade } from '../outdoor'
-import { Part, SPH, cyl, noRay } from '../parts'
-import { Rock } from '../nature/Rock'
+import { noRay } from '../parts'
 import { canvasTex, seeded } from '../paint'
 import { farFoliage, farStone } from '../nature/materials'
 import { C, WATER } from './isle'
+import { ISLES, FAR_ISLES, Isles } from './Isles'
 
 // Le large de la plage : au-delà de l'île, la mer continue (elle prend le rose du ciel) et quelques îlots bas, sable et verdure, se
 // voilent dans la brume. Ça remplit les coins du haut des grands écrans, où le fondu de l'île a tout effacé. Fondu large (r0 9,5, r1 17,5).
@@ -60,50 +60,6 @@ const D2 = mats(F2)
 /** Les îlots : [x, z, demi-largeur, hauteur]. À gauche (-x) et au fond droit (-z), à 11 à 15 du centre. */
 const ISLETS: [number, number, number, number][] = [[-14.6, -2.5, 1.7, 0.55], [-13.6, 4.2, 1.2, 0.4], [-12.6, -8.2, 1.4, 0.45], [-4.4, -14.8, 1.8, 0.6], [4.6, -14.2, 1.2, 0.4], [12.4, -10.6, 1.5, 0.5], [-10.8, -10.4, 1.6, 0.5], [-8.2, -16.2, 1.6, 0.5]]
 
-/** Le grand large, pour les coins du haut des grands écrans (à 17 à 19 du centre, fondu de `D2`) : une pointe rocheuse, des îlots, deux voiliers. */
-const FAR_ISLETS: [number, number, number, number][] = [[-5.0, -20.5, 2.6, 1.0], [-1.2, -17.6, 1.3, 0.45], [3.0, -15.0, 1.2, 0.4], [-17.6, -2.6, 2.2, 0.9], [-16.4, 2.0, 1.4, 0.5]]
-const SAILS: [number, number, number, number][] = [[-8.5, -10.6, 0.9, 0.3], [2.2, -13.6, 0.75, 1.1]]
-
-const SAIL = (() => {
-  const a = new Shape(); a.moveTo(0, 0); a.lineTo(0.5, 0); a.lineTo(0, 1.3); a.closePath()
-  const b = new Shape(); b.moveTo(0, 0); b.lineTo(-0.34, 0); b.lineTo(0, 0.95); b.closePath()
-  return [new ShapeGeometry(a), new ShapeGeometry(b)]
-})()
-
-/** Un voilier au large : coque arrondie, mât, grand-voile et foc. `s` : l'échelle. */
-function Sailboat({ x, z, s, ry }: { x: number; z: number; s: number; ry: number }) {
-  return (
-    <group position={[x, WATER + 0.02, z]} rotation-y={ry} scale={s}>
-      <Part geo={SPH} m={D2.hull} scale={[0.62, 0.14, 0.2]} p={[0, 0.05, 0]} castShadow={false} />
-      <Part geo={cyl(0.015, 0.015, 1.5, 5)} m={D2.trunk} p={[0, 0.8, 0]} castShadow={false} />
-      <Part geo={SAIL[0]} m={D2.sail} p={[0.04, 0.2, 0]} castShadow={false} />
-      <Part geo={SAIL[1]} m={D2.sail} p={[-0.04, 0.2, 0]} castShadow={false} />
-    </group>
-  )
-}
-
-/** Un îlot : un socle de roche mouillée qui plonge dans l'eau, une dune de sable qui s'y appuie, une butte de verdure au bord
- *  irrégulier, une touffe voisine et, sur les plus grands, un palmier minuscule qui casse la silhouette. */
-function Islet({ x, z, w, h, i, d = D }: { x: number; z: number; w: number; h: number; i: number; d?: typeof D }) {
-  const y = WATER - 0.3
-  const palm = w > 1.45
-  return (
-    <group position={[x, y, z]} rotation-y={i * 1.3}>
-      <Rock v={i} p={[0, 0, 0]} s={[w * 1.04, 0.42 + h * 0.2, w * 0.78]} m={d.wet} shadow={false} />
-      <Rock v={i + 3} p={[w * 0.04, 0.05, 0]} s={[w * 0.9, 0.12 + h * 1.0, w * 0.66]} ry={0.5} m={d.sand} moss={d.green[i % 2]} shadow={false} />
-      <Rock v={i + 5} p={[w * 0.62, 0.02, w * 0.18]} s={[w * 0.34, 0.1 + h * 0.6, w * 0.3]} ry={1.7} m={d.sand} moss={d.green[(i + 1) % 2]} shadow={false} />
-      {palm && (
-        <group position={[-w * 0.25, 0.1 + h * 0.85, 0]} rotation-z={0.18}>
-          <Part geo={cyl(0.03, 0.045, 0.62, 6)} m={d.trunk} p={[0, 0.3, 0]} castShadow={false} />
-          {[0, 1, 2, 3, 4].map((k) => (
-            <Part key={k} geo={SPH} m={d.frond} p={[Math.cos(k * 1.26) * 0.17, 0.62, Math.sin(k * 1.26) * 0.17]} scale={[0.26, 0.04, 0.09]} rotation={[0, -k * 1.26, Math.sin(k) * 0.15 - 0.2]} castShadow={false} />
-          ))}
-        </group>
-      )}
-    </group>
-  )
-}
-
 /** Un anneau irrégulier autour d'un îlot (u le long de l'anneau, v vers le large), à la ligne d'eau. */
 function ringGeo(r: number, w: number, seed: number) {
   const M = 40, pos: number[] = [], uv: number[] = [], idx: number[] = []
@@ -148,11 +104,10 @@ export function Distant() {
       <mesh material={D.swell} position={[C.x, WATER - 0.02, C.z]} rotation-x={-Math.PI / 2} renderOrder={1} raycast={noRay}>
         <planeGeometry args={[60, 60]} />
       </mesh>
-      {ISLETS.map(([x, z, w, h], i) => <Islet key={i} x={x} z={z} w={w} h={h} i={i} />)}
-      <IsletFoam />
-      {FAR_ISLETS.map(([x, z, w, h], i) => <Islet key={`f${i}`} x={x} z={z} w={w} h={h} i={i + 9} d={D2} />)}
-      <IsletFoam list={FAR_ISLETS} d={D2} />
-      {SAILS.map(([x, z, k, ry], i) => <Sailboat key={i} x={x} z={z} s={k} ry={ry} />)}
+      <Isles />
+      <IsletFoam list={ISLES} />
+      <Isles far />
+      <IsletFoam list={FAR_ISLES} d={D2} />
     </>
   )
 }

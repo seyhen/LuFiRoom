@@ -3,6 +3,7 @@ import { SkyFadeClock } from '../../outdoor'
 import { OutdoorPrecip } from '../../objects/OutdoorPrecip'
 import { SEA } from './layout'
 import { CloudSea } from './Clouds'
+import { Cirrus } from './Drifters'
 import { Peaks } from './Peaks'
 import { Sky } from './Sky'
 import { Wing } from './Wing'
@@ -19,6 +20,7 @@ export function Surroundings() {
       <Sky />
       <CloudSea />
       <Peaks />
+      <Cirrus />
       <Wing side={-1} />
       <Wing side={1} />
       {/* la pluie et la neige tombent autour de l'avion jusqu'à la mer de nuages, jamais dans la cabine ; sans elles, la mer de nuages

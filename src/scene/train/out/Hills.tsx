@@ -10,6 +10,7 @@ import { far } from '../../materials'
 import { noise, skyFade } from '../../outdoor'
 import { snowTop } from '../../snowTop'
 import { GROUND, SPEED } from './Line'
+import { Village, VILLAGE } from './Village'
 
 // Les collines ont leur fondu à elles, étiré le long de la voie (sx 4,2) : avec celui de la voie (sx 1,7) elles s'effaçaient avant
 // x = -14, et le haut gauche des grands écrans n'avait que du ciel.
@@ -26,7 +27,7 @@ const P = 30
 const Z0 = -5.5, Z1 = -15
 
 /** La hauteur des collines : rien au pied (le pré), des croupes douces qui montent vers le fond, périodiques sur P. */
-function hillY(x: number, z: number) {
+export function hillY(x: number, z: number) {
   const t = Math.min(1, Math.max(0, (Z0 - z) / (Z0 - Z1)))
   const w = Math.sin((x / P) * TAU) * 0.8 + Math.sin((x / P) * TAU * 2 + 1.3) * 0.5 + Math.sin((x / P) * TAU * 3 + 0.4) * 0.25
   return GROUND + t * t * (2.6 + w * 1.1) + noise(((x % P) + P) % P, z) * 0.12 * t
@@ -54,6 +55,8 @@ function forest(): Fir[] {
   const r = seeded(13), out: Fir[] = []
   for (let i = 0; i < 26; i++) {
     const x = r() * P, z = -6.8 - r() * 5.7, h = 1.8 + r() * 2.2
+    // le village a sa place : pas de sapin dans les maisons
+    if (x > VILLAGE.x0 && x < VILLAGE.x1 && z > VILLAGE.z0 && z < VILLAGE.z1) continue
     for (const k of [-1, 0, 1]) out.push({ p: [x + k * P, hillY(x, z) - 0.1, z], h, tiers: 4, snow: 0 })
   }
   return out
@@ -72,6 +75,7 @@ export function Hills() {
     <group ref={g} userData={LIVE}>
       <mesh geometry={geo} material={R.hill} receiveShadow raycast={noRay} />
       <Firs list={firs} m={R.fir} snowM={R.snowCap} trunkM={R.trunk} seed={2} />
+      <Village hy={hillY} offset={-P} />
     </group>
   )
 }

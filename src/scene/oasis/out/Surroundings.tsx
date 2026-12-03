@@ -9,15 +9,20 @@ import { SkyFadeClock, groundGrid } from '../../outdoor'
 import { OutdoorPrecip } from '../../objects/OutdoorPrecip'
 import { oasis } from '../../../rooms/oasis'
 import { KneelingCamel } from './Camel'
+import { Caravan } from './Caravan'
 import { Grove } from './Grove'
-import { Far } from './Ksar'
+import { Far, Smoke } from './Ksar'
 import { groundCol, groundY } from './ground'
 import { O } from './materials'
+import { Scatter } from './Scatter'
+import { Sky } from './Sky'
 
 function Evening() {
   useFrame(() => {
     const n = smooth(mood.night), k = Math.min(1, n + mood.rain * 0.3)
     O.ksar.emissiveIntensity = 0.05 + k * 1.5
+    O.ksarWall.emissiveIntensity = 0.04 + k * 1.5
+    O.chalk.emissiveIntensity = 0
   })
   return null
 }
@@ -37,9 +42,13 @@ export function Surroundings() {
       <Static>
         <Grove />
         <Far />
+        <Scatter />
         {ROCKS.map(([x, z, k, ry], i) => <Rock key={i} v={i} p={[x, groundY(x, z) - 0.08, z]} s={[k * 1.2, k * 0.7, k]} ry={ry} m={O.stone} shadow={false} />)}
       </Static>
       {/* le dromadaire accroupi : interactif (ses clochettes, le son `caravan`), donc hors du <Static> */}
+      <Sky />
+      <Caravan />
+      <Smoke />
       <KneelingCamel at={[5.4, -0.6]} ry={-Math.PI / 2} />
       <OutdoorPrecip ground={groundY} area={[-13, 13, -12, 12]} covered />
     </>

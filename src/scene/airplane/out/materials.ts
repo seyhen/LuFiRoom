@@ -1,6 +1,7 @@
-import { AdditiveBlending, CanvasTexture, DoubleSide, MeshBasicMaterial } from 'three'
+import { AdditiveBlending, CanvasTexture, Color, DoubleSide, MeshBasicMaterial, type MeshStandardMaterial } from 'three'
 import { far } from '../../materials'
 import { skyFade } from '../../outdoor'
+import { SNOW } from '../../snowTop'
 import { glowTex, makeCanvas } from '../../textures'
 import { canvasTex, seeded } from '../../paint'
 import { TAU } from '../../../math'
@@ -84,32 +85,96 @@ export const moonTex = (() => {
   return new CanvasTexture(c)
 })()
 
-/** Les rideaux de l'aurore : des colonnes verticales de hauteurs différentes, vert à la base, turquoise puis violet. 2 : 1. */
-export const auroraTex = canvasTex(512, 256, (x) => {
-  const r = seeded(29)
-  for (let i = 0; i < 70; i++) {
-    const px = (i / 70) * 512 + r() * 6, w = 6 + r() * 12, h = 70 + 110 * Math.sin((i / 70) * Math.PI) * (0.5 + 0.5 * r()) + 30 * Math.sin(i * 0.4)
-    const g = x.createLinearGradient(0, 256, 0, 256 - h)
-    g.addColorStop(0, 'rgba(110,255,190,.55)'); g.addColorStop(0.5, 'rgba(80,220,200,.28)'); g.addColorStop(1, 'rgba(150,130,255,0)')
-    x.fillStyle = g; x.fillRect(px, 256 - h, w, h)
+/**
+ * Les rideaux de l'aurore : des colonnes verticales de hauteurs différentes (le pied vif et net, la tête qui s'efface), `hue` 0 vert / turquoise,
+ * 1 turquoise / violet. 2 : 1. Le rideau lui-même ondule (Sky.tsx) : la texture reste fixe.
+ */
+function auroraTexture(seed: number, hue: number) {
+  return canvasTex(512, 256, (x) => {
+    const r = seeded(seed)
+    const base = hue ? ['120,240,230', '110,190,255', '190,130,255'] : ['110,255,190', '80,220,200', '150,130,255']
+    for (let i = 0; i < 110; i++) {
+      const t = i / 110
+      const px = t * 512 + r() * 5, w = 3 + r() * 9, h = 60 + 120 * Math.sin(t * Math.PI) * (0.45 + 0.55 * r()) + 34 * Math.sin(i * 0.37 + seed)
+      const g = x.createLinearGradient(0, 256, 0, 256 - h)
+      g.addColorStop(0, `rgba(${base[0]},.62)`); g.addColorStop(0.25, `rgba(${base[0]},.4)`); g.addColorStop(0.6, `rgba(${base[1]},.2)`); g.addColorStop(1, `rgba(${base[2]},0)`)
+      x.fillStyle = g; x.fillRect(px, 256 - h, w, h)
+    }
+    // un pied plus vif : la frange basse du rideau, d'un ruban continu
+    const fr = x.createLinearGradient(0, 256, 0, 200)
+    fr.addColorStop(0, `rgba(${base[0]},.0)`); fr.addColorStop(0.35, `rgba(${base[0]},.38)`); fr.addColorStop(1, `rgba(${base[0]},0)`)
+    x.fillStyle = fr; x.fillRect(0, 200, 512, 56)
+    // les bords s'effacent : ni pied coupé net, ni côtés francs
+    x.globalCompositeOperation = 'destination-in'
+    const v = x.createLinearGradient(0, 0, 0, 256)
+    v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(0.55, 'rgba(0,0,0,1)'); v.addColorStop(0.97, 'rgba(0,0,0,0)')
+    x.fillStyle = v; x.fillRect(0, 0, 512, 256)
+    const hz = x.createLinearGradient(0, 0, 512, 0)
+    hz.addColorStop(0, 'rgba(0,0,0,0)'); hz.addColorStop(0.18, 'rgba(0,0,0,1)'); hz.addColorStop(0.82, 'rgba(0,0,0,1)'); hz.addColorStop(1, 'rgba(0,0,0,0)')
+    x.fillStyle = hz; x.fillRect(0, 0, 512, 256)
+  })
+}
+export const auroraTex = auroraTexture(29, 0)
+export const auroraTex2 = auroraTexture(53, 1)
+
+/** Une étoile qui scintille : un cœur et quatre branches fines (additive). */
+export const sparkTex = (() => {
+  const [c, x] = makeCanvas(128, 128)
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 30)
+  g.addColorStop(0, 'rgba(255,250,235,1)'); g.addColorStop(0.3, 'rgba(255,244,220,.5)'); g.addColorStop(1, 'rgba(255,244,220,0)')
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128)
+  for (const [w, h] of [[120, 5], [5, 120]]) {
+    const horiz = w > h
+    const lg = horiz ? x.createLinearGradient(4, 0, 124, 0) : x.createLinearGradient(0, 4, 0, 124)
+    lg.addColorStop(0, 'rgba(255,248,230,0)'); lg.addColorStop(0.5, 'rgba(255,248,230,.85)'); lg.addColorStop(1, 'rgba(255,248,230,0)')
+    x.fillStyle = lg; x.fillRect(64 - w / 2, 64 - h / 2, w, h)
   }
-  // les bords s'effacent : ni pied coupé net, ni côtés francs
-  x.globalCompositeOperation = 'destination-in'
-  const v = x.createLinearGradient(0, 0, 0, 256)
-  v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(0.55, 'rgba(0,0,0,1)'); v.addColorStop(0.95, 'rgba(0,0,0,0)')
-  x.fillStyle = v; x.fillRect(0, 0, 512, 256)
-  const hz = x.createLinearGradient(0, 0, 512, 0)
-  hz.addColorStop(0, 'rgba(0,0,0,0)'); hz.addColorStop(0.2, 'rgba(0,0,0,1)'); hz.addColorStop(0.8, 'rgba(0,0,0,1)'); hz.addColorStop(1, 'rgba(0,0,0,0)')
-  x.fillStyle = hz; x.fillRect(0, 0, 512, 256)
-})
+  return new CanvasTexture(c)
+})()
+
+/** Un halo en anneau (le cercle de 22° qui entoure la lune dans un air froid) : transparent au centre, un liseré pâle. */
+export const ringTex = (() => {
+  const [c, x] = makeCanvas(256, 256)
+  const g = x.createRadialGradient(128, 128, 70, 128, 128, 126)
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.55, 'rgba(255,255,255,0)'); g.addColorStop(0.72, 'rgba(255,240,230,.5)'); g.addColorStop(0.8, 'rgba(210,235,255,.35)'); g.addColorStop(1, 'rgba(210,235,255,0)')
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256)
+  return new CanvasTexture(c)
+})()
+
+/**
+ * L'ombrage des nuages (même recette que la chambre, copiée ici pour ne pas la toucher) : un dégradé par pixel (le dessus garde sa couleur,
+ * le dessous se teinte, quelle que soit la teinte de chaque boule) et un liseré lumineux au bord des silhouettes. Réglé à l'image dans
+ * Clouds.tsx : doré le jour, bleu lune la nuit.
+ */
+export const CLOUD_LOOK = { uCloudUnder: { value: new Color(0xc6d2ee) }, uCloudRim: { value: new Color(0xfff2e6) }, uCloudRimK: { value: 0.2 } }
+function cloudLook<T extends MeshStandardMaterial>(m: T): T {
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, CLOUD_LOOK, { uUp: SNOW.uUp })
+    sh.fragmentShader = sh.fragmentShader
+      .replace('void main() {', 'uniform vec3 uCloudUnder;\nuniform vec3 uCloudRim;\nuniform float uCloudRimK;\nuniform vec3 uUp;\nvoid main() {')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+      {
+        float up_ = dot( normal, uUp );
+        diffuseColor.rgb *= mix( uCloudUnder, vec3( 1.0 ), smoothstep( -0.55, 0.65, up_ ) );
+        vec3 vd_ = isOrthographic ? vec3( 0.0, 0.0, 1.0 ) : normalize( vViewPosition );
+        float rim_ = pow( 1.0 - saturate( dot( normal, vd_ ) ), 2.6 ) * smoothstep( -0.3, 0.5, up_ );
+        totalEmissiveRadiance += uCloudRim * rim_ * uCloudRimK;
+      }`,
+      )
+  }
+  m.customProgramCacheKey = () => 'airplane-cloud-look'
+  return m
+}
 
 const tone = (c: number, o = {}) => far(c, { roughness: 0.78, ...o })
 
 /** Les matériaux du dehors. Les couleurs des nuages suivent le jour, la nuit et la météo (Surroundings.tsx). */
 export const O = {
-  cloud: skyFade(tone(0xffffff, { emissive: 0xdde6fa, emissiveIntensity: 0.1 }), SEA_FADE),
+  cloud: skyFade(cloudLook(tone(0xffffff, { emissive: 0xdde6fa, emissiveIntensity: 0.1 })), SEA_FADE),
   /** Les bancs très lointains des coins du haut : bas, pâles, au fondu large. */
-  bank: skyFade(tone(0xffffff, { emissive: 0xdde6fa, emissiveIntensity: 0.1 }), { ...FW, stars: 1 }),
+  bank: skyFade(cloudLook(tone(0xffffff, { emissive: 0xdde6fa, emissiveIntensity: 0.1 })), { r0: 10, r1: 21, stars: 1 }),
   wing: skyFade(far(0xffffff, { map: wingTex, roughness: 0.5, emissive: 0xaab6d8, emissiveIntensity: 0.06 }), { r0: 10, r1: 19, y0: 20, y1: 30 }),
   wingEdge: skyFade(far(0xaeb7cc, { roughness: 0.55 }), { r0: 10, r1: 19 }),
   nacelle: skyFade(far(0xe6eaf2, { roughness: 0.45, emissive: 0xaab6d8, emissiveIntensity: 0.06, side: DoubleSide }), { r0: 10, r1: 19 }),
@@ -122,6 +187,13 @@ export const O = {
   sun: new MeshBasicMaterial({ color: 0xfff7d8, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }),
   halo: new MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: AdditiveBlending, color: 0xbcccff, fog: false }),
   aurora: new MeshBasicMaterial({ map: auroraTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, fog: false }),
+  aurora2: new MeshBasicMaterial({ map: auroraTex2, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, fog: false }),
+  spark: new MeshBasicMaterial({ map: sparkTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: AdditiveBlending, fog: false }),
+  moonRing: new MeshBasicMaterial({ map: ringTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: AdditiveBlending, fog: false }),
+  /** Les feux d'un autre avion, très loin : rouge, vert, blanc (le strobe clignote). */
+  farRed: new MeshBasicMaterial({ map: sparkTex, color: 0xff5a4a, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: AdditiveBlending, fog: false }),
+  farGreen: new MeshBasicMaterial({ map: sparkTex, color: 0x5aff9a, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: AdditiveBlending, fog: false }),
+  farWhite: new MeshBasicMaterial({ map: sparkTex, color: 0xffffff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: AdditiveBlending, fog: false }),
   navRed: new MeshBasicMaterial({ color: 0xff4a4a, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, blending: AdditiveBlending }),
   navGreen: new MeshBasicMaterial({ color: 0x4aff8a, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, blending: AdditiveBlending }),
   strobe: new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: AdditiveBlending }),

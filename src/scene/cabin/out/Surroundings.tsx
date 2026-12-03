@@ -16,6 +16,11 @@ import { Woodshed } from './Woodshed'
 import { Owl } from './Owl'
 import { Bench, Fence, LampPost, Shovel, Sled, Snowman } from './Yard'
 import { Clearing } from './Clearing'
+import { Peaks } from './Peaks'
+import { Birches } from './Birches'
+import { Chalet, ChaletLife } from './Chalet'
+import { XmasFir } from './XmasFir'
+import { Aurora } from './Aurora'
 
 const fir = (x: number, z: number, h: number, w = 1, tiers = 4): Fir => ({ p: [x, snowY(x, z) - 0.05, z], h, w, tiers })
 
@@ -29,7 +34,7 @@ const FOREST: Fir[] = [
   // (le sapin de (9,6 ; -6,6), à 11,6 du centre, était dans la bande du fondu : un fantôme pâle à droite de la mare ; la forêt lointaine le remplace)
   fir(9.0, -2.4, 3.2), fir(6.0, -7.8, 3.4),
   // devant à gauche, petits sapins près de la barrière
-  fir(-6.6, 5.6, 2.2, 1.05, 3), fir(-2.5, 8.9, 1.6, 1.1, 3), fir(-8.2, 3.4, 2.8),
+  fir(-2.5, 8.9, 1.6, 1.1, 3), fir(-8.2, 3.4, 2.8),
   // devant à droite, au bout du sentier
   fir(8.6, 4.2, 2.4, 1, 3), fir(4.0, 8.8, 1.8, 1.05, 3),
 ]
@@ -83,6 +88,8 @@ export function Surroundings() {
     <>
       <SkyFadeClock room={cabin} />
       <Snowfield />
+      <Aurora />
+      <Peaks />
       <Static>
         <Firs list={FOREST} m={O.fir} snowM={O.snowCap} trunkM={O.trunk} seed={4} />
         <Firs list={FAR_FOREST} m={O.farFir} snowM={O.farSnow} trunkM={O.farTrunk} seed={9} />
@@ -95,8 +102,12 @@ export function Surroundings() {
         <Bench x={2.3} z={5.4} />
         <Shovel x={3.95} z={2.9} ry={Math.PI / 4} />
         <Clearing />
+        <Birches />
+        <Chalet />
       </Static>
       <LanternLight x={5.45} z={1.7} />
+      <XmasFir />
+      <ChaletLife />
       {/* le hibou sur son chicot, au bord du sentier : interactif (son `owl`), donc hors du <Static> */}
       <Owl at={[7.4, 2.6]} />
     </>
