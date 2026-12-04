@@ -12,6 +12,7 @@ import { POOL } from './Pool'
 import { MatchaTable } from './MatchaTable'
 import { Shrubs } from './Shrubs'
 import { Chochin, Fireflies, Noren } from './Signs'
+import { OnsenDress } from './OnsenDress'
 import { Surroundings } from './out/Surroundings'
 
 /**
@@ -45,6 +46,7 @@ export function OnsenScene() {
       <Noren />
       <Chochin />
       <Fireflies />
+      <OnsenDress />
     </Static>
     </>
   )

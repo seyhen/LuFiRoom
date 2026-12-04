@@ -84,10 +84,10 @@ export function Shrubs() {
     <>
       <Azaleas />
       <Nanten p={[-0.15, 0, -2.85]} />
-      <Fern p={[2.05, 0, -2.62]} size={0.62} n={9} m={O.fern} m2={O.fernLight} />
-      <Fern p={[-1.62, 0, 2.35]} size={0.55} n={8} m={O.fern} m2={O.fernLight} ry={1} />
-      <Fern p={[1.0, 0, 2.88]} size={0.5} n={8} m={O.fern} m2={O.fernLight} ry={2} />
-      <Fern p={[-1.5, 0, -1.65]} size={0.45} n={7} m={O.fern} m2={O.fernLight} ry={0.5} />
+      <Fern p={[2.05, 0, -2.62]} size={0.66} n={6} m={O.fern} m2={O.fernLight} />
+      <Fern p={[-1.62, 0, 2.35]} size={0.58} n={6} m={O.fern} m2={O.fernLight} ry={1} />
+      <Fern p={[1.0, 0, 2.88]} size={0.54} n={5} m={O.fern} m2={O.fernLight} ry={2} />
+      <Fern p={[-1.5, 0, -1.65]} size={0.48} n={5} m={O.fern} m2={O.fernLight} ry={0.5} />
       <Grass p={[-0.55, 0, 0.25]} s={1.3} ry={0.8} />
       <Grass p={[1.85, 0, 0.75]} s={1.15} ry={-0.6} />
       <Grass p={[2.55, 0, -1.6]} s={1.1} ry={2.4} />

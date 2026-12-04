@@ -9,7 +9,7 @@ import { mood } from './anim'
 // Le rendu « maquette miniature » : la pièce comme une maquette photographiée de près.
 //
 // 1. La scène se dessine dans une cible multiéchantillonnée (l'anticrénelage du canvas est coupé) qui garde sa profondeur.
-// 2. Occlusion ambiante, à mi-résolution, depuis la seule profondeur : la caméra est orthographique, la profondeur est linéaire et la
+// 2. Occlusion ambiante (à deux échelles : les plis, puis l'ombre de contact au pied des meubles), à mi-résolution, depuis la seule profondeur : la caméra est orthographique, la profondeur est linéaire et la
 //    position d'un pixel se lit directement. 12 échantillons (les mêmes sur ordinateur et téléphone) tournés selon une matrice de Bayer 4 × 4, lissés à
 //    l'écran sur 4 × 4 en respectant les bords : les coins, le dessous des meubles et les contacts s'assombrissent doucement.
 //    La même passe écrit le « lointain » de chaque pixel : 0 dans la pièce et ses abords, 1 loin dehors.
@@ -102,7 +102,19 @@ void main() {
     float len = length(s);
     occ += max(0.0, dot(s, n) / (len + 1e-4) - 0.12) * (1.0 - smoothstep(uRadius * 0.7, uRadius * 1.5, len));
   }
-  float ao = 1.0 - uStrength * fade * occ / float(SAMPLES);
+  // La seconde échelle, plus large (2,4 fois), moitié moins d'échantillons : l'ombre de contact au pied des meubles. Le sol à côté d'un lit, sous une
+  // table, au pied d'un pot s'assombrit sur un mètre, ce que le premier rayon (les coins, les plis) ne voit pas ; le lit ne flotte plus.
+  float occ2 = 0.0;
+  float R2 = uRadius * 2.8;
+  for (int i = 0; i < SAMPLES / 2; i++) {
+    float fi = float(i) + 0.5;
+    float a = a0 + 1.3 + fi * 2.3999632;
+    float rad = R2 * sqrt(fi / float(SAMPLES / 2));
+    vec3 s = viewPos(vUv + vec2(cos(a), sin(a)) * rad / span) - p;
+    float len = length(s);
+    occ2 += max(0.0, dot(s, n) / (len + 1e-4) - 0.2) * (1.0 - smoothstep(R2 * 0.7, R2 * 1.4, len));
+  }
+  float ao = 1.0 - uStrength * fade * (occ / float(SAMPLES) + 1.1 * occ2 / float(SAMPLES / 2));
   gl_FragColor = vec4(clamp(ao, 0.0, 1.0), p.z + 40.0, far, 1.0);
 }`
 

@@ -10,6 +10,7 @@ import { Boombox } from './Boombox'
 import { Counter } from './Counter'
 import { Bench, Bin, Cart, CatBasket, FloorSheen, Plant, Shelf, WallDecor, WetFloor } from './Props'
 import { BackRoom } from './BackRoom'
+import { FloorBits, LaundryBasket, MachineTops, Poster, PressingRail, Umbrellas, WallTrim } from './Details'
 import { Surroundings } from './out/Surroundings'
 
 /** Le pied des lave-linge : le dessus de l'estrade carrelée, au ras du mur de gauche. */
@@ -49,6 +50,13 @@ export function LaundromatScene() {
       <CatBasket position={[-1.55, 0, 2.4]} />
       <WetFloor position={[0.3, 0, 2.45]} />
       <BackRoom />
+      <WallTrim />
+      <FloorBits />
+      <Poster at={[-3.0 + 0.016, 2.45, -1.55]} />
+      <LaundryBasket position={[0.72, 0, 1.5]} ry={0.5} />
+      <Umbrellas position={[1.1, 0, -2.78]} />
+      <PressingRail position={[2.6, 0, -0.55]} />
+      <MachineTops top={STEP + WASHER.H} />
       <Counter position={[2.55, 0, 1.85]} />
       <Motes colors={[0xe8f6ff, 0xbfe6ff]} opacity={[0.25, 0.45]} n={20} />
     </Static>

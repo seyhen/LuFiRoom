@@ -12,6 +12,7 @@ import { Aviary } from './Aviary'
 import { FernStand, HangingBasket, LemonTree, Monstera, Palm } from './Plants'
 import { FallenLeaves, Odds, PlantStand, PottingBench, Rug, WickerChair } from './Props'
 import { G } from './materials'
+import { AirBricks, Blinds, BootTray, Curtains, HeatPipes, Hooks, HoseTap, Ladder, LemonCrate, Vents } from './Fittings'
 import { Surroundings } from './out/Surroundings'
 
 // Le plateau tourné de la table de rotin : un disque à bord roulé en brins, légèrement creusé ; au-dessous, la ceinture tressée
@@ -39,6 +40,8 @@ function RattanTable({ position }: { position: [number, number, number] }) {
 const LEG = turn([[0.001, 0], [0.022, 0], [0.026, 0.02], [0.02, 0.12], [0.018, 0.3], [0.024, 0.44], [0.03, 0.55], [0.034, 0.6], [0.026, 0.63], [0.001, 0.634]], 12)
 const SHELF = turn([[0.001, 0], [0.2, 0], [0.225, 0.012], [0.225, 0.028], [0.2, 0.04], [0.001, 0.036]], 28)
 
+const IN_Z = -3.0
+
 /**
  * Une serre victorienne un soir de pluie, dans le parc d'une orangerie : la charpente de fonte vert bouteille et ses vitres embuées,
  * le carrelage ancien, le phonographe sur sa table de rotin, le bassin de nénuphars où chante une grenouille, la boîte à musique sur
@@ -64,6 +67,16 @@ export function GreenhouseScene() {
         <FernStand position={[0.1, 0, 2.7]} />
         <FernStand position={[-0.4, 0, -1.3]} h={0.9} />
         <FallenLeaves position={[2.0, 0, -2.1]} />
+        <HeatPipes />
+        <AirBricks />
+        <Vents />
+        <Hooks />
+        <Blinds />
+        <Curtains />
+        <HoseTap position={[1.45, 0.62, IN_Z]} />
+        <Ladder position={[0.82, 0, -2.5]} />
+        <BootTray position={[2.7, 0, 2.92]} ry={-0.25} />
+        <LemonCrate position={[-1.0, 0, 2.78]} ry={-0.12} />
         {/* les suspensions, accrochées sous la sablière */}
         <HangingBasket position={[-1.6, 3.95, -2.78]} drop={0.7} seed={1} />
         <HangingBasket position={[0.4, 3.95, -2.78]} drop={0.55} seed={2} kind="fern" />

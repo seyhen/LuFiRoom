@@ -11,6 +11,7 @@ import { FloorNook } from './FloorNook'
 import { SingingBowl } from './SingingBowl'
 import { Bookcase, CanvasCorner, HangingPlants, ReadingCorner, RugAndLadder } from './Corner'
 import { BackWall } from './BackWall'
+import { Baseboards, Pendant, PlanChest } from './Extras'
 import { Surroundings } from './out/Surroundings'
 
 /**
@@ -23,6 +24,9 @@ export function AtelierScene() {
     <Surroundings />
     <Static>
       <AtelierShell />
+      <Baseboards />
+      <PlanChest />
+      <Pendant />
       <ParisView />
       <HangingPlants />
       <Bookcase />

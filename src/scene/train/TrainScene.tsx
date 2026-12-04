@@ -9,6 +9,7 @@ import { Bunks } from './Bunks'
 import { ClubChair, LuggageRack, OpenSuitcase, Slippers, TeaTrolley } from './Luggage'
 import { Sideboard, Washstand } from './Corner'
 import { CardTable } from './CardTable'
+import { Cornice, MirrorConsole, StationClock, UmbrellaStand } from './Trim'
 import { PassingLights } from './PassingLights'
 import { Surroundings } from './out/Surroundings'
 import { CatBasket, ChessTable, Flowers, PersianRug, SteamerTrunk } from './Lounge'
@@ -23,6 +24,10 @@ export function TrainScene() {
     <Surroundings />
     <Static>
       <TrainShell />
+      <Cornice />
+      <MirrorConsole />
+      <UmbrellaStand />
+      <StationClock />
       <PersianRug />
       <TrainView />
       <TrainWindow />

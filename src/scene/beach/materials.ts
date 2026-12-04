@@ -54,6 +54,8 @@ export const B = {
   stripeTowel: gummy(0xffffff, { map: stripes('#3fb8b0', '#f6d071', 6), roughness: 0.85, clearcoat: 0.03 }),
   lemonade: gummy(0xf9e27a, { transparent: true, opacity: 0.85, roughness: 0.1, clearcoat: 1 }),
   glass: M.glass,
+  /** Le miroir rond : un verre clair et brillant, un peu bleuté. */
+  mirror: gummy(0xcfe6ea, { roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, metalness: 0.35 }),
   /** Le dedans d'un verre ou d'un bocal ouvert (Vessel). */
   glassIn: (() => { const g = M.glass.clone(); g.side = BackSide; return g })(),
   sheer: gummy(0xfffcf6, { transparent: true, opacity: 0.72, roughness: 0.9, clearcoat: 0, side: DoubleSide, depthWrite: false }),

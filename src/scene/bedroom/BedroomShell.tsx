@@ -27,6 +27,18 @@ export function BedroomShell() {
       <Part geo={rbox(6.2, 0.17, 0.05, 0.02)} m={B.trim} p={[0.1, 0.085, -2.975]} castShadow={false} />
       <Part geo={rbox(0.05, 0.17, 6.2, 0.02)} m={B.trim} p={[-2.975, 0.085, 0.1]} castShadow={false} />
       <Part geo={rbox(2.62, 0.1, 0.3, 0.04)} m={M.cream} p={[(WIN.x0 + WIN.x1) / 2, WIN.y0 - 0.03, -2.9]} />
+      {/* un dessous d'appui, en gorge : le rebord a de l'épaisseur */}
+      <Part geo={rbox(2.5, 0.05, 0.22, 0.02)} m={M.cream} p={[(WIN.x0 + WIN.x1) / 2, WIN.y0 - 0.1, -2.94]} castShadow={false} />
+      {/* les moulures : corniche en deux marches sous le haut des murs, pilastre dans l'angle, plinthe à talon, perle sous la lisse */}
+      <Part geo={rbox(6.2, 0.11, 0.07, 0.03)} m={B.trim} p={[0.1, 4.22, -2.965]} castShadow={false} />
+      <Part geo={rbox(6.2, 0.05, 0.11, 0.02)} m={B.trim} p={[0.1, 4.15, -2.945]} castShadow={false} />
+      <Part geo={rbox(0.07, 0.11, 6.2, 0.03)} m={B.trim} p={[-2.965, 4.22, 0.1]} castShadow={false} />
+      <Part geo={rbox(0.11, 0.05, 6.2, 0.02)} m={B.trim} p={[-2.945, 4.15, 0.1]} castShadow={false} />
+      <Part geo={rbox(0.13, 4.16, 0.13, 0.05)} m={B.trim} p={[-2.935, 2.08, -2.935]} />
+      <Part geo={rbox(6.2, 0.04, 0.075, 0.015)} m={B.trim} p={[0.1, 0.2, -2.955]} castShadow={false} />
+      <Part geo={rbox(0.075, 0.04, 6.2, 0.015)} m={B.trim} p={[-2.955, 0.2, 0.1]} castShadow={false} />
+      <Part geo={rbox(6.2, 0.03, 0.08, 0.012)} m={B.trim} p={[0.1, 0.975, -2.96]} castShadow={false} />
+      <Part geo={rbox(0.08, 0.03, 6.2, 0.012)} m={B.trim} p={[-2.96, 0.975, 0.1]} castShadow={false} />
     </>
   )
 }

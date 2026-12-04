@@ -14,6 +14,22 @@ function lit(y0: number, y1: number, light: number, gain = 0.5) {
   return (p: { y: number }, base: Color) => base.lerp(tmp.copy(top), mix(0, gain, (p.y - y0) / (y1 - y0)))
 }
 
+const DEEP = new Color(0x2c5a3a), GLINT = new Color(0xd2e89a)
+/**
+ * Le feuillage vu de près : des paquets de feuilles peints sur le houppier (un bruit de plages de 25 à 50 cm : des creux sombres entre les
+ * paquets, des plages dorées là où le soleil les touche), sans un triangle de plus. Le houppier lisse se lit alors comme un arbre feuillu.
+ */
+function leafy(inner: (p: { x: number; y: number; z: number }, base: Color) => Color, amount = 0.5) {
+  return (p: { x: number; y: number; z: number }, base: Color) => {
+    inner(p, base)
+    if (p.y < 1.2) return base // le tronc garde son écorce
+    const a = Math.sin(p.x * 5.1 + p.z * 3.3) * Math.sin(p.y * 4.7 + p.x * 2.1) + Math.sin(p.z * 6.2 - p.y * 3.9) * 0.6
+    if (a < -0.25) base.lerp(DEEP, Math.min(1, -a * amount))
+    else if (a > 0.45) base.lerp(GLINT, Math.min(1, (a - 0.45) * amount * 0.9))
+    return base
+  }
+}
+
 const cache = new Map<string, BufferGeometry>()
 const memo = (key: string, make: () => BufferGeometry) => {
   let g = cache.get(key)
@@ -44,7 +60,7 @@ export function oakGeo(v: number) {
       ell([0.85 * s, 2.7, -0.8], [0.62, 0.5, 0.58], { color: G1, k: 0.3 }),
       ell([-1.55 * s, 1.55, 0.45], [0.55, 0.42, 0.5], { color: G0, k: 0.3 }),
     ]
-    return blob(parts, { h: 0.12, k: 0.3, paint: lit(1.2, 3.5, 0xc8e08a, 0.55), pad: 0.1 })
+    return blob(parts, { h: 0.12, k: 0.3, paint: leafy(lit(1.2, 3.5, 0xc8e08a, 0.55)), pad: 0.1 })
   })
 }
 
@@ -60,7 +76,7 @@ export function poplarGeo(v: number) {
       ell([0.04, 4.1, 0.0], [0.5, 0.8, 0.46], { color: G1, k: 0.3 }),
       cone([0.0, 4.5, 0.0], [0.0, 5.3, 0.0], 0.34, 0.06, { color: G0, k: 0.25 }),
     ]
-    return blob(parts, { h: 0.1, k: 0.3, paint: lit(1.0, 5.2, 0xb8dc86, 0.55), pad: 0.1 })
+    return blob(parts, { h: 0.1, k: 0.3, paint: leafy(lit(1.0, 5.2, 0xb8dc86, 0.55), 0.4), pad: 0.1 })
   })
 }
 

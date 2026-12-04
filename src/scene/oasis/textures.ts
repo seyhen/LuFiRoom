@@ -348,3 +348,37 @@ function ksar(glow: boolean) {
 }
 export const ksarColor = ksar(false)
 export const ksarGlow = ksar(true)
+
+/** La natte de jonc (2,1 × 1 m) : des joncs serrés dans le sens de la longueur, un tissage qui alterne, deux bandes teintes à chaque bout. */
+export const reedMatTex = canvasTex(512, 256, (x) => {
+  const r = seeded(21)
+  x.fillStyle = '#c9a463'; x.fillRect(0, 0, 512, 256)
+  const band = (u: number, w: number, c: string) => { x.fillStyle = c; x.fillRect(u, 0, w, 256) }
+  for (const [u, w, c] of [[24, 10, '#a8452a'], [38, 5, '#efe0bc'], [46, 10, '#2a417d']] as [number, number, string][]) { band(u, w, c); band(512 - u - w, w, c) }
+  for (let y = 0; y < 256; y += 5) {
+    x.fillStyle = `rgba(${r() < 0.5 ? '244,220,160' : '150,106,52'},${0.2 + r() * 0.24})`; x.fillRect(0, y, 512, 3.4)
+    x.fillStyle = 'rgba(80,54,26,.4)'; x.fillRect(0, y + 4, 512, 1)
+    for (let u = ((y / 5) % 2) * 14; u < 512; u += 28) { x.fillStyle = 'rgba(70,48,24,.24)'; x.fillRect(u, y, 2, 5) }
+  }
+  x.fillStyle = 'rgba(60,40,18,.6)'; x.fillRect(0, 0, 9, 256); x.fillRect(503, 0, 9, 256); x.fillRect(0, 0, 512, 7); x.fillRect(0, 249, 512, 7)
+  for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(255,236,180,${r() * 0.12})`; x.fillRect(r() * 512, r() * 256, 2 + r() * 6, 1) }
+})
+
+/** Le plateau de tawla (backgammon) ouvert, vu de dessus : le bois, la barre du milieu, vingt-quatre pointes crème et terre cuite. */
+export const tawlaTex = canvasTex(320, 200, (x) => {
+  x.fillStyle = '#7a4a2a'; x.fillRect(0, 0, 320, 200)
+  x.fillStyle = '#3d2314'; x.fillRect(145, 0, 30, 200)
+  for (const [x0, x1] of [[10, 143], [177, 310]]) {
+    const w = (x1 - x0) / 6
+    for (let i = 0; i < 6; i++) {
+      for (const top of [true, false]) {
+        x.fillStyle = (i + (top ? 0 : 1)) % 2 ? '#efdfb8' : '#a8452a'
+        x.beginPath()
+        if (top) { x.moveTo(x0 + i * w, 8); x.lineTo(x0 + (i + 1) * w, 8); x.lineTo(x0 + (i + 0.5) * w, 88) }
+        else { x.moveTo(x0 + i * w, 192); x.lineTo(x0 + (i + 1) * w, 192); x.lineTo(x0 + (i + 0.5) * w, 112) }
+        x.fill()
+      }
+    }
+  }
+  x.strokeStyle = 'rgba(30,16,8,.6)'; x.lineWidth = 3; x.strokeRect(4, 4, 312, 192)
+})

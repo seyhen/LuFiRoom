@@ -1,3 +1,4 @@
+import { LatheGeometry, Vector2 } from 'three'
 import { TAU } from '../../math'
 import { M } from '../materials'
 import { Part, SPH, cyl } from '../parts'
@@ -42,10 +43,15 @@ const FRAME = blob(
 const CUSHION = blob([box([0, 0, 0], [0.24, 0.04, 0.22], 0.04, { color: BUTTER }), ell([0, 0.015, 0], [0.22, 0.05, 0.2], { color: BUTTER, k: 0.05 })], { h: 0.014 })
 const PAD = blob([box([0, 0, 0], [0.045, 0.025, 0.17], 0.025, { color: PINK }), ell([0, 0.012, 0], [0.04, 0.03, 0.15], { color: PINK, k: 0.03 })], { h: 0.012 })
 
+// Le tapis rond sous la chaise : un disque de laine rose pâle au bord épais, qui protège le parquet des roulettes.
+const MAT = new LatheGeometry([[0.001, 0.006], [0.62, 0.006], [0.68, 0.022], [0.7, 0.04], [0.66, 0.05], [0.6, 0.04], [0.001, 0.034]].map(([r, y]) => new Vector2(r, y)), 40)
+MAT.computeVertexNormals()
+
 /** Chaise de bureau à roulettes : assise et dossier rembourrés, accoudoirs, coussin, piètement en étoile. */
 export function Chair() {
   return (
     <group position={[1.55, 0, -1.6]}>
+      <Part geo={MAT} m={B.blush} p={[0, 0.0, 0.05]} castShadow={false} />
       <Part geo={SEAT} m={B.plush} />
       <Part geo={FRAME} m={B.vinyl} />
       {[1, -1].map((s) => (

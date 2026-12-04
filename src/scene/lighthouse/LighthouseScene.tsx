@@ -15,6 +15,7 @@ import { Reading } from './Reading'
 import { SeaChest, CHEST } from './SeaChest'
 import { LogDesk } from './LogDesk'
 import { WallDecor } from './WallDecor'
+import { LighthouseDress } from './LighthouseDress'
 import { Surroundings } from './out/Surroundings'
 
 /**
@@ -42,6 +43,7 @@ export function LighthouseScene() {
       <LogDesk />
       <SeaChest />
       <Concertina position={[CHEST.x, CHEST.lid, CHEST.z - 0.18]} />
+      <LighthouseDress />
       <Motes colors={[0xfff0d0, 0xffc98a]} opacity={[0.3, 0.5]} n={20} />
     </Static>
     </>

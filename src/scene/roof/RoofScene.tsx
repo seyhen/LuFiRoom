@@ -13,6 +13,7 @@ import { FlyBy } from '../objects/FlyBy'
 import { Herbs, OliveTree, Planter } from './Planters'
 import { FireEscape, NeonSign, Vent } from './Neon'
 import { BackNook } from './BackNook'
+import { DoorStep, ParapetTrim, ShedFace } from './Extras'
 import { Surroundings } from './out/Surroundings'
 
 /**
@@ -25,6 +26,9 @@ export function RoofScene() {
     <Surroundings />
     <Static>
       <RoofShell />
+      <ParapetTrim />
+      <ShedFace />
+      <DoorStep />
       <Skyline />
       <WaterTower />
       <StringLights />

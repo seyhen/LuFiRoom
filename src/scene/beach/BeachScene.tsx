@@ -19,6 +19,8 @@ import { SunRays } from './SunRays'
 import { HangingPothos, Kentia, Monstera } from './Plants'
 import { EggChair } from './EggChair'
 import { B } from './materials'
+import { BeachTrim } from './BeachTrim'
+import { BeachBall, Cooler, Doormat, Lifebuoy, RopeMirror } from './BeachExtras'
 import { RainStick } from './RainStick'
 import { Hearthside } from './Hearthside'
 import { SurroundStatic, Surroundings } from './Surroundings'
@@ -34,6 +36,12 @@ export function BeachScene() {
     <>
     <Static>
       <BeachShell />
+      <BeachTrim />
+      <Lifebuoy />
+      <Cooler />
+      <BeachBall />
+      <Doormat />
+      <RopeMirror />
       <SeaView />
       <SunGlow />
       <Curtains />

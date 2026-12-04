@@ -1,6 +1,7 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, CatmullRomCurve3, MeshBasicMaterial, TubeGeometry, Vector3, type Mesh, type Sprite } from 'three'
+import { AdditiveBlending, BufferAttribute, CatmullRomCurve3, CircleGeometry, Color, Euler, Matrix4, MeshBasicMaterial, Quaternion, TubeGeometry, Vector3, type Mesh, type Sprite } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { smooth } from '../../math'
 import { Part, SPH, cyl, noRay, rbox, type V3 } from '../parts'
 import { mood, reduceMotion } from '../anim'
@@ -30,28 +31,45 @@ const PUDDLES: [number, number, number, number, number][] = [
   [2.1, 1.7, 0.7, 0.45, 0xffb36a], [-1.85, 0.35, 0.7, 0.55, 0xffa050],
 ]
 
-/** Les flaques du pavé : un miroir sombre qui reprend les couleurs des lumières voisines (rien ne tombe dedans : la ruelle est couverte). */
+/**
+ * Les flaques du pavé : un miroir sombre qui reprend les couleurs des lumières voisines (rien ne tombe dedans : la ruelle est couverte).
+ * Les six flaques sont fondues en deux maillages (le miroir, et les reflets colorés à couleurs de sommets, qui respirent ensemble) :
+ * 12 tracés avant, 2 maintenant (troisième passe : de quoi loger les plantes de l'appui sans dépasser le budget du marché).
+ */
 function Puddles() {
-  const decals = useRef<Mesh[]>([])
+  const decal = useRef<Mesh>(null!)
+  const { mirror, glow, glowMat } = useMemo(() => {
+    const m = new Matrix4(), q = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0))
+    const build = (k: number, y: number, tint: boolean) => {
+      const geos = PUDDLES.map(([x, z, rx, rz, col]) => {
+        const g = new CircleGeometry(1, 28)
+        g.applyMatrix4(m.compose(new Vector3(x, y, z), q, new Vector3(rx * k, rz * k, 1)))
+        if (tint) {
+          const c = new Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3)
+          for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3)
+          g.setAttribute('color', new BufferAttribute(a, 3))
+        }
+        return g
+      })
+      const out = mergeGeometries(geos, false)!
+      geos.forEach((g) => g.dispose())
+      return out
+    }
+    return {
+      mirror: build(1, 0.011, false),
+      glow: build(1.5, 0.013, true),
+      glowMat: new MeshBasicMaterial({ map: glowTex, vertexColors: true, blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.3 }),
+    }
+  }, [])
+  useEffect(() => () => { mirror.dispose(); glow.dispose(); glowMat.dispose() }, [mirror, glow, glowMat])
   useFrame(({ clock }) => {
     const t = clock.elapsedTime, n = smooth(mood.night)
-    decals.current.forEach((d, i) => {
-      ;(d.material as MeshBasicMaterial).opacity = (0.16 + 0.6 * n) * (0.9 + (reduceMotion ? 0 : Math.sin(t * 0.9 + i) * 0.1))
-    })
+    glowMat.opacity = (0.16 + 0.6 * n) * (0.9 + (reduceMotion ? 0 : Math.sin(t * 0.9) * 0.1))
   })
   return (
     <group userData={LIVE}>
-      {PUDDLES.map(([x, z, rx, rz, col], i) => (
-        <group key={i} position={[x, 0, z]}>
-          <mesh material={K.puddle} position={[0, 0.011, 0]} rotation-x={-Math.PI / 2} scale={[rx, rz, 1]} receiveShadow raycast={noRay}>
-            <circleGeometry args={[1, 28]} />
-          </mesh>
-          <mesh ref={(el) => void (el && (decals.current[i] = el))} position={[0, 0.013, 0]} rotation-x={-Math.PI / 2} scale={[rx * 1.5, rz * 1.5, 1]} raycast={noRay}>
-            <circleGeometry args={[1, 28]} />
-            <meshBasicMaterial map={glowTex} color={col} blending={AdditiveBlending} transparent depthWrite={false} opacity={0.3} />
-          </mesh>
-        </group>
-      ))}
+      <mesh geometry={mirror} material={K.puddle} receiveShadow raycast={noRay} />
+      <mesh ref={decal} geometry={glow} material={glowMat} raycast={noRay} />
     </group>
   )
 }

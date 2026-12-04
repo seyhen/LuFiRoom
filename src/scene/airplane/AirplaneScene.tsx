@@ -6,6 +6,7 @@ import { Static } from '../Static'
 import { Bulkhead, Trolley } from './Galley'
 import { CabinLights } from './CabinLights'
 import { Cello } from './Cello'
+import { CabinDetails } from './Details'
 import { ExitDoor } from './Door'
 import { Headphones } from './Headphones'
 import { Hublots } from './Hublot'
@@ -31,6 +32,7 @@ export function AirplaneScene() {
       <Surroundings />
       <Static>
         <Shell />
+        <CabinDetails />
       </Static>
       <Overhead />
       <Seats />

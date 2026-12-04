@@ -11,6 +11,7 @@ import { Backpack, Bedding, IceNiche, Pegs, Rugs, Snowshoes, Stove, SupplyCrate,
 import { BlockWall, Fir, Footprints, Skis, Sled, SnowLantern } from './Outside'
 import { DryingRack, FishBucket, FishingStool } from './Camp'
 import { Penguin } from './Penguin'
+import { IceAxe, Snowman, SnowShovel, WaterJug } from './Extras'
 import { Surroundings } from './out/Surroundings'
 
 /** L'échelle de toute la scène. */
@@ -50,6 +51,10 @@ export function IglooScene() {
       <DryingRack position={[1.2, 0, -0.4]} ry={Math.PI / 4} />
       <FishingStool position={[3.15, 0, 1.45]} ry={0.6} />
       <FishBucket position={[2.85, 0, -0.3]} />
+      <Snowman position={[-1.2, 0, 2.5]} ry={Math.PI / 4 + 0.1} />
+      <SnowShovel position={[-0.55, 0, 2.95]} ry={0.9} />
+      <IceAxe a={206} />
+      <WaterJug a={236} r={1.5} />
       {/* dehors, sur l'île : le traîneau, les sapins, la lanterne de neige, les skis à l'entrée, les traces de pas, le muret */}
       <Sled a={-8} />
       <Fir a={325} r={3.62} h={2.1} />

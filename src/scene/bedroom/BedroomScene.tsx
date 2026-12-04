@@ -25,6 +25,11 @@ import { MoonGarland } from './MoonGarland'
 import { Slippers } from './Slippers'
 import { ReadingNook } from './ReadingNook'
 import { Diffuser } from './Diffuser'
+import { SillDecor } from './SillDecor'
+import { Teddy } from './Teddy'
+import { Dreamcatcher } from './Dreamcatcher'
+import { BlanketBasket } from './BlanketBasket'
+import { ContactShadows } from './ContactShadows'
 import { Surroundings } from './sky/Surroundings'
 import { B } from './materials'
 
@@ -46,8 +51,13 @@ export function BedroomScene() {
         <Polaroids />
         <Slippers />
         <ReadingNook />
+        <SillDecor />
+        <Teddy />
+        <Dreamcatcher />
+        <BlanketBasket />
         <FairyLights />
       </Static>
+      <ContactShadows />
       <WindowView />
       <Window glass={B.rainGlass} />
       <Curtains />

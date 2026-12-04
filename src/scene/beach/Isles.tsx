@@ -24,9 +24,54 @@ const A = mats(F), A2 = mats(F2)
 
 const SAND = new Color(0xeed7b4), WET = new Color(0xc9b392), JUNGLE = new Color(0x4f9a6c), JUNGLE_HI = new Color(0x86c48f), JUNGLE_DK = new Color(0x3b7f5c), ROCK = new Color(0xa89a8e)
 
+// Six sortes d'îles, pour que les îles du large ne se ressemblent pas : la jungle (la forme d'origine), l'atoll (un anneau de sable autour
+// d'un lagon), la pile de roche (une aiguille grise à calotte verte), la sèche (une croupe dorée, presque sans arbres), les jumelles (deux
+// collines séparées par un col), la barre de sable (basse, une touffe de palmiers).
+type Kind = 'jungle' | 'atoll' | 'stack' | 'dry' | 'twin' | 'bar'
+const KINDS: Kind[] = ['jungle', 'atoll', 'stack', 'dry', 'twin', 'bar']
+const kindOf = (i: number, far: boolean): Kind => KINDS[(i * 5 + (far ? 2 : 0)) % KINDS.length]
+const OCHRE = new Color(0xc9a45c), OLIVE = new Color(0x8f9a58), GRAVEL = new Color(0xb9a98f), TEAL = new Color(0x7fd3c4)
+
 /** Une île : base plate (la plage), trois croupes, un piton. R : rayon, H : hauteur du sommet au-dessus de l'eau. */
-function isleParts(R: number, H: number, seed: number): Parts {
+function isleParts(R: number, H: number, seed: number, kind: Kind): Parts {
   const r = seeded(seed), s = r() < 0.5 ? -1 : 1
+  if (kind === 'atoll') {
+    // un anneau de sable bas, creusé d'un lagon turquoise, un seul bouquet de jungle sur le bord
+    return [
+      ell([0, -0.1, 0], [R, 0.3, R * 0.9], { k: 0.25 }),
+      ell([0, 0.2, 0], [R * 0.55, 0.3, R * 0.48], { op: 'sub', k: 0.2 }),
+      ell([R * 0.55, H * 0.16, 0], [R * 0.3, H * 0.34, R * 0.26], { k: 0.3 }),
+      ell([-R * 0.4, H * 0.1, -R * 0.45], [R * 0.2, H * 0.22, R * 0.18], { k: 0.3 }),
+    ]
+  }
+  if (kind === 'stack') {
+    return [
+      ell([0, -0.1, 0], [R * 0.9, 0.3, R * 0.7], { k: 0.3 }),
+      cone([0, 0, 0], [R * 0.05, H * 1.5, 0], R * 0.42, R * 0.13, { k: 0.2 }),
+      cone([R * 0.5, 0, R * 0.1], [R * 0.5, H * 0.9, R * 0.1], R * 0.24, R * 0.1, { k: 0.2 }),
+      ell([-R * 0.4, H * 0.05, -R * 0.1], [R * 0.32, H * 0.4, R * 0.28], { k: 0.3 }),
+    ]
+  }
+  if (kind === 'dry') {
+    return [
+      ell([0, -0.1, 0], [R, 0.34, R * 0.8], { k: 0.3 }),
+      ell([-R * 0.1, H * 0.15, 0], [R * 0.85, H * 0.7, R * 0.6], { k: 0.4 }),
+      ell([R * 0.45, H * 0.1, R * 0.15], [R * 0.4, H * 0.4, R * 0.3], { k: 0.35 }),
+    ]
+  }
+  if (kind === 'twin') {
+    return [
+      ell([0, -0.1, 0], [R, 0.34, R * 0.7], { k: 0.3 }),
+      cone([-R * 0.45, 0, 0], [-R * 0.45, H, 0], R * 0.42, R * 0.16, { k: 0.35 }),
+      cone([R * 0.5, 0, R * 0.05], [R * 0.5, H * 0.72, R * 0.05], R * 0.38, R * 0.14, { k: 0.35 }),
+    ]
+  }
+  if (kind === 'bar') {
+    return [
+      ell([0, -0.12, 0], [R * 1.1, 0.3, R * 0.4], { k: 0.25 }),
+      ell([R * 0.2, H * 0.1, 0], [R * 0.4, H * 0.28, R * 0.25], { k: 0.3 }),
+    ]
+  }
   return [
     ell([0, -0.1, 0], [R, 0.34, R * 0.78], { k: 0.3 }),
     cone([-R * 0.1, 0, 0], [-R * 0.1, H, 0], R * 0.62, R * 0.2, { k: 0.4 }),
@@ -37,9 +82,13 @@ function isleParts(R: number, H: number, seed: number): Parts {
   ]
 }
 
-function paintIsle(R: number, H: number) {
+function paintIsle(R: number, H: number, kind: Kind) {
   const tmp = new Color()
   return (p: { x: number; y: number; z: number }, base: Color) => {
+    // le lagon de l'atoll : le fond du creux est turquoise ; la roche de la pile est grise sur tout le fût
+    if (kind === 'atoll' && Math.hypot(p.x / (R * 0.55), p.z / (R * 0.48)) < 1.05 && p.y < 0.28) return base.copy(tmp.copy(TEAL))
+    if (kind === 'stack' && p.y > 0.25) return base.copy(tmp.copy(ROCK).lerp(GRAVEL, Math.max(0, 1 - p.y / H) * 0.6).lerp(JUNGLE, Math.max(0, (p.y - H * 1.2) / (H * 0.4))))
+    if (kind === 'dry' && p.y > 0.27) return base.copy(tmp.copy(OCHRE).lerp(OLIVE, Math.min(1, p.y / H) * 0.7))
     const wob = Math.sin(p.x * 3.1 + p.z * 2.3) * 0.04 + Math.sin(p.z * 4.7 - p.x * 1.7) * 0.03
     const sandTop = 0.27 + wob
     if (p.y < sandTop) return base.copy(tmp.copy(p.y < 0.05 ? WET : SAND))
@@ -63,7 +112,8 @@ function palmsOf(isles: typeof ISLES, offset: number) {
   const r = seeded(91 + offset), trunks: Item[] = [], fr: Item[] = [], fr2: Item[] = []
   isles.forEach(([x, z, R, H], i) => {
     const ry = i * 1.3 + offset, c = Math.cos(ry), s = Math.sin(ry)
-    const n = R > 1.8 ? 4 : R > 1.2 ? 3 : 2
+    const kd = kindOf(i, offset > 0)
+    const n = kd === 'stack' ? 0 : kd === 'dry' ? 1 : kd === 'bar' ? 4 : R > 1.8 ? 4 : R > 1.2 ? 3 : 2
     for (let k = 0; k < n; k++) {
       // position locale sur la croupe, tournée comme l'île
       const lx = (-0.1 + (r() - 0.5) * 0.9) * R, lz = (r() - 0.5) * 1.1 * R
@@ -86,7 +136,7 @@ const TRUNK = cyl(0.5, 0.7, 1, 5)
 /** Les îles du large et leurs palmiers (à poser dans le `<Static>` de la pièce). `far` : le grand large, au fondu plus large. */
 export function Isles({ far: isFar = false }: { far?: boolean }) {
   const list = isFar ? FAR_ISLES : ISLES, M = isFar ? A2 : A
-  const geos = useMemo(() => list.map(([, , R, H], i) => blob(isleParts(R, H, i + (isFar ? 40 : 7)), { h: Math.max(0.1, R * 0.06), k: 0.3, pad: 0.3, paint: paintIsle(R, H) })), [list, isFar])
+  const geos = useMemo(() => list.map(([, , R, H], i) => blob(isleParts(R, H, i + (isFar ? 40 : 7), kindOf(i, isFar)), { h: Math.max(0.1, R * 0.06), k: 0.3, pad: 0.3, paint: paintIsle(R, H, kindOf(i, isFar)) })), [list, isFar])
   useEffect(() => () => geos.forEach((g: BufferGeometry) => g.dispose()), [geos])
   const palms = useMemo(() => palmsOf(list, isFar ? 5 : 0), [list, isFar])
   return (

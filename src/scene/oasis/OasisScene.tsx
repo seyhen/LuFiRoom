@@ -1,6 +1,7 @@
 import { Motes } from '../Floaters'
 import { Static } from '../Static'
 import { Awning, AwningPoles } from './Awning'
+import { OasisExtras } from './Extras'
 import { Lantern } from './Lantern'
 import { Oud } from './Oud'
 import { DatePalm } from './Palm'
@@ -34,6 +35,7 @@ export function OasisScene() {
         <Slippers position={[1.0, 0.016, 2.3]} ry={0.35} />
         <WallKilim position={[-2.972, 1.45, 2.2]} ry={Math.PI / 2} />
         <FrontCorner />
+        <OasisExtras />
       </Static>
       <Rugs />
       <AwningPoles />

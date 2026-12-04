@@ -10,6 +10,7 @@ import { Table } from './BankerLamp'
 import { Seating } from './Seating'
 import { Conch } from './Conch'
 import { Decor } from './Decor'
+import { SubDress } from './SubDress'
 import { Plankton } from './Plankton'
 import { Surroundings } from './out/Surroundings'
 
@@ -35,6 +36,7 @@ export function SubScene() {
       <Seating />
       <Conch />
       <Decor />
+      <SubDress />
       <Plankton />
     </Static>
     </>

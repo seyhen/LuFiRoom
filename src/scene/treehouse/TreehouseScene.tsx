@@ -10,6 +10,7 @@ import { JarLanterns } from './JarLanterns'
 import { Lemonade } from './Lemonade'
 import { Owl, Squirrel } from './Creatures'
 import { BookCrate, Boots, ConeBasket, FallenLeaves, Telescope, DryingHerbs, FernPot, HerbJars, LimbCollar, Lounge, NaturalistKit } from './Props'
+import { Bunting, DoorMat, HangingPlanter, Picnic, PlanterBox, StormLantern, StumpTable, WateringCan } from './Extras'
 import { LIMB } from './layout'
 import { Surroundings } from './out/Surroundings'
 
@@ -31,7 +32,7 @@ export function TreehouseScene() {
       <RopeLadder />
       <LimbCollar />
       <FallenLeaves />
-      <Telescope position={[-1.45, 0, 2.4]} ry={-0.5} />
+      <Telescope position={[-2.05, 0, 2.35]} ry={-0.5} />
       <Lounge />
       <Chest />
       <Banjo position={[BANJO.x, CHEST_TOP, BANJO.z]} ry={BANJO.ry} />
@@ -54,6 +55,14 @@ export function TreehouseScene() {
       <group position={[2.2, 0, 2.1]} scale={1.3}>
         <Boots position={[0, 0, 0]} ry={-0.6} />
       </group>
+      <Bunting />
+      <group position={[-1.6, 0, -0.15]} scale={1.3}><StumpTable position={[0, 0, 0]} /></group>
+      <group position={[-1.1, 0, 1.95]} scale={0.85}><Picnic position={[0, 0, 0]} ry={0.35} /></group>
+      <group position={[0.65, 0, 2.52]} scale={1.3}><PlanterBox position={[0, 0, 0]} /></group>
+      <group position={[1.5, 0, 2.6]} scale={1.4}><WateringCan position={[0, 0, 0]} ry={-0.5} /></group>
+      <StormLantern position={[-2.72, 0, 2.5]} />
+      <DoorMat position={[2.5, 0, 1.05]} />
+      <HangingPlanter x={1.0} />
       <Squirrel position={[DECK_RAIL_X, 0.99, -1.75]} ry={-0.55} />
       <Owl position={[1.42, 3.1, -1.48]} ry={-0.75} />
       <UpperCrown />

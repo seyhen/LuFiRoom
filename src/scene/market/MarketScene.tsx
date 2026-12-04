@@ -14,6 +14,7 @@ import { FruitStall } from './FruitStall'
 import { Details } from './Details'
 import { Matsuri } from './Matsuri'
 import { Aquarium } from './Aquarium'
+import { Persimmons, SillPlants } from './Extras'
 import { Surroundings } from './out/Surroundings'
 
 /**
@@ -40,6 +41,8 @@ export function MarketScene() {
       <Details />
       <Matsuri />
       <Aquarium />
+      <SillPlants />
+      <Persimmons />
       <Motes colors={[0xffd8c0, 0xff9ac8]} opacity={[0.3, 0.55]} n={26} />
     </Static>
     </>

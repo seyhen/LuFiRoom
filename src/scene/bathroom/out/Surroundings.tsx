@@ -64,7 +64,7 @@ export function Surroundings() {
   const layout = useMemo(() => bigSlots(view, bank.top), [view, bank])
   const slots = layout.slots
   // les objets de toilette ne se posent que sur les nuages que ni une grosse bulle ni la lune ne cachent
-  const perches = useMemo(() => clouds.perches.filter((c) => c.sy < view.ut - 1.3 && c.sy > view.ub + 0.2 && c.sx > view.l + 0.5 && c.sx < view.r - 0.5 && slots.every((s) => Math.hypot(c.sx - s.sx, c.sy + 0.8 - s.sy) > s.r + 0.5) && Math.hypot(c.sx - layout.moon[0], c.sy - layout.moon[1]) > 2), [clouds, slots, layout, view])
+  const perches = useMemo(() => clouds.perches.filter((c) => c.sy < view.ut - 0.7 && c.sy > view.ub + 0.2 && c.sx > view.l + 0.3 && c.sx < view.r - 0.3 && slots.every((s) => Math.hypot(c.sx - s.sx, c.sy + 0.5 - s.sy) > s.r + 0.1) && Math.hypot(c.sx - layout.moon[0], c.sy - layout.moon[1]) > 2), [clouds, slots, layout, view])
   const toys = useMemo(() => makeToiletries(perches), [perches])
   useEffect(() => () => toys.dispose(), [toys])
   const keep = useMemo<Keep[]>(() => [...slots.map((s) => ({ sx: s.sx, sy: s.sy, r: s.r })), { sx: layout.moon[0], sy: layout.moon[1], r: 0 }].slice(0, slots.length), [slots, layout])

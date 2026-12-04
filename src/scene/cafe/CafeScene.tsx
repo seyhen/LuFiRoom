@@ -24,6 +24,8 @@ import { Sill } from './Sill'
 import { Static } from '../Static'
 import { SurroundStatic, Surroundings } from './Surroundings'
 import { Motes } from '../Floaters'
+import { CafeTrim } from './CafeTrim'
+import { BrassFern, RoundKilim, TeaTrolley } from './CafeExtras'
 
 /**
  * Un café-librairie de la vieille ville d'Édimbourg, un jour de pluie. Dehors, tout est froid : la ville grise, le réverbère,
@@ -36,6 +38,7 @@ export function CafeScene() {
     <Surroundings />
     <Static>
       <CafeShell />
+      <CafeTrim />
       {/* dehors */}
       <Skyline />
       <StreetLamp />
@@ -59,7 +62,10 @@ export function CafeScene() {
       <LibraryLamp />
       <Terrier />
       {/* la salle et l'entrée */}
+      <RoundKilim />
       <ReadingTable />
+      <TeaTrolley />
+      <BrassFern />
       <Umbrellas />
       <DripCoat />
       <Motes colors={[0xfff2d8, 0xffcf8a]} opacity={[0.3, 0.5]} n={22} />

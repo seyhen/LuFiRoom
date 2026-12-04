@@ -14,20 +14,20 @@ import { O } from './materials'
 // sans jamais changer la fréquence). Ils suivent le sable (`groundY`), le corps penché avec la pente. Immobiles avec `prefers-reduced-motion`.
 
 const CAMEL = () => {
-  const SAND = 0xcfa675, DARK = 0x9a7650
+  const SAND = 0xb98a58, DARK = 0x86603c
   return blob([
-    ell([0, 1.36, 0], [0.86, 0.36, 0.34], { color: SAND, k: 0.08 }),
-    ell([-0.05, 1.8, 0], [0.26, 0.34, 0.24], { color: SAND, k: 0.12 }),
-    ell([0.66, 1.46, 0], [0.34, 0.3, 0.3], { color: SAND, k: 0.1 }),
+    ell([0, 1.36, 0], [0.9, 0.44, 0.44], { color: SAND, k: 0.08 }),
+    ell([-0.05, 1.82, 0], [0.34, 0.4, 0.32], { color: SAND, k: 0.12 }),
+    ell([0.66, 1.46, 0], [0.4, 0.36, 0.38], { color: SAND, k: 0.1 }),
     // le cou en S : monte puis se penche, la tête vers l'avant
-    cone([0.82, 1.5, 0], [1.08, 1.98, 0], 0.15, 0.1, { color: SAND, k: 0.1 }),
-    cone([1.08, 1.98, 0], [1.3, 2.2, 0], 0.1, 0.08, { color: SAND, k: 0.08 }),
-    ell([1.46, 2.22, 0], [0.2, 0.1, 0.09], { rot: [0, 0, -0.18], color: DARK, k: 0.06 }),
+    cone([0.82, 1.5, 0], [1.08, 1.98, 0], 0.21, 0.14, { color: SAND, k: 0.1 }),
+    cone([1.08, 1.98, 0], [1.3, 2.2, 0], 0.14, 0.11, { color: SAND, k: 0.08 }),
+    ell([1.46, 2.22, 0], [0.26, 0.14, 0.13], { rot: [0, 0, -0.18], color: DARK, k: 0.06 }),
     // quatre pattes qui s'effilent, la queue
-    cone([0.55, 1.2, 0.18], [0.58, 0.04, 0.2], 0.1, 0.05, { color: DARK, k: 0.06 }),
-    cone([0.55, 1.2, -0.18], [0.5, 0.04, -0.2], 0.1, 0.05, { color: DARK, k: 0.06 }),
-    cone([-0.55, 1.2, 0.18], [-0.5, 0.04, 0.2], 0.1, 0.05, { color: DARK, k: 0.06 }),
-    cone([-0.55, 1.2, -0.18], [-0.6, 0.04, -0.2], 0.1, 0.05, { color: DARK, k: 0.06 }),
+    cone([0.55, 1.2, 0.18], [0.58, 0.04, 0.2], 0.15, 0.07, { color: DARK, k: 0.06 }),
+    cone([0.55, 1.2, -0.18], [0.5, 0.04, -0.2], 0.15, 0.07, { color: DARK, k: 0.06 }),
+    cone([-0.55, 1.2, 0.18], [-0.5, 0.04, 0.2], 0.15, 0.07, { color: DARK, k: 0.06 }),
+    cone([-0.55, 1.2, -0.18], [-0.6, 0.04, -0.2], 0.15, 0.07, { color: DARK, k: 0.06 }),
     cone([-0.85, 1.42, 0], [-0.98, 0.82, 0], 0.07, 0.04, { color: DARK, k: 0.05 }),
     // le ballot sur la bosse : une couverture rouge et un sac crème
     ell([-0.05, 2.05, 0], [0.34, 0.2, 0.36], { color: 0xb5532c, k: 0.05 }),

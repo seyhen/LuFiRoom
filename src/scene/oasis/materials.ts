@@ -2,8 +2,8 @@ import { AdditiveBlending, DoubleSide, MeshBasicMaterial } from 'three'
 import { M, gummy } from '../materials'
 import { leafy, moss, stone } from '../nature/materials'
 import {
-  adobeTex, awningTex, barkTex, cushionA, cushionB, kilimHang, lanternCast, lanternColor, lanternGlow, potTex, ringTex, rosetteTex, rugBig, rugSmall,
-  sandTex, streamTex, strataTex, trayTex, waterTex, wetTex,
+  adobeTex, awningTex, barkTex, cushionA, cushionB, kilimHang, lanternCast, lanternColor, lanternGlow, potTex, ringTex, rosetteTex, reedMatTex, rugBig, rugSmall,
+  sandTex, streamTex, strataTex, tawlaTex, trayTex, waterTex, wetTex,
 } from './textures'
 
 /**
@@ -96,4 +96,11 @@ export const D = {
   frond2: leafy(0x86a246, { clearcoat: 0.25 }),
   frondDry: leafy(0x9a8446, { clearcoat: 0.1 }),
   boot: gummy(0x7a5a38, { roughness: 0.9, clearcoat: 0 }),
+  // la natte, la tawla, le narguilé, les piments
+  reedMat: gummy(0xffffff, { map: reedMatTex, roughness: 0.95, clearcoat: 0 }),
+  tawla: gummy(0xffffff, { map: tawlaTex, roughness: 0.5, clearcoat: 0.3 }),
+  glaze: gummy(0x2a8f94, { roughness: 0.15, clearcoat: 0.9 }),
+  chili: gummy(0xc9301e, { roughness: 0.4, clearcoat: 0.5 }),
+  garlic: gummy(0xf1e8d2, { roughness: 0.7, clearcoat: 0.1 }),
+  herb: gummy(0x8f9a5a, { roughness: 0.95, clearcoat: 0 }),
 }

@@ -32,6 +32,8 @@ import { CoatPegs } from './CoatPegs'
 import { Candles, type Candle } from '../objects/Candles'
 import { warmFairy } from './materials'
 import { Surroundings } from './out/Surroundings'
+import { CabinTrim } from './CabinTrim'
+import { AdventCalendar, BootBench, CuckooClock, Snowshoes, StumpTable } from './CabinExtras'
 
 // Sur l'appui de la fenêtre, de part et d'autre.
 const SILL = WIN.y0 + 0.02
@@ -52,6 +54,12 @@ export function CabinScene() {
       {/* le décor immobile, regroupé en quelques tracés (voir Static) */}
       <Static>
         <CabinShell />
+        <CabinTrim />
+        <AdventCalendar />
+        <Snowshoes />
+        <CuckooClock />
+        <BootBench />
+        <StumpTable />
         <FairyLights mats={warmFairy} />
         <Wreath />
         <CoatPegs />

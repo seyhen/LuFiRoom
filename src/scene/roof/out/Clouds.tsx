@@ -19,7 +19,7 @@ const R2 = Math.SQRT1_2
 function cumulus(seed: number) {
   const r = seeded(seed), parts: BufferGeometry[] = []
   const ball = (cx: number, cy: number, sx: number, sy: number, sz: number) => {
-    const g = new SphereGeometry(1, 22, 14), pos = g.attributes.position, col: number[] = []
+    const g = new SphereGeometry(1, 18, 12), pos = g.attributes.position, col: number[] = []
     for (let i = 0; i < pos.count; i++) {
       const c = UNDER.clone().lerp(TOP, Math.min(1, Math.max(0, (pos.getY(i) * sy + cy + 0.2) / 0.9)))
       col.push(c.r, c.g, c.b)
@@ -28,13 +28,19 @@ function cumulus(seed: number) {
     g.scale(sx, sy, sz); g.translate(cx, cy, 0)
     parts.push(g)
   }
-  ball(0, 0, 1.0, 0.34, 0.62)
-  ball(-0.72, -0.04, 0.62, 0.28, 0.5)
-  ball(0.7, -0.05, 0.58, 0.26, 0.48)
-  const n = 3 + Math.floor(r() * 2)
+  // le socle : un long ventre plat, plus étiré que haut, avec une traîne effilochée d'un côté (le côté change avec la graine)
+  const side = r() < 0.5 ? -1 : 1
+  ball(0, 0, 1.15, 0.26, 0.6)
+  ball(-0.78, -0.05, 0.6, 0.22, 0.46)
+  ball(0.76, -0.06, 0.56, 0.2, 0.44)
+  ball(side * 1.5, -0.1, 0.5, 0.12, 0.3)
+  ball(side * 1.95, -0.14, 0.3, 0.08, 0.2)
+  // les tours : cinq à sept bosses de tailles très inégales (une grande, des moyennes, de petites), à moitié enfoncées
+  const n = 5 + Math.floor(r() * 3), peak = Math.floor(r() * n)
   for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n, x = (t - 0.5) * 1.5, mid = 1 - Math.abs(t - 0.5) * 1.3
-    ball(x + (r() - 0.5) * 0.15, 0.2 + 0.26 * mid, 0.34 + 0.26 * mid * (0.7 + r() * 0.5), 0.3 + 0.28 * mid, 0.4 + 0.2 * r())
+    const t = (i + 0.5) / n, x = (t - 0.5) * 1.7 + (r() - 0.5) * 0.12, mid = 1 - Math.abs(t - 0.5) * 1.2
+    const big = i === peak ? 1.35 : 0.55 + r() * 0.5
+    ball(x, 0.1 + 0.22 * mid * big, (0.2 + 0.2 * mid) * big, (0.2 + 0.26 * mid) * big, (0.28 + 0.16 * r()) * big)
   }
   const out = mergeGeometries(parts, false)!
   parts.forEach((g) => g.dispose())
