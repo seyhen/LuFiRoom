@@ -55,7 +55,9 @@ function forest(): Fir[] {
   const r = seeded(13), out: Fir[] = [], kept: { x: number; z: number; h: number }[] = []
   // tirage avec distance minimale (le motif est périodique sur P) : deux sapins ne se traversent jamais, leurs houppiers se touchent à peine
   for (let tries = 0; tries < 600 && kept.length < 24; tries++) {
-    const x = r() * P, z = -6.8 - r() * 5.7, h = 1.8 + r() * 2.2
+    const h = 1.8 + r() * 2.2, x = r() * P
+    // la voie (chalet à z = -6,6, 1 de profondeur) défile à une autre vitesse que les collines : le houppier reste derrière lui (z < -7,9), sinon le chalet traverse les sapins en passant
+    const zmax = -7.9 - 0.36 * h, z = zmax - r() * Math.max(0.3, 12.7 + zmax)
     // le village a sa place : pas de sapin dans les maisons
     if (x > VILLAGE.x0 - 0.5 && x < VILLAGE.x1 + 0.5 && z > VILLAGE.z0 - 0.5 && z < VILLAGE.z1 + 0.5) continue
     if (kept.some((o) => { const dx = Math.min(Math.abs(o.x - x), P - Math.abs(o.x - x)); return Math.hypot(dx, o.z - z) < 0.36 * (o.h + h) + 0.35 })) continue
