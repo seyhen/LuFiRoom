@@ -24,12 +24,14 @@ const SAND = new Color(0xc8c0a0), tmp = new Color(), veilC = new Color(0x6fa6ae)
 /** Peint la roche : des plaques de corail (rose, orange, mauve, or, menthe) sur le haut et les flancs, de l'algue au pied, du sable au ras du fond. */
 function paintReef(h: number, seed: number, veil: number) {
   return (p: { x: number; y: number; z: number }, base: Color) => {
-    const n = noise(p.x * 2.6 + seed, p.z * 2.6 + p.y * 2.0), pick = noise(p.x * 1.3 + 3, p.z * 1.3 + seed * 2 + p.y * 0.9)
-    const idx = Math.min(CORAL.length - 1, Math.floor((pick * 0.5 + 0.5) * CORAL.length))
+    // chaque formation a deux teintes de corail seulement, en grands massifs fondus (cinq teintes en plaques dures faisaient un camouflage)
+    const n = noise(p.x * 1.7 + seed, p.z * 1.7 + p.y * 1.2), pick = noise(p.x * 0.8 + 3, p.z * 0.8 + seed * 2 + p.y * 0.5)
+    const i0 = seed % CORAL.length, i1 = (seed * 2 + 1) % CORAL.length
+    const idx = pick > 0 ? i0 : i1
     tmp.copy(base)
     // plus de corail en haut : la roche nue est surtout en bas
     const grow = sstep(0.1 * h, 0.45 * h, p.y) * 0.55 + 0.25
-    tmp.lerp(CORAL[idx], sstep(0.05 - grow * 0.3, 0.25 - grow * 0.2, n) * 0.8)
+    tmp.lerp(CORAL[idx], sstep(-0.1 - grow * 0.3, 0.35 - grow * 0.2, n) * 0.7)
     tmp.lerp(SAND, sstep(0.12 * h, 0.0, p.y) * 0.7)
     return tmp.lerp(veilC, veil)
   }

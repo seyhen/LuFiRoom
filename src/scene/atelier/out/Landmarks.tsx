@@ -1,23 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { BoxGeometry, BufferGeometry, CatmullRomCurve3, ConeGeometry, Float32BufferAttribute, LatheGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, type Group } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { Float32BufferAttribute, LatheGeometry, SphereGeometry, Vector2, type Group } from 'three'
 import { smooth } from '../../../math'
 import { mood, reduceMotion } from '../../anim'
 import { far } from '../../materials'
-import { Part, cyl, noRay, rbox, type V3 } from '../../parts'
+import { Part, cyl, rbox, type V3 } from '../../parts'
 import { skyFade } from '../../outdoor'
 
-// Les repères de Paris, loin derrière les toits : la tour Eiffel (fer en treillis, qui s'allume d'ambre le soir), la basilique du
+// Les repères de Paris, loin derrière les toits : la basilique du
 // Sacré-Cœur sur sa butte (dômes blancs, campanile) et le ballon captif qui monte et descend au bout de son câble. Tout est lointain :
 // teintes pâles, fondu large (comme `FarBlock`), formes simples mais reconnaissables à la silhouette.
 
 const F = { c: [0, 0] as [number, number], r0: 11, r1: 22 }
 const L = {
-  iron: skyFade(far(0x8a94a8, { roughness: 0.55, emissive: 0xffa84a, emissiveIntensity: 0 }), F),
   stone: skyFade(far(0xeee6d4, { roughness: 0.8 }), F),
   dome: skyFade(far(0xe6e2d8, { roughness: 0.6 }), F),
-  hill: skyFade(far(0xc4bcb4, { roughness: 0.95 }), F),
+  hill: skyFade(far(0xa5a98f, { roughness: 0.95 }), F),
   roofs: skyFade(far(0xc9b9a6, { roughness: 0.9 }), F),
   rope: skyFade(far(0x6a5a56, { roughness: 0.8 }), F),
   basket: skyFade(far(0xb98a5e, { roughness: 0.8 }), F),
@@ -25,61 +23,13 @@ const L = {
   lamp: skyFade(far(0xffe2a8, { roughness: 0.3, emissive: 0xffbe6a, emissiveIntensity: 0.1 }), F),
 }
 
-/** Le soir, le fer de la tour s'allume d'ambre (les ampoules du scintillement) et les fenêtres de la basilique aussi. */
+/** Le soir, les fenêtres de la basilique s'allument. */
 export function Evening() {
   useFrame(() => {
     const n = smooth(mood.night)
-    L.iron.emissiveIntensity = n * 0.75
     L.lamp.emissiveIntensity = 0.1 + n * 1.4
   })
   return null
-}
-
-/** La largeur d'une jambe de la tour à la hauteur y (0 à 1) : un profil en exponentielle, large au pied, fin au sommet. */
-const half = (y: number) => 0.5 * Math.pow(1 - y, 2.7) + 0.012
-
-/** La tour Eiffel d'une hauteur de 1 : quatre jambes courbes, arcs du premier étage, trois plates-formes, croisillons, fût, flèche. */
-function eiffelGeo() {
-  const parts: BufferGeometry[] = []
-  const add = (g: BufferGeometry) => parts.push(g.index ? g.toNonIndexed() : g)
-  const tube = (pts: V3[], r: number, seg = 14) => add(new TubeGeometry(new CatmullRomCurve3(pts.map((p) => new Vector3(...p))), seg, r, 4, false))
-  const corners: [number, number][] = [[1, 1], [1, -1], [-1, -1], [-1, 1]]
-  const levels = [0, 0.1, 0.2, 0.3, 0.42, 0.56, 0.7, 0.82]
-  // les quatre jambes
-  for (const [sx, sz] of corners) tube(levels.map((y): V3 => [sx * half(y), y, sz * half(y)]), 0.02, 24)
-  // les croisillons : deux diagonales par face et par tronçon, jusqu'à la deuxième plate-forme
-  for (let i = 0; i < 5; i++) {
-    const y0 = levels[i], y1 = levels[i + 1], w0 = half(y0), w1 = half(y1)
-    for (const [ax, az, bx, bz] of [[1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1], [-1, 1, 1, 1]] as const) {
-      tube([[ax * w0, y0, az * w0], [bx * w1, y1, bz * w1]], 0.0065, 2)
-      tube([[bx * w0, y0, bz * w0], [ax * w1, y1, az * w1]], 0.0065, 2)
-    }
-  }
-  // l'arc du premier étage, sur chaque face : un demi-tore aplati entre deux jambes, tout en bas
-  for (let f = 0; f < 4; f++) {
-    const t = new TorusGeometry(0.4, 0.012, 4, 20, Math.PI)
-    t.scale(1, 0.28, 1); t.translate(0, 0.02, 0.455); t.rotateY((f * Math.PI) / 2)
-    add(t)
-  }
-  // les plates-formes et leurs garde-corps
-  for (const [y, k] of [[0.3, 1], [0.56, 0.78], [0.82, 0.55]] as const) {
-    const w = half(y) * 2 + 0.05 * k
-    add(new BoxGeometry(w, 0.018, w).translate(0, y, 0))
-    add(new BoxGeometry(w - 0.01, 0.022, w - 0.01).translate(0, y + 0.02, 0))
-  }
-  // le fût et la flèche
-  tube([[0, 0.82, 0], [0, 0.92, 0], [0, 0.98, 0]], 0.012, 4)
-  add(new ConeGeometry(0.014, 0.12, 5).translate(0, 1.0, 0))
-  const g = mergeGeometries(parts, false)!
-  parts.forEach((p) => p.dispose())
-  return g
-}
-
-/** La tour Eiffel : `h` mètres de haut, posée en `p`. */
-export function Eiffel({ p, h = 4 }: { p: V3; h?: number }) {
-  const geo = useMemo(eiffelGeo, [])
-  useEffect(() => () => geo.dispose(), [geo])
-  return <mesh geometry={geo} material={L.iron} position={p} scale={h} raycast={noRay} />
 }
 
 /** Une coupole romano-byzantine : la forme tournée d'un dôme un peu pointu, sur son tambour. */
@@ -93,8 +43,8 @@ export function SacreCoeur({ p, s = 1 }: { p: V3; s?: number }) {
   return (
     <group position={p} scale={s}>
       {/* la butte, et les toits de son village tout autour */}
-      <Part geo={hill} m={L.hill} scale={[2.3, 0.5, 1.6]} castShadow={false} />
-      <group position={[0, 0.42, 0]}>
+      <Part geo={hill} m={L.hill} scale={[2.3, 1.0, 1.6]} castShadow={false} />
+      <group position={[0, 0.92, 0]}>
         <Part geo={rbox(1.9, 0.32, 0.8, 0.04)} m={L.stone} p={[0, 0.16, 0]} castShadow={false} />
         {/* le porche à trois arcs */}
         {[-0.5, 0, 0.5].map((x) => <Part key={x} geo={rbox(0.26, 0.2, 0.04, 0.02)} m={L.roofs} p={[x, 0.14, 0.41]} castShadow={false} />)}

@@ -5,7 +5,7 @@ import { B } from './materials'
 
 // Un gros ours en peluche assis dans le coin de devant, à droite : caramel, ventre et museau crème, nœud papillon rose. D'une seule peau
 // molle (blob). Il regarde vers la caméra (la face +x, +z). Pas interactif : c'est le coin qui n'avait rien.
-const CARAMEL = 0xd9a066, CREAM = 0xf3cf96, EAR = 0xf0b6a0, INK = 0x4a3a5a, BOW = 0xf3a6bd
+const CARAMEL = 0xd9a066, CREAM = 0xf2d4ac, EAR = 0xf0b6a0, INK = 0x4a3a5a, BOW = 0xf3a6bd
 const cream = new Color(CREAM), pad = new Color(EAR), bowC = new Color(BOW)
 const BEAR = blob(
   [
@@ -31,7 +31,11 @@ const BEAR = blob(
     k: 0.06,
     paint: (p, c) => {
       // le ventre et le dessous des pattes de devant en crème, un peu de rose au bout des pattes
-      if (p.z > 0.14 && p.y > 0.14 && p.y < 0.5 && Math.abs(p.x) < 0.2) c.lerp(cream, 0.7)
+      // le ventre : une tache ovale à bord fondu (pas un pavé qui déborde sur les cuisses : le crème tirait au vert-jaune sur les pattes)
+      if (p.z > 0.14) {
+        const e = Math.hypot(p.x / 0.19, (p.y - 0.36) / 0.17)
+        if (e < 1) c.lerp(cream, 0.8 * (1 - e * e))
+      }
       if (p.y < 0.13 && p.z > 0.34) c.lerp(pad, 0.8)
       if (c.r > 0.9 && c.g < 0.7) c.lerp(bowC, 0.1)
       return c

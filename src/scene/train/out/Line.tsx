@@ -197,7 +197,8 @@ function Tile() {
 /** Les sapins et les fleurs de tous les motifs (une seule série chacun). */
 function lists() {
   const r = seeded(31), firs: Fir[] = [], petals: Item[] = [], stems: Item[] = []
-  const FIRS: [number, number, number][] = [[6, 8.8, 2.2], [14.5, 6.6, 1.5], [22, 9.0, 2.8], [1.5, -6.2, 3.4], [4.2, -8.6, 4.2], [12.5, -5.8, 2.8], [17, -8.8, 3.8], [21, -6.4, 3.1], [10.8, -9.6, 3.6]]
+  // seulement du côté de la caméra : derrière, les collines (qui défilent plus lentement) portent la forêt, et un sapin de la voie les aurait traversés en passant
+  const FIRS: [number, number, number][] = [[6, 8.8, 2.2], [14.5, 6.6, 1.5], [22, 9.0, 2.8]]
   const FLOWERS: [number, number][] = [[2.2, 5.6], [7.4, 6.6], [12, 5.4], [16.8, 6.9], [19.6, 8.4], [10.2, 8.9], [4.6, 8.1]]
   const COLORS = [0xfffaf0, 0xffe27a, 0xf4a6b8, 0xc9b6f0, 0x8fc4f4]
   for (const k of [-1, 0, 1]) {

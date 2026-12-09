@@ -1,21 +1,15 @@
-import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, type PointsMaterial } from 'three'
-import { TAU, smooth } from '../../math'
+import { TAU } from '../../math'
 import { WX, clearOf, dn, mix, paintFlakes, paintWhiteout, poly, rgb, seeded, skyWx, snowLine, usePainted, weathered, type Wx } from '../paint'
 import { FlashVeil } from '../objects/FlashVeil'
 import { ViewFlakes } from '../objects/ViewFlakes'
 import { BAY } from './AtelierShell'
 import { noRay } from '../parts'
-import { mood, useWorldPointSize } from '../anim'
-import { glowTex } from '../textures'
 
 // Paris par la verrière de l'atelier : les toits de zinc et leurs mitrons de terre cuite, des chiens-assis allumés le soir,
-// les toits qui s'éloignent en rangs, et la tour Eiffel au fond, qui scintille la nuit.
+// les toits qui s'éloignent en rangs.
 // Le plan peint couvre x ∈ [-1.8, 2.3], y ∈ [0.15, 3.55] : tout ce qu'on voit par la verrière.
 const X0 = -1.8, Y1 = 3.55, PX = 200, W = 820, H = 680
 const cx = (x: number) => (x - X0) * PX, cy = (y: number) => (Y1 - y) * PX
-const TOWER = { x: 0.95, base: 1.8, top: 3.4 }
 
 const P = {
   skyTop: ['#a9b9cc', '#0f1634'], skyLow: ['#e9dfd6', '#2c3468'],
@@ -46,18 +40,6 @@ function draw(x: CanvasRenderingContext2D, n: number, rain: number, wx: Wx) {
     x.fillStyle = rgb(skyWx(weathered(mix(dn(P.cloud, n), fog, rain * 0.5), wx, 1), wx), 0.6 + rain * 0.3)
     x.beginPath(); x.ellipse(px, py, w, 18 + r() * 14, 0, 0, TAU); x.fill()
   }
-  // la tour Eiffel : quatre pieds, deux étages, la flèche ; dorée la nuit
-  const tx = cx(TOWER.x), tb = cy(TOWER.base), tt = cy(TOWER.top), th = tb - tt
-  x.fillStyle = c('tower', 0.8)
-  if (n > 0.05) {
-    const gl = x.createRadialGradient(tx, tt + th * 0.5, 0, tx, tt + th * 0.5, th * 0.8)
-    gl.addColorStop(0, `rgba(255,200,120,${0.3 * n * (1 - rain * 0.5) * (1 - wx.s * 0.6)})`); gl.addColorStop(1, 'rgba(255,200,120,0)')
-    x.fillStyle = gl; x.fillRect(tx - th, tt - 20, th * 2, th + 40)
-    x.fillStyle = c('tower', 0.8)
-  }
-  poly(x, [[tx - th * 0.32, tb], [tx - th * 0.07, tt + th * 0.35], [tx - th * 0.025, tt + th * 0.1], [tx, tt], [tx + th * 0.025, tt + th * 0.1], [tx + th * 0.07, tt + th * 0.35], [tx + th * 0.32, tb], [tx + th * 0.18, tb], [tx, tb - th * 0.22], [tx - th * 0.18, tb]], x.fillStyle as string)
-  x.fillRect(tx - th * 0.2, tb - th * 0.32, th * 0.4, th * 0.035)
-  x.fillRect(tx - th * 0.1, tt + th * 0.38, th * 0.2, th * 0.03)
   // les toits lointains, en rangs, avec un dôme
   for (let row = 0; row < 3; row++) {
     const base = cy(1.95 - row * 0.22), hgt = 40 - row * 6
@@ -111,31 +93,15 @@ function draw(x: CanvasRenderingContext2D, n: number, rain: number, wx: Wx) {
   paintFlakes(x, W, H, wx, 21)
 }
 
-/** Les toits de Paris, et la tour Eiffel qui scintille à l'heure pile... ici, toutes les quelques secondes, la nuit. */
+/** Les toits de Paris par la verrière : zinc, mitrons, chiens-assis allumés le soir. */
 export function ParisView() {
-  const tex = usePainted(W, H, draw, 0.65), sparkle = useRef<PointsMaterial>(null!)
-  useWorldPointSize(sparkle, 0.12)
-  const geo = useMemo(() => {
-    const r = seeded(5), pts: number[] = []
-    for (let i = 0; i < 40; i++) {
-      const k = r(), y = TOWER.base + k * (TOWER.top - TOWER.base), half = (1 - k) * 0.42 * (TOWER.top - TOWER.base) * 0.75 + 0.01
-      pts.push(TOWER.x + (r() - 0.5) * 2 * half, y, -3.69)
-    }
-    return new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pts, 3))
-  }, [])
-  useFrame(({ clock }) => {
-    const n = smooth(mood.night), t = clock.elapsedTime
-    sparkle.current.opacity = n * (1 - mood.rain * 0.5) * (1 - smooth(mood.storm) * 0.4) * (1 - smooth(mood.snow) * 0.6) * (0.35 + 0.65 * Math.max(0, Math.sin(t * 9) * Math.sin(t * 0.4)))
-  })
+  const tex = usePainted(W, H, draw, 0.65)
   return (
     <>
       <mesh position={[0.25, 1.85, -3.7]} raycast={noRay}>
         <planeGeometry args={[4.1, 3.4]} />
         <meshBasicMaterial map={tex} />
       </mesh>
-      <points geometry={geo} raycast={noRay}>
-        <pointsMaterial ref={sparkle} map={glowTex} color={0xfff2c8} sizeAttenuation={false} blending={AdditiveBlending} transparent depthWrite={false} opacity={0} />
-      </points>
       <FlashVeil position={[0.25, 1.85, -3.68]} size={[4.1, 3.4]} />
       <ViewFlakes x={[BAY.x0 - 0.2, BAY.x1 + 0.2]} y={[BAY.y0 - 0.1, BAY.y1 + 0.1]} z={[-3.64, -3.4]} n={110} />
     </>

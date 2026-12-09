@@ -17,7 +17,7 @@ import { F } from './Zakkyo'
 // `bonodori`), le tambourinaire (en happi indigo) se balance, le tambour respire et les lanternes se balancent à peine.
 
 const MATS = buskerMats(F, { shirt: 0x27358c, pants: 0xf2e8d2, hair: 0x1c1c24 })
-const ROOF = skyFade(far(0x3a3d52, { roughness: 0.8 }), F) // tuiles gris-bleu sombres : l'indigo des rideaux faisait un aplat bleu vif
+const ROOF = skyFade(far(0x6b4a52, { roughness: 0.8 }), F) // tuiles brun-prune : le gris-bleu se confondait avec la chaussée sombre
 const DECK = 0.95
 const STRIPES = [-0.68, -0.34, 0, 0.34, 0.68]
 

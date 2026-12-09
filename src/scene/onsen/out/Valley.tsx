@@ -52,29 +52,34 @@ function hillGeo(seed: number, w: number, h: number) {
  */
 function mountGeo(seed: number, w: number, h: number) {
   const r = seeded(seed), parts: Blob[] = [
-    cone([0, -h * 0.25, 0], [0, h, 0], w, 0.28, { k: 0.9 }),
-    ell([-w * 0.55, 0, w * 0.1], [w * 0.7, h * 0.42, w * 0.6], { k: 0.9 }),
-    ell([w * 0.5, h * 0.02, -w * 0.15], [w * 0.65, h * 0.38, w * 0.55], { k: 0.9 }),
-    cone([w * (0.4 + r() * 0.15), 0, w * 0.1], [w * 0.62, h * (0.62 + r() * 0.08), w * 0.1], w * 0.5, 0.22, { k: 0.8 }),
+    // un vrai sommet : un cône étroit à pointe fine, flanqué d'un second sommet plus bas et de deux contreforts qui ferment les pieds
+    cone([0, -h * 0.3, 0], [0, h, 0], w, 0.1, { k: 0.3 }),
+    cone([w * (0.42 + r() * 0.12), -h * 0.3, w * 0.12], [w * 0.55, h * (0.58 + r() * 0.08), w * 0.1], w * 0.55, 0.1, { k: 0.3 }),
+    cone([-w * (0.5 + r() * 0.1), -h * 0.3, -w * 0.1], [-w * 0.52, h * (0.4 + r() * 0.08), -w * 0.08], w * 0.5, 0.1, { k: 0.3 }),
+    ell([-w * 0.3, -h * 0.05, w * 0.35], [w * 0.7, h * 0.22, w * 0.5], { k: 0.5 }),
+    ell([w * 0.25, -h * 0.05, -w * 0.4], [w * 0.7, h * 0.2, w * 0.5], { k: 0.5 }),
   ]
-  const snowAt = h * 0.6
+  const snowAt = h * 0.55
   return blob(parts, {
-    h: 0.45, k: 0.9, pad: 0.1,
+    h: 0.3, k: 0.5, pad: 0.1,
     paint: (p) => {
-      const n = noise(p.x * 0.8 + seed, p.z * 0.8) * 0.12 * h + noise(p.x * 2.1, p.y * 2.1 + seed) * 0.04 * h
-      const s = sstep(snowAt + n - 0.1 * h, snowAt + n + 0.1 * h, p.y)
-      tmp.setRGB(0.42, 0.45, 0.62).lerp(new Color(0x8f94b4), sstep(0, h * 0.5, p.y))
-      return tmp.lerp(new Color(0xe4e8f4), s)
+      // des couloirs verticaux : la roche s'assombrit dedans et la neige y descend plus bas ; la ligne des neiges est dentelée
+      const a = Math.atan2(p.z, p.x), gully = noise(a * 5 + seed, p.y * 0.5 + seed), jag = noise(p.x * 1.3 + seed, p.z * 1.3) * 0.08 * h
+      const s = sstep(snowAt - 0.1 * h + jag - gully * 0.12 * h, snowAt + 0.06 * h + jag - gully * 0.12 * h, p.y)
+      tmp.setRGB(0.3, 0.4, 0.42).lerp(MOUNT_ROCK, sstep(0.05 * h, h * 0.4, p.y))
+      tmp.multiplyScalar(0.88 + gully * 0.2)
+      return tmp.lerp(MOUNT_SNOW, s * 0.95)
     },
   })
 }
+const MOUNT_ROCK = new Color(0x7f86a6), MOUNT_SNOW = new Color(0xeef2fa)
 
 /** [angle, distance, demi-largeur, hauteur, graine] */
 const HILLS: [number, number, number, number, number][] = [
-  [-32, 9.4, 3.2, 2.2, 3], [2, 9.6, 3.6, 2.6, 7], [40, 9.8, 3.8, 2.8, 11], [78, 9.4, 3.4, 2.3, 15], [118, 9.2, 3.2, 2.1, 21],
+  [-16, 10.2, 3.2, 2.2, 3], [2, 9.6, 3.6, 2.6, 7], [40, 9.8, 3.8, 2.8, 11], [78, 9.4, 3.4, 2.3, 15], [118, 9.2, 3.2, 2.1, 21],
 ]
 const MOUNTS: [number, number, number, number, number][] = [
-  [-8, 13.5, 4.6, 6.2, 31], [28, 14.5, 5.2, 7.4, 37], [64, 14.2, 5.0, 6.6, 41], [102, 13.6, 4.4, 5.8, 47], [-34, 13.0, 3.8, 4.6, 53],
+  [-8, 13.5, 4.6, 6.2, 31], [28, 14.5, 5.2, 7.4, 37], [64, 14.2, 5.0, 6.6, 41], [102, 13.6, 4.4, 5.8, 47], [-14, 14.0, 4.2, 5.0, 53],
 ]
 
 let cache: { hills: BufferGeometry[]; mounts: BufferGeometry[] } | undefined

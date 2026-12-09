@@ -71,8 +71,8 @@ function Boat({ at, ry, s, phase, travel, tone }: { at: [number, number]; ry: nu
 export function Sailboats() {
   return (
     <>
-      <Boat at={[-8.4, -10.0]} ry={0.35} s={1.1} phase={0} travel={0.9} tone="cream" />
-      <Boat at={[3.2, -12.4]} ry={1.1} s={0.85} phase={40} travel={0.7} tone="coral" />
+      <Boat at={[-6.6, -8.2]} ry={0.35} s={1.1} phase={0} travel={0.9} tone="cream" />
+      <Boat at={[1.6, -11.2]} ry={1.1} s={0.85} phase={40} travel={0.7} tone="coral" />
       <Boat at={[-15.2, 6.4]} ry={2.6} s={0.7} phase={80} travel={0.5} tone="cream" />
     </>
   )

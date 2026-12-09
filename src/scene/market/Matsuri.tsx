@@ -5,7 +5,7 @@ import { School, type Swimmer } from './School'
 import { Vessel } from '../igloo/Vessel'
 import { K } from './materials'
 
-const POLE: V3 = [2.86, 0, -2.0]
+const POLE: V3 = [3.22, 0, -3.2]
 
 /** Un fil qui pend entre deux points : une courbe de Catmull-Rom sur une chaînette, un peu de mou. */
 const wire = (a: V3, b: V3, sag: number) =>

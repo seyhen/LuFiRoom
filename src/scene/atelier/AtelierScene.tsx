@@ -15,7 +15,7 @@ import { Baseboards, Pendant, PlanChest } from './Extras'
 import { Surroundings } from './out/Surroundings'
 
 /**
- * Un atelier d'illustratrice sous les toits de Paris : la verrière d'acier sur les toits de zinc et la tour Eiffel,
+ * Un atelier d'illustratrice sous les toits de Paris : la verrière d'acier sur les toits de zinc,
  * la table à dessin et sa lampe d'architecte, le bureau, le tourne-disque, la bouilloire, un fauteuil pour lire.
  */
 export function AtelierScene() {

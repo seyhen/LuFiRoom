@@ -20,10 +20,12 @@ function paintRock(h: number, seed: number, veil: number) {
       return tmp.lerp(tint.setRGB(0.72, 0.8, 0.9), veil * 0.5)
     }
     const n = noise(p.x * 0.9 + seed, p.z * 0.9 - p.y * 0.4) * 1.2
-    const band = 0.9 + 0.2 * Math.sin((p.y / h) * 24 + n * 2.4) + 0.08 * Math.sin((p.y / h) * 63 + n)
+    // strates irrégulières : peu de couches, déformées par le bruit (des cercles réguliers faisaient un sac rayé), plus des blocs verticaux
+    const col = noise(p.x * 2.2 + seed * 3, p.z * 2.2 + seed)
+    const band = 0.92 + 0.12 * Math.sin((p.y / h) * 11 + n * 5.0 + col * 2.0) + 0.05 * Math.sin((p.y / h) * 29 + col * 4.0) + 0.06 * col
     const wet = 0.62 + 0.38 * sstep(0.0, 0.16 * h, p.y)
     // un peu plus clair sur les faces tournées vers le haut est fait par l'éclairage ; ici seulement la tache de lichen
-    const lichen = sstep(0.55, 0.9, noise(p.x * 2.4, p.y * 2.4 + seed) * 0.5 + 0.5) * 0.18
+    const lichen = sstep(0.55, 0.9, noise(p.x * 2.4, p.y * 2.4 + seed) * 0.5 + 0.5) * 0.1
     tmp.copy(base).multiplyScalar(band * wet)
     tmp.r += lichen * 0.5; tmp.g += lichen * 0.6
     return tmp.lerp(tint.setRGB(0.72, 0.8, 0.9), veil * 0.55)

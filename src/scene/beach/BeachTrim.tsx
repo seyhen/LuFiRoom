@@ -15,8 +15,8 @@ export function BeachTrim() {
   return (
     <>
       {/* corniche en deux marches, le long des deux murs */}
-      <Part geo={rbox(6.13, 0.13, 0.08, 0.035)} m={B.trim} p={[0.12, 4.19, -2.96]} castShadow={false} receiveShadow={false} />
-      <Part geo={rbox(0.08, 0.13, 6.2, 0.035)} m={B.trim} p={[-2.96, 4.19, 0.1]} castShadow={false} receiveShadow={false} />
+      <Part geo={rbox(6.13, 0.15, 0.08, 0.035)} m={B.trim} p={[0.12, 4.19, -2.945]} castShadow={false} receiveShadow={false} />
+      <Part geo={rbox(0.08, 0.15, 6.2, 0.035)} m={B.trim} p={[-2.945, 4.19, 0.1]} castShadow={false} receiveShadow={false} />
       {/* pilastre dans l'angle du fond */}
       <Part geo={rbox(0.13, 4.1, 0.13, 0.05)} m={B.trim} p={[-2.935, 2.05, -2.935]} />
       {/* plinthe à talon : une planche, un talon, un filet */}

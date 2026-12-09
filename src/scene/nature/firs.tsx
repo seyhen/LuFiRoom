@@ -29,10 +29,23 @@ export interface Fir {
   snow?: number
 }
 
+/**
+ * Deux sapins ne se traversent jamais : on garde les plus hauts d'abord, et un sapin dont le houppier mordrait de plus de 20 % sur
+ * celui d'un voisin déjà posé est écarté (une forêt tirée au hasard faisait des sapins empilés qui s'enfonçaient les uns dans les autres).
+ */
+export function spaced(list: Fir[]): Fir[] {
+  const rad = (f: Fir) => f.h * 0.36 * (f.w ?? 1)
+  const kept: Fir[] = []
+  for (const f of [...list].sort((a, b) => b.h * (b.w ?? 1) - a.h * (a.w ?? 1))) {
+    if (!kept.some((o) => Math.hypot(o.p[0] - f.p[0], o.p[2] - f.p[2]) < 0.8 * (rad(o) + rad(f)))) kept.push(f)
+  }
+  return list.filter((f) => kept.includes(f))
+}
+
 /** Les copies des trois séries (feuillage, neige, tronc) pour une liste de sapins. */
 export function firItems(list: Fir[], seed = 1) {
   const r = seeded(seed), leaves: Item[] = [], snow: Item[] = [], trunks: Item[] = []
-  for (const { p, h, w = 1, tiers = 4, c, snow: sn = 1 } of list) {
+  for (const { p, h, w = 1, tiers = 4, c, snow: sn = 1 } of spaced(list)) {
     const trunkH = h * 0.12, R = h * 0.36 * w, tierH = (h - trunkH) / (1 + (tiers - 1) * 0.55)
     trunks.push({ p: [p[0], p[1] + trunkH * 0.5, p[2]], s: [R * 0.18, trunkH * 1.2, R * 0.18] })
     for (let i = 0; i < tiers; i++) {

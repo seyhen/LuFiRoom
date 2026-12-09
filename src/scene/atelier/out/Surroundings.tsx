@@ -11,7 +11,7 @@ import { Steam } from '../../objects/Steam'
 import { Accordionist } from './Accordionist'
 import { Clouds, type CloudSpec } from './Clouds'
 import { Flock } from './Life'
-import { Balloon, Eiffel, Evening as LandmarksEvening, SacreCoeur } from './Landmarks'
+import { Balloon, Evening as LandmarksEvening } from './Landmarks'
 import { Dish, FarBlock, Laundry, Pigeon, RoofEvening, RoofGarden, Skylight, StairCage, Terrasson, WaterTower, type FarProps } from './RoofDress'
 
 /** Les voisins : à droite (le faîte juste sous notre plancher), à gauche devant, devant à droite (plus bas). */
@@ -112,8 +112,6 @@ export function Surroundings() {
       </Static>
       <LandmarksEvening />
       <Clouds list={CLOUDS} />
-      <Eiffel p={at(4, 13, 3.65)} h={5.5} />
-      <SacreCoeur p={[-13, 1.45, -1.5]} s={0.9} />
       <Balloon p={[-8.2, 4.2, -5.8]} s={1.2} />
       <Flock center={[-6.2, 3.0]} radius={2.2} y={1.8} />
       <Steam at={[6.2, RIGHT.top! + 1.7, -2.4]} every={0.5} />

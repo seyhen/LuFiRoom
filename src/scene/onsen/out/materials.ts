@@ -53,9 +53,9 @@ export const N = {
   sugi: out(far(0x2f5a44, { roughness: 0.7, clearcoat: 0.1 }), [0.85, 0.4, 0.8]),
   shrub: out(farFoliage(0x5a8a4a), [0.9, 0.4, 0.8]),
   /** Les collines du fond : érables rouges, orange et or, cèdres sombres ; la couleur vient des sommets. */
-  hill: outHill(farFoliage(0xffffff, { vertexColors: true, roughness: 0.85 })),
+  hill: outHill(far(0xffffff, { vertexColors: true, roughness: 0.9 })),
   /** Les montagnes lointaines : pierre bleu-violet, neige en haut (couleur des sommets). */
-  mount: outMount(farStone(0xffffff, { vertexColors: true, roughness: 0.9 })),
+  mount: outMount(far(0xffffff, { vertexColors: true, roughness: 0.95 })),
   /** Les toits de la pagode : tuiles gris-bleu, un peu lustrées. */
   tile: out(far(0x3c4254, { roughness: 0.5, clearcoat: 0.3 })),
   plaster: out(far(0xf0e4d0, { roughness: 0.85 })),

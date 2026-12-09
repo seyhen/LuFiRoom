@@ -168,32 +168,42 @@ export interface Cloudlets {
 export function makeCloudlets(v: View): Cloudlets {
   const r = seeded(31), puffs: Puff[] = [], perches: Cloudlets['perches'] = []
   const cell = [8.2, 6.2]
+  /** Un cumulus dont la base est à (x, y) à l'écran, à la profondeur dz : trois ou quatre lobes et leur peau de bulles ; il porte un objet. */
+  const addCloud = (x: number, y: number, dz: number) => {
+    const base = 0.95 + r() * 0.4, n = 3 + (r() < 0.4 ? 1 : 0)
+    const span = base * 1.15
+    let topY = -99, topX = x
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? 0 : i / (n - 1) - 0.5, mid = 1 - Math.abs(t) * 1.3
+      const R = base * (0.62 + 0.5 * mid) * (0.9 + 0.2 * r())
+      // les lobes dépassent d'un tiers de leur hauteur au-dessus d'une base commune : le dessous reste plat
+      const cx = x + t * span * (n - 1) * 0.95, cy = y + R * 0.6 + (mid - 0.5) * 0.25, cz = dz + (r() - 0.5) * 0.4
+      puffs.push({ p: S(cx, cy, cz), r: R * 0.82, c: pick(r, PALE) })
+      const ns = Math.max(4, Math.round(R * R * 3.8))
+      for (let k = 0; k < ns; k++) {
+        // sur le tour du lobe dans le plan de l'écran (le dessus et les flancs, un peu du dessous), poussées vers la caméra : la peau couvre le
+        // côté qu'on voit, le cœur reste caché derrière
+        const ang = -0.35 + (Math.PI + 0.7) * ((k + r() * 0.8) / ns), front = 0.3 + r() * 0.7
+        const rb = 0.3 + r() * 0.14, d = R * 0.92
+        puffs.push({ p: S(cx + Math.cos(ang) * d * (1 - front * 0.2), cy + Math.sin(ang) * d * 0.85 - R * 0.05, cz + front * d * 0.45), r: rb, c: pick(r, PALE) })
+      }
+      if (cy + R * 0.95 > topY) { topY = cy + R * 0.95; topX = cx }
+    }
+    perches.push({ p: S(topX, topY, dz), k: base, sx: topX, sy: topY })
+  }
   for (let sx = Math.floor(v.l / cell[0]) * cell[0]; sx < v.r + cell[0]; sx += cell[0]) {
     for (let sy = Math.floor(v.b / cell[1]) * cell[1]; sy < v.t + cell[1]; sy += cell[1]) {
       const x = sx + (r() - 0.5) * cell[0] * 0.5, y = sy + (r() - 0.5) * cell[1] * 0.5
       // la place du banc et de la pièce à l'écran : rien ici
       if ((x / 9.6) ** 2 + ((y + 0.5) / 8) ** 2 < 1) continue
-      const dz = -6 - r() * 6, base = 0.95 + r() * 0.4, n = 3 + (r() < 0.4 ? 1 : 0)
-      const span = base * 1.15
-      let topY = -99, topX = x
-      for (let i = 0; i < n; i++) {
-        const t = n === 1 ? 0 : i / (n - 1) - 0.5, mid = 1 - Math.abs(t) * 1.3
-        const R = base * (0.62 + 0.5 * mid) * (0.9 + 0.2 * r())
-        // les lobes dépassent d'un tiers de leur hauteur au-dessus d'une base commune : le dessous reste plat
-        const cx = x + t * span * (n - 1) * 0.95, cy = y + R * 0.6 + (mid - 0.5) * 0.25, cz = dz + (r() - 0.5) * 0.4
-        puffs.push({ p: S(cx, cy, cz), r: R * 0.82, c: pick(r, PALE) })
-        const ns = Math.max(4, Math.round(R * R * 3.8))
-        for (let k = 0; k < ns; k++) {
-          // sur le tour du lobe dans le plan de l'écran (le dessus et les flancs, un peu du dessous), poussées vers la caméra : la peau couvre le
-          // côté qu'on voit, le cœur reste caché derrière
-          const ang = -0.35 + (Math.PI + 0.7) * ((k + r() * 0.8) / ns), front = 0.3 + r() * 0.7
-          const rb = 0.3 + r() * 0.14, d = R * 0.92
-          puffs.push({ p: S(cx + Math.cos(ang) * d * (1 - front * 0.2), cy + Math.sin(ang) * d * 0.85 - R * 0.05, cz + front * d * 0.45), r: rb, c: pick(r, PALE) })
-        }
-        if (cy + R * 0.95 > topY) { topY = cy + R * 0.95; topX = cx }
-      }
-      perches.push({ p: S(topX, topY, dz), k: base, sx: topX, sy: topY })
+      addCloud(x, y, -6 - r() * 6)
     }
+  }
+  // quatre cumulus aux coins du champ utile (sous le titre et au-dessus du mixeur), pour que les objets de toilette se voient : les nuages de la grille
+  // tombent le plus souvent hors de l'écran ou derrière une grosse bulle (le filtre en écartait presque tous)
+  for (const [ex, ey] of [[-0.82, -0.7], [0.82, -0.7], [-0.86, 0.3], [0.86, 0.3]] as const) {
+    const x = ex * v.r, y = ey < 0 ? v.ub + (v.ut - v.ub) * (0.5 + ey * 0.5) * 0.45 : v.ub + (v.ut - v.ub) * (0.5 + ey * 0.5)
+    addCloud(x, y, -7)
   }
   return { puffs, perches }
 }

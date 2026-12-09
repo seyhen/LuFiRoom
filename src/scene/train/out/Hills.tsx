@@ -52,11 +52,14 @@ function hillGeo() {
 }
 
 function forest(): Fir[] {
-  const r = seeded(13), out: Fir[] = []
-  for (let i = 0; i < 26; i++) {
+  const r = seeded(13), out: Fir[] = [], kept: { x: number; z: number; h: number }[] = []
+  // tirage avec distance minimale (le motif est périodique sur P) : deux sapins ne se traversent jamais, leurs houppiers se touchent à peine
+  for (let tries = 0; tries < 600 && kept.length < 24; tries++) {
     const x = r() * P, z = -6.8 - r() * 5.7, h = 1.8 + r() * 2.2
     // le village a sa place : pas de sapin dans les maisons
-    if (x > VILLAGE.x0 && x < VILLAGE.x1 && z > VILLAGE.z0 && z < VILLAGE.z1) continue
+    if (x > VILLAGE.x0 - 0.5 && x < VILLAGE.x1 + 0.5 && z > VILLAGE.z0 - 0.5 && z < VILLAGE.z1 + 0.5) continue
+    if (kept.some((o) => { const dx = Math.min(Math.abs(o.x - x), P - Math.abs(o.x - x)); return Math.hypot(dx, o.z - z) < 0.36 * (o.h + h) + 0.35 })) continue
+    kept.push({ x, z, h })
     for (const k of [-1, 0, 1]) out.push({ p: [x + k * P, hillY(x, z) - 0.1, z], h, tiers: 4, snow: 0 })
   }
   return out

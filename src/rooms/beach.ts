@@ -23,6 +23,8 @@ export const beach: Room = {
   },
   // la plage s'étend autour du bungalow (sable, mer, ponton) : on recule pour la voir
   zoom: 0.82,
+  // la nuit, la lampe de la plage rayonne sur des murs clairs : un halo plus discret, sinon la pièce vire au blanc
+  grade: { bloom: [0.08, 0.25], threshold: [0.93, 0.92] },
   skyLife: { bird: false },
   sky: { day: ['#ffe7d2', '#fbd2c3', '#eab8c3'], night: ['#232857', '#171b40', '#0d1028'] },
   light: {

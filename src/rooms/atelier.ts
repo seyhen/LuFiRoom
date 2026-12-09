@@ -10,8 +10,8 @@ export const atelier: Room = {
   id: 'atelier',
   name: 'Atelier',
   description:
-    'Atelier d’illustratrice sous les toits de Paris, en 3D isométrique : une grande verrière d’acier noir sur les toits de zinc ' +
-    'et la tour Eiffel, une table à dessin et sa lampe d’architecte, un bureau avec un clavier, un tourne-disque, ' +
+    'Atelier d’illustratrice sous les toits de Paris, en 3D isométrique : une grande verrière d’acier noir sur les toits de zinc, ' +
+    'une table à dessin et sa lampe d’architecte, un bureau avec un clavier, un tourne-disque, ' +
     'un coin cuisine et sa bouilloire, un chevalet, un fauteuil ocre pour lire, et la pluie sur la verrière si on veut.',
   ui: {
     accent: ['#2c4a6e', '#f0b54a'],

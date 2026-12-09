@@ -23,8 +23,8 @@ const S3 = (sx: number, sy: number, dz: number): V3 => [0, 1, 2].map((i) => LOOK
 function rockParts(R: number, H: number): Parts {
   return [
     ell([0, 0, 0], [R * 1.05, H * 0.5, R * 0.9], { k: 0.4 }),
-    ell([0, H * 0.5, 0], [R * 0.8, H * 0.5, R * 0.72], { k: 0.4 }),
-    box([0, H * 0.88, 0], [R * 0.64, H * 0.15, R * 0.58], 0.3, { k: 0.3 }),
+    ell([0, H * 0.5, 0], [R * 0.62, H * 0.5, R * 0.56], { k: 0.4 }),
+    box([0, H * 0.88, 0], [R * 0.5, H * 0.15, R * 0.46], 0.25, { k: 0.3 }),
     ell([R * 0.34, H * 0.55, R * 0.1], [R * 0.4, H * 0.3, R * 0.42], { k: 0.3 }),
     ell([-R * 0.4, H * 0.5, -R * 0.1], [R * 0.45, H * 0.3, R * 0.4], { k: 0.3 }),
     ell([0, H * 0.3, R * 0.55], [R * 0.6, H * 0.28, R * 0.35], { k: 0.3 }),
@@ -58,7 +58,7 @@ function paintSeat(H: number) {
   }
 }
 
-const ROCK = { R: 3.0, H: 3.4 }
+const ROCK = { R: 2.8, H: 3.4 }
 const SEAT = { R: 4.2, H: 3.2 }
 
 /** Le Château au sommet du rocher (repère local : y = 0 au replat). Gris, ardoise, créneaux, un drapeau bleu et blanc. */
@@ -133,7 +133,7 @@ export function OldTown() {
   return (
     <>
       <mesh geometry={geos[0]} material={SKIN} position={rock} rotation-y={0.6} raycast={noRay} />
-      <group position={[rock[0], rock[1] + ROCK.H * 1.03 - 0.1, rock[2]]} rotation-y={Math.PI / 4 + 0.15} scale={0.88}><Castle /></group>
+      <group position={[rock[0], rock[1] + ROCK.H * 1.03 - 0.1, rock[2]]} rotation-y={Math.PI / 4 + 0.15} scale={1.0}><Castle /></group>
       <mesh geometry={geos[1]} material={SKIN} position={seat} rotation-y={0.2} raycast={noRay} />
       <group position={crown} rotation-y={Math.PI / 4} scale={0.72}><Crown /></group>
     </>

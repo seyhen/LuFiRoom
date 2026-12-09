@@ -85,7 +85,7 @@ void main() {
   // le lointain : net jusqu'à 6,5 m du centre (la pièce et ses abords, les façades voisines), flou complet à 13 m
   float far = smoothstep(6.5, 13.0, dist);
   // l'occlusion s'éteint plus tôt : le dehors se fond dans le ciel, il n'y garde pas d'auréole sombre
-  float fade = 1.0 - smoothstep(5.5, 8.5, dist);
+  float fade = 1.0 - smoothstep(4.6, 6.8, dist);
   if (fade <= 0.0) { gl_FragColor = vec4(1.0, p.z + 40.0, far, 1.0); return; }
   vec3 r = viewPos(vUv + vec2(uTexel.x, 0.0)) - p, l = p - viewPos(vUv - vec2(uTexel.x, 0.0));
   vec3 u = viewPos(vUv + vec2(0.0, uTexel.y)) - p, b = p - viewPos(vUv - vec2(0.0, uTexel.y));
@@ -165,16 +165,20 @@ vec3 grade(vec3 x) {
 void main() {
   vec4 c = texture2D(tColor, vUv);
   vec4 a0 = texture2D(tAO, vUv);
-  float s = 0.0, w = 0.0;
+  float s = 0.0, w = 0.0, fs = 0.0;
   for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
-    vec2 t = texture2D(tAO, vUv + (vec2(float(x), float(y)) - 1.5) * uAOTexel).rg;
-    float k = exp(-abs(t.g - a0.g) * 6.0);
+    vec3 t = texture2D(tAO, vUv + (vec2(float(x), float(y)) - 1.5) * uAOTexel).rgb;
+    // la profondeur est stockée en demi-précision (pas de 0,03 vers 40) : sans marge, ses marches faisaient des traînées dans le dégradé d'ombre
+    float k = exp(-max(0.0, abs(t.g - a0.g) - 0.07) * 8.0);
     s += t.r * k;
+    fs += t.b * k;
     w += k;
   }
-  float far = a0.b;
-  c.rgb *= w > 0.0 ? s / w : 1.0;
+  // le masque du lointain est lissé comme l'occlusion : à demi-résolution, il changeait d'un pixel à l'autre et le flou rayait les surfaces
+  float far = w > 0.0 ? fs / w : a0.b;
+  // le flou d'abord, l'occlusion ensuite : l'inverse laissait le détail de l'occlusion rayer les surfaces qui se fondent dans le flou
   c = mix(c, texture2D(tDof, vUv), far * uDof);
+  c.rgb *= w > 0.0 ? s / w : 1.0;
   if (c.a > 0.002) c.rgb = mix(c.rgb, grade(c.rgb / c.a) * c.a, 1.0 - far);
   c.rgb += texture2D(tBloom, vUv).rgb * uBloom;
   // un grain de photo, très fin, qui bouge : il casse aussi les bandes des dégradés (lumière d'une lampe sur un mur)
