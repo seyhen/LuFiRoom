@@ -6,6 +6,7 @@ import { skin } from '../../materials'
 import { Part, SPH, SPH_LO, cyl, rbox, type V3 } from '../../parts'
 import { LIVE, Static } from '../../Static'
 import { reduceMotion, useSquash } from '../../anim'
+import { useNightGlow } from '../../glb'
 import { isActive, useStore } from '../../../state/store'
 import { O } from './materials'
 import { groundY } from './ground'
@@ -127,7 +128,10 @@ export function KneelingCamel({ at, ry }: { at: [number, number]; ry: number }) 
     body.current.scale.y = 1 + Math.sin(S.breath) * 0.012 * S.amp
   })
   const geo = useMemo(() => blob(BODY, { h: 0.04, k: 0.08 }), [])
-  const skinMat = useMemo(() => skin({ roughness: 0.9, clearcoat: 0 }), [])
+  // la nuit, la lampe de la tente l'éclaire de dos : sans une lueur de son pelage, il sortait en silhouette noire devant la tente
+  const skinMat = useMemo(() => skin({ roughness: 0.9, clearcoat: 0, emissive: TAN, emissiveIntensity: 0 }), [])
+  useEffect(() => () => skinMat.dispose(), [skinMat])
+  useNightGlow(skinMat, 0, 0.22)
   const cover = useMemo(() => drape(), [])
   useEffect(() => () => cover.dispose(), [cover])
   // la longe : du licol, elle tombe en courbe jusqu'au sable et y traîne (droite et arrêtée en l'air sur un nœud, elle faisait sucette)

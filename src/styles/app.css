@@ -190,8 +190,9 @@ html.night .shared .go { color: #12102a }
 .rooms-sheet button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent) }
 .rooms-sheet button:focus-visible { outline: 2px solid var(--accent) }
 @media (min-width: 700px) { .rooms-sheet { grid-template-columns: repeat(3, 1fr); width: 560px } }
-.rooms { display: flex; gap: 6px; pointer-events: auto; overflow-x: auto; scrollbar-width: none;
-  /* toute la largeur de l'écran (sous le titre et les outils), sans élargir le titre : `contain: inline-size` la sort du calcul de sa largeur */
+.rooms { display: flex; flex: none; gap: 6px; pointer-events: auto; overflow-x: auto; scrollbar-width: none;
+  /* toute la largeur de l'écran (sous le titre et les outils), sans élargir le titre : `contain: inline-size` la sort du calcul de sa largeur,
+     `flex: none` l'empêche de rétrécir à la largeur du titre (elle faisait 116 px en 390 et coupait « Laverie de nuit », 2026-12-15) */
   width: calc(100vw - 32px - 38px); max-width: calc(100vw - 32px - 38px); contain: inline-size;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 24px), transparent); padding-right: 24px }
 .rooms::-webkit-scrollbar { display: none }

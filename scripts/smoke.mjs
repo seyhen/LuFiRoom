@@ -216,6 +216,9 @@ async function testRoom(page, vp, room, problems) {
       await page.waitForFunction((el) => el.getAttribute('aria-pressed') === 'false', await noiseToggle.elementHandle(), { timeout: 30_000 })
       mark('bruit')
     }
+    // le panneau se referme (Échap, comme un toucher à côté) : ouvert, il couvre la droite de la ligne des pièces et la puce suivante ne se clique plus
+    await page.keyboard.press('Escape')
+    await page.locator('.nz-pop').waitFor({ state: 'detached', timeout: 10_000 })
   } catch (e) {
     errs.push(String(e.message ?? e).split('\n')[0])
   }
