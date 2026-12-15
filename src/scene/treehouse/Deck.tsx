@@ -5,6 +5,7 @@ import { SPH_MID as SPH } from '../igloo/spheres'
 import { Part, cyl, rrPath, worldUV, type V3 } from '../parts'
 import { puff } from '../igloo/puff'
 import { T } from './materials'
+import { WOOD, useBaked } from './baked'
 import { BRIDGE, DECK, LADDER, LIMB, POSTS, ROOF, TRUNK, roofY } from './layout'
 
 const HOLE = TRUNK.r + 0.09 // le jour laissé autour du tronc : le chêne grandit, la cabane ne le serre pas
@@ -154,23 +155,6 @@ export function Deck() {
 
 /** L'échelle de corde qui pend du bord de droite, dans l'ouverture du garde-corps : deux cordes, des barreaux de bois rond. */
 export function RopeLadder() {
-  const x = DECK.x1 + 0.1, zA = LADDER.z0 + 0.2, zB = LADDER.z1 - 0.2
-  const sides = useMemo(
-    () => [zA, zB].map((z) => puff([new Vector3(x - 0.12, 0.05, z), new Vector3(x + 0.03, -0.12, z), new Vector3(x + 0.06, -1.2, z), new Vector3(x + 0.04, -2.4, z)], () => 0.016, { n: 30, radial: 6 })),
-    [x, zA, zB],
-  )
-  return (
-    <>
-      {sides.map((g, i) => <Part key={i} geometry={g} m={T.rope} castShadow={false} />)}
-      {Array.from({ length: 7 }, (_, i) => {
-        const y = -0.35 - i * 0.3
-        return (
-          <group key={i} position={[x + 0.055, y, (zA + zB) / 2]}>
-            <Part geo={cyl(0.03, 0.03, zB - zA + 0.1, 10)} m={i === 3 ? T.plankDark : T.plank} rotation-x={Math.PI / 2} />
-            {[zA, zB].map((z) => <Part key={z} geo={SPH} m={T.rope} scale={0.035} p={[0, 0, z - (zA + zB) / 2]} castShadow={false} />)}
-          </group>
-        )
-      })}
-    </>
-  )
+  const { geo, m } = useBaked('ladder', WOOD, 1.08)
+  return <Part geo={geo} m={m} />
 }

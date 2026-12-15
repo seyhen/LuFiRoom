@@ -4,15 +4,8 @@ import { Cat } from '../objects/Cat'
 import { T } from './materials'
 import { Garment } from '../objects/Garment'
 import { Leaf } from '../nature/Leaf'
-import { Vessel, innerR } from '../igloo/Vessel'
-import { LatheGeometry, Vector2 } from 'three'
-
-const lathe = (pts: number[][], seg = 26) => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), seg)
-// les boîtes à chapeaux : corps tourné (pied débordant, carton) et couvercle à rebord bombé
-const HAT_BODY = lathe([[0.001, 0], [0.214, 0], [0.222, 0.012], [0.218, 0.28], [0.001, 0.28]])
-const HAT_LID = lathe([[0.2, 0.262], [0.234, 0.268], [0.236, 0.31], [0.226, 0.332], [0.17, 0.345], [0.001, 0.348]])
-const HAT2_BODY = lathe([[0.001, 0], [0.152, 0], [0.16, 0.012], [0.158, 0.18], [0.001, 0.18]])
-const HAT2_LID = lathe([[0.145, 0.168], [0.17, 0.173], [0.172, 0.2], [0.16, 0.218], [0.001, 0.224]])
+import { Vessel } from '../igloo/Vessel'
+import { useTrain } from './models'
 
 /** Le tapis persan au milieu du compartiment, et sa frange. */
 export function PersianRug() {
@@ -95,49 +88,27 @@ export function ChessTable() {
   )
 }
 
-/** Une malle-cabine debout, grande ouverte comme une penderie : cintres et vêtements d'un côté, tiroirs de l'autre, étiquettes de voyage. */
+/** Une malle-cabine debout, grande ouverte comme une penderie (trunk.py) : tiroirs, laiton, étiquettes ; les cintres et vêtements restent ici. */
 export function SteamerTrunk() {
+  const [geo, m] = useTrain('trunk', 'glossy')
   return (
     <group position={[-1.2, 0, 2.55]} rotation-y={0.7}>
-      {/* la moitié penderie */}
-      <Part geo={rbox(0.55, 1.25, 0.5, 0.04)} m={T.leather} p={[-0.3, 0.63, 0]} />
-      <Part geo={rbox(0.48, 1.15, 0.02, 0.01)} m={T.velvetDark} p={[-0.3, 0.63, 0.26]} castShadow={false} />
-      <Part geo={cyl(0.01, 0.01, 0.44, 6)} m={T.brass} p={[-0.3, 1.12, 0.12]} rotation-z={Math.PI / 2} castShadow={false} />
+      <Part geo={geo} m={m} />
       {/* trois vêtements sur leurs cintres, vus de profil, serrés sur la tringle */}
-      {([[-0.43, T.mustard, 'shirt'], [-0.31, T.teal, 'dress'], [-0.19, T.cream, 'shirt']] as const).map(([x, m, kind], i) => (
-        <Garment key={i} kind={kind} p={[x, 1.09, 0.12]} r={[0, 0.5 + i * 0.25, 0]} s={0.82} m={m} hanger={T.mahoganyDark} />
+      {([[-0.43, T.mustard, 'shirt'], [-0.31, T.teal, 'dress'], [-0.19, T.cream, 'shirt']] as const).map(([x, mm, kind], i) => (
+        <Garment key={i} kind={kind} p={[x, 1.09, 0.12]} r={[0, 0.5 + i * 0.25, 0]} s={0.82} m={mm} hanger={T.mahoganyDark} />
       ))}
-      {/* la moitié aux tiroirs, ouverte en volet */}
-      <group position={[0.02, 0, 0.25]} rotation-y={-1.1}>
-        <Part geo={rbox(0.55, 1.25, 0.12, 0.04)} m={T.leather} p={[0.28, 0.63, 0]} />
-        {[0.3, 0.55, 0.8, 1.05].map((y) => (
-          <group key={y}>
-            <Part geo={rbox(0.46, 0.2, 0.02, 0.01)} m={T.canvas} p={[0.28, y, 0.07]} castShadow={false} />
-            <Part geo={SPH} m={T.brass} scale={0.015} p={[0.28, y, 0.09]} castShadow={false} />
-          </group>
-        ))}
-      </group>
-      {/* les coins de laiton, les étiquettes */}
-      {[0.06, 1.2].map((y) => (
-        <Part key={y} geo={rbox(0.57, 0.04, 0.52, 0.01)} m={T.brass} p={[-0.3, y, 0]} castShadow={false} />
-      ))}
-      {[[-0.5, 0.95, T.stickerA], [-0.35, 0.4, T.stickerC], [-0.15, 0.75, T.stickerB]].map(([z, y, m], i) => (
-        <Part key={i} geo={cyl(0.07, 0.07, 0.006, 16)} m={m as typeof T.teal} p={[-0.58, y as number, (z as number) + 0.3]} rotation-z={Math.PI / 2} castShadow={false} />
-      ))}
-      <Part geo={rbox(0.006, 0.12, 0.18, 0.004)} m={T.stickerD} p={[-0.58, 0.6, -0.12]} castShadow={false} />
     </group>
   )
 }
 
 /** Le chat roux du voyage, roulé en boule dans son panier d'osier sur le tapis. */
 export function CatBasket() {
+  const [basket, basketM] = useTrain('basket')
   return (
     <>
       <group position={[-0.45, 0, 0.2]}>
-        {/* le panier est ouvert : paroi, dedans, fond, bourrelet ; le plaid est au fond, sous le chat, un coin dépasse du bord */}
-        <Vessel p={[0, 0, 0]} rt={0.4} rb={0.34} h={0.2} m={T.wicker} inner={T.wickerIn} t={0.012} />
-        <Part geo={cyl(innerR(0.4, 0.34, 0.2, 0.1, 0.012), innerR(0.4, 0.34, 0.2, 0.1, 0.012), 0.05, 22)} m={T.plaidLight} p={[0, 0.095, 0]} castShadow={false} />
-        <Part geo={rbox(0.2, 0.025, 0.14, 0.012)} m={T.plaidLight} p={[0.33, 0.185, 0.16]} rotation={[0.35, 0.5, -0.3]} castShadow={false} />
+        <Part geo={basket} m={basketM} />
       </group>
       <Cat position={[-0.5, 0.12, 0.16]} rotation={0.5} coat={{ fur: T.ginger, light: T.gingerLight, dark: T.gingerDark }} />
     </>
@@ -146,6 +117,7 @@ export function CatBasket() {
 
 /** Un bouquet de lilas et de marguerites dans un vase de cristal, sur la commode ; et une pile de livres au pied des couchettes. */
 export function Flowers() {
+  const [hats, hatsM] = useTrain('hatboxes')
   return (
     <>
       <group position={[-2.6, 0.76, 2.05]}>
@@ -189,19 +161,7 @@ export function Flowers() {
       ))}
       {/* les boîtes à chapeaux, dans l'angle du fond à droite, loin de la valise ouverte */}
       <group position={[2.55, 0, 2.5]}>
-        {/* la grande boîte : corps tourné, couvercle rouge à rebord, ruban doré noué, étiquette de voyage ; la petite repose entièrement dessus */}
-        <Part geo={HAT_BODY} m={T.cream} />
-        <Part geo={HAT_LID} m={T.velvet} castShadow={false} />
-        <Part geo={cyl(0.2255, 0.2255, 0.018, 22)} m={T.gold} p={[0, 0.2, 0]} castShadow={false} />
-        <Part geo={SPH} m={T.gold} scale={[0.03, 0.022, 0.03]} p={[0.0, 0.2, 0.226]} castShadow={false} />
-        <Part geo={cyl(0.07, 0.07, 0.006, 16)} m={T.stickerA} p={[0.14, 0.13, 0.17]} rotation={[Math.PI / 2, 0, 0]} rotation-z={-0.65} castShadow={false} />
-        <Part geo={rbox(0.05, 0.018, 0.018, 0.006)} m={T.gold} p={[-0.17, 0.355, 0.08]} rotation-y={0.5} castShadow={false} />
-        <group position={[0.03, 0.346, 0.02]}>
-          <Part geo={HAT2_BODY} m={T.teal} />
-          <Part geo={HAT2_LID} m={T.gold} castShadow={false} />
-          <Part geo={SPH} m={T.gold} scale={0.025} p={[0, 0.2, 0]} castShadow={false} />
-          <Part geo={cyl(0.1, 0.1, 0.006, 16)} m={T.stickerC} p={[0.11, 0.07, 0.12]} rotation={[Math.PI / 2, 0, 0]} rotation-z={-0.6} castShadow={false} />
-        </group>
+        <Part geo={hats} m={hatsM} />
       </group>
     </>
   )

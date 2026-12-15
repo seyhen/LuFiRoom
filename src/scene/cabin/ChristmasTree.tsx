@@ -2,10 +2,11 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, CatmullRomCurve3, Color, ExtrudeGeometry, LatheGeometry, Shape, TubeGeometry, Vector2, Vector3, type InstancedMesh, type Sprite } from 'three'
 import { TAU, smooth } from '../../math'
-import { Batch, Part, SPH, cyl, noRay, type Item } from '../parts'
+import { Batch, Part, SPH, noRay, type Item } from '../parts'
 import { mood, reduceMotion } from '../anim'
 import { glowTex } from '../textures'
 import { C } from './materials'
+import { useBaked } from './models'
 
 const POS = [-2.0, 0, 2.0] as const
 
@@ -85,7 +86,7 @@ const hash = (i: number) => {
   const v = Math.sin(i * 12.9898) * 43758.5453
   return v - Math.floor(v)
 }
-// Chaque étage est une jupe lisse dont le bord bas forme des lobes qui retombent (style gummy : rien de pointu, pas d'écailles).
+// Chaque étage est une jupe lisse dont le bord bas forme des lobes qui retombent (style gummy : rien de pointu, pas d'écailles). Le modèle de Blender reprend ces lobes.
 const LOBES = 7, DROP = 0.14
 /** La déformation des lobes en un point du profil (rayon x, hauteur y dans l'étage) à l'angle `a` : le rayon et la hauteur. */
 const lobe = (t: Tier, phase: number, x: number, y: number, a: number) => {
@@ -93,21 +94,6 @@ const lobe = (t: Tier, phase: number, x: number, y: number, a: number) => {
   const l = 0.5 + 0.5 * Math.cos(a * LOBES + phase), f = Math.max(0, 1 - y / (t.h * 0.5))
   return [x * (1 + 0.1 * l * f), y - DROP * l * l * f] as const
 }
-const lobed = (g: LatheGeometry, t: Tier, phase: number) => {
-  const c = g.clone(), p = c.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
-    if (Math.hypot(x, z) < t.r * 0.8) continue
-    const l = 0.5 + 0.5 * Math.cos(Math.atan2(z, x) * LOBES + phase), f = Math.max(0, 1 - y / (t.h * 0.5))
-    const k = 1 + 0.1 * l * f
-    p.setXYZ(i, x * k, y - DROP * l * l * f, z * k)
-  }
-  c.computeVertexNormals()
-  return c
-}
-const skirts = tiers.map((g, i) => lobed(g, TIERS[i], i * 0.55))
-const SKIN = [C.firCore, C.pine, C.pine, C.pine]
-
 /**
  * Rayon du sapin à la hauteur y dans la direction `a` (le plus large des étages à cette hauteur), lobes compris : la guirlande
  * suit la vraie surface, posée sur les bosses comme dans les creux (avec le profil lisse, elle flottait devant les lobes).
@@ -159,6 +145,7 @@ export function twinkle(mesh: InstancedMesh, base: Color[], t: number) {
 
 /** Le sapin : étages arrondis, boules, guirlande qui scintille (plus vive la nuit), étoile dorée, jupe de sapin. */
 export function ChristmasTree() {
+  const [body, needles] = useBaked('tree', { roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.3 })
   const lights = useRef<InstancedMesh>(null!), glow = useRef<Sprite>(null!), starGlow = useRef<Sprite>(null!)
   useFrame(({ clock }) => {
     const n = smooth(mood.night)
@@ -169,13 +156,8 @@ export function ChristmasTree() {
   })
   return (
     <group>
-      {/* jupe de sapin : crème bordée, canneberge au centre */}
-      <mesh geometry={cyl(0.96, 0.96, 0.03, 40)} material={C.wool} position={[POS[0], 0.015, POS[2]]} receiveShadow />
-      <mesh geometry={cyl(0.84, 0.86, 0.04, 40)} material={C.cranberry} position={[POS[0], 0.02, POS[2]]} receiveShadow />
-      <Part geo={cyl(0.12, 0.15, 0.58, 14)} m={C.bark} p={[POS[0], 0.29, POS[2]]} />
-      {skirts.map((g, i) => (
-        <Part key={i} geo={g} m={SKIN[i]} p={[POS[0], TIERS[i].y, POS[2]]} />
-      ))}
+      {/* les étages, le tronc et la jupe de feutre viennent de Blender (scripts/blender/cabin/tree.py) ; mêmes lobes que `envelope` */}
+      <Part geo={body} m={needles} p={[POS[0], 0, POS[2]]} />
       <Part geo={garland} m={C.gold} castShadow={false} />
       <Batch geo={SPH} m={C.tint} items={baubles} />
       <Batch ref={lights} geo={SPH} m={C.bulb} items={bulbs} />

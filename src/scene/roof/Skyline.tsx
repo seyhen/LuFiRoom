@@ -7,6 +7,7 @@ import { snowTop } from '../snowTop'
 import { Part, SPH, cyl, rbox } from '../parts'
 import { mood, useSquash } from '../anim'
 import { LIVE, Static } from '../Static'
+import { WoodTank } from './out/NycGear'
 import { R } from './materials'
 
 type Kind = 'flat' | 'deco' | 'spire' | 'needle' | 'tank'
@@ -61,17 +62,7 @@ function Tower({ x, z, w, d, h, m, kind, seed, far }: { x: number; z: number; w:
         </>
       )}
       {kind === 'needle' && <Part geo={cyl(0.015, 0.03, 0.9, 6)} m={mat} p={[0, h + 0.45, 0]} castShadow={false} />}
-      {kind === 'tank' && (
-        <group position={[w * 0.15, h, 0]}>
-          {[-0.12, 0.12].map((dx) => (
-            <Part key={dx} geo={cyl(0.012, 0.012, 0.3, 4)} m={R.steel} p={[dx, 0.15, 0]} castShadow={false} />
-          ))}
-          <Part geo={cyl(0.2, 0.2, 0.36, 14)} m={R.stave} p={[0, 0.48, 0]} castShadow={false} />
-          <Part m={R.steel} p={[0, 0.76, 0]} castShadow={false}>
-            <coneGeometry args={[0.22, 0.2, 14]} />
-          </Part>
-        </group>
-      )}
+      {kind === 'tank' && <WoodTank p={[w * 0.15, h, 0]} s={0.3} />}
     </group>
   )
 }

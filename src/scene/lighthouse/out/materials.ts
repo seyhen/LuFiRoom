@@ -1,4 +1,4 @@
-import { AdditiveBlending, BackSide, DoubleSide, LinearFilter, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping, SpriteMaterial } from 'three'
+import { AdditiveBlending, BackSide, DoubleSide, LinearFilter, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping, SpriteMaterial, type Texture } from 'three'
 import { far } from '../../materials'
 import { canvasTex, seeded } from '../../paint'
 import { skyFade } from '../../outdoor'
@@ -110,6 +110,9 @@ const outVeil = <T extends MeshStandardMaterial>(m: T, snow: [number, number?, n
 const cliff = (c: number) => farStone(c, { map: strataTex })
 /** La roche des falaises d'un seul volume : les strates sont peintes dans les sommets, aucune texture (ses UV sont vues de dessus). */
 const granite = () => far(0xffffff, { vertexColors: true, roughness: 0.88 })
+
+/** Le matériau d'un modèle Blender du dehors (la barque) : sa texture cuite, léger, fondu dans le ciel du large. */
+export const bakedOut = (map: Texture | null, normalMap: Texture | null) => out(far(0xffffff, { map, normalMap, vertexColors: !map, roughness: 0.42, side: DoubleSide }))
 
 export const swell = swellTex
 export const foam = foamTex

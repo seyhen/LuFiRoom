@@ -1,49 +1,8 @@
-import { Color, ExtrudeGeometry, LatheGeometry, Shape, Vector2 } from 'three'
-import { blob, box, cone, ell } from '../blob'
-import { Part, SPH, cyl, type V3 } from '../parts'
+import { ExtrudeGeometry, LatheGeometry, Shape, Vector2 } from 'three'
+import { Part, SPH, type V3 } from '../parts'
 import { Static } from '../Static'
 import { D } from './materials'
-import { K } from './skins'
-
-// Les coussins et le traversin, d'une seule peau molle (refonte 2026-12-02) : un corps bombé, quatre oreilles aux coins, un creux au bouton
-// central ; les motifs sont peints sur les sommets (bandes d'ikat dégradées, semis de petites fleurs).
-const CREAM = new Color(0xefe0bc), TERRA = new Color(0xb5532c), INDIGO = new Color(0x2a417d), MUSTARD = new Color(0xd79a2c), TEAL = new Color(0x2f8a86)
-const wob = (z: number, x: number) => Math.sin(x * 21 + z * 5) * 0.012 + Math.sin(x * 47) * 0.006
-const IKAT = (p: { x: number; z: number }, c: Color) => {
-  const z = (p.z + 0.31 + wob(p.z, p.x)) / 0.62, t = ((z % 1) + 1) % 1
-  if (t < 0.2) return c.copy(TERRA)
-  if (t < 0.3) return c.copy(CREAM)
-  if (t < 0.52) return c.copy(INDIGO)
-  if (t < 0.62) return c.copy(CREAM)
-  if (t < 0.84) return c.copy(MUSTARD)
-  return c.copy(CREAM)
-}
-const pillow = (paint: (p: { x: number; z: number; y: number }, c: Color) => Color, color: number) =>
-  blob(
-    [
-      box([0, 0.058, 0], [0.31, 0.052, 0.31], 0.05, { color }),
-      ell([0, 0.078, 0], [0.26, 0.052, 0.26], { color, k: 0.08 }),
-      ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ell([x * 0.285, 0.055, z * 0.285], [0.05, 0.045, 0.05], { color, k: 0.04 }))),
-      ell([0, 0.135, 0], [0.04, 0.02, 0.04], { op: 'sub', k: 0.03 }),
-    ],
-    { h: 0.018, k: 0.05, paint },
-  )
-const CUSHION_A = pillow((p, c) => IKAT(p, c), 0xefe0bc)
-const FLOWERS = (p: { x: number; z: number }, c: Color) => {
-  const gx = Math.round(p.x / 0.1), gz = Math.round(p.z / 0.1), dx = p.x - gx * 0.1, dz = p.z - gz * 0.1
-  return (gx + gz) % 2 === 0 && Math.hypot(dx, dz) < 0.026 ? c.copy(Math.hypot(dx, dz) < 0.012 ? MUSTARD : CREAM) : c.copy(TEAL)
-}
-const CUSHION_B = pillow((p, c) => FLOWERS(p, c), 0x2f8a86)
-const BOLSTER = blob(
-  [
-    cone([-0.27, 0, 0], [0.27, 0, 0], 0.1, 0.1, { color: 0x2f8a86 }),
-    ...[-1, 1].map((s) => cone([s * 0.27, 0, 0], [s * 0.35, 0, 0], 0.1, 0.045, { color: 0xb5532c, k: 0.03 })),
-  ],
-  {
-    h: 0.014, k: 0.04,
-    paint: (p, c) => (Math.abs(p.x) > 0.3 ? c.copy(TERRA) : Math.abs(p.x) > 0.235 && Math.abs(p.x) < 0.27 ? c.copy(MUSTARD) : FLOWERS({ x: p.x * 0.9, z: p.y * 1.3 + p.z * 0.9 }, c)),
-  },
-)
+import { CLOTH, useBaked } from './baked'
 
 /** Le grand tapis (3,2 × 2,4) et le petit tapis de prière (0,95 × 1,4), à plat sur le sable : la frange est découpée par la transparence. */
 export function Rugs() {
@@ -59,36 +18,26 @@ export function Rugs() {
   )
 }
 
-/** Un coussin de sol carré : le corps rembourré aux quatre oreilles et au bouton creusé, un bouton, quatre glands aux coins. */
+/**
+ * Un coussin de sol carré (modèle Blender `cushion_a` : bandes d'ikat, ou `cushion_b` : turquoise à fleurs) : le corps rembourré aux quatre
+ * oreilles, le bouton creusé, quatre glands aux coins. `s` : l'échelle (0,62 : la taille du modèle).
+ */
 export function Cushion({ position, ry = 0, s = 0.62, m = D.cushionA, tilt = 0 }: { position: V3; ry?: number; s?: number; m?: typeof D.cushionA; tilt?: number }) {
   const k = s / 0.62
-  const geo = m === D.cushionB ? CUSHION_B : CUSHION_A
+  const [geo, mat] = useBaked(m === D.cushionB ? 'cushion_b' : 'cushion_a', CLOTH)
   return (
     <group position={position} rotation={[tilt, ry, 0]}>
-      <Part geo={geo} m={K.fabric} scale={[k, 1, k]} />
-      <Part geo={SPH} m={D.tassel} scale={0.016} p={[0, 0.118, 0]} castShadow={false} />
-      {[-1, 1].flatMap((x) => [-1, 1].map((z) => (
-        <group key={`${x}${z}`} position={[x * s * 0.46, 0.04, z * s * 0.46]}>
-          <Part geo={SPH} m={D.tassel} scale={0.022} castShadow={false} />
-          <Part m={D.tassel} p={[x * 0.014, -0.036, z * 0.014]} rotation-x={Math.PI} castShadow={false}><coneGeometry args={[0.024, 0.06, 8]} /></Part>
-        </group>
-      )))}
+      <Part geo={geo} m={mat} scale={[k, 1, k]} />
     </group>
   )
 }
 
-/** Un traversin : un long boudin d'étoffe à fleurs, deux bouts froncés d'un côté terre cuite, ligatures et glands, couché sur le sol. */
+/** Un traversin (modèle Blender `bolster`) : un long boudin turquoise à fleurs, deux bouts froncés terre cuite, ligatures et glands, couché sur le sol. */
 export function Bolster({ position, ry = 0 }: { position: V3; ry?: number }) {
+  const [geo, mat] = useBaked('bolster', CLOTH)
   return (
     <group position={position} rotation-y={ry}>
-      <Part geo={BOLSTER} m={K.fabric} p={[0, 0.1, 0]} />
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <Part geo={cyl(0.058, 0.058, 0.016, 12)} m={D.tassel} p={[s * 0.345, 0.1, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-          <Part geo={SPH} m={D.tassel} scale={0.03} p={[s * 0.37, 0.1, 0]} castShadow={false} />
-          <Part m={D.tassel} p={[s * 0.39, 0.1, 0]} rotation-z={-s * Math.PI / 2} castShadow={false}><coneGeometry args={[0.026, 0.07, 8]} /></Part>
-        </group>
-      ))}
+      <Part geo={geo} m={mat} />
     </group>
   )
 }

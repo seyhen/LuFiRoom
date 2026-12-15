@@ -1,7 +1,6 @@
 import { TAU } from '../../math'
 import { Part, SPH, cyl, type V3 } from '../parts'
 import { Fern } from '../nature/Fern'
-import { Foliage } from '../nature/Foliage'
 import { Leaf } from '../nature/Leaf'
 import { Rosette } from '../nature/Rosette'
 import { Vines } from '../nature/Vines'
@@ -65,6 +64,12 @@ export function Monstera({ position, s = 1 }: { position: V3; s?: number }) {
   )
 }
 
+// les feuilles du citronnier : une spirale dorée sur une demi-sphère aplatie, chacune tournée vers l'extérieur et un peu relevée
+const CROWN = Array.from({ length: 84 }, (_, i) => {
+  const t = (i + 0.5) / 84, ph = i * 2.39996, ct = 1 - 1.55 * t, st = Math.sqrt(1 - ct * ct), r = 0.34 + 0.2 * ((i * 7) % 5) / 4
+  const x = r * st * Math.cos(ph), y = 1.18 + r * ct * 0.85 - 0.05, z = r * st * Math.sin(ph)
+  return { p: [x, y, z] as V3, ry: Math.atan2(x, z) + (((i * 5) % 7) - 3) * 0.08, tilt: Math.asin(Math.max(-1, Math.min(1, ct * 0.85))) * 0.8 - 0.15 + ((i * 3) % 4) * 0.06, w: 0.052, l: 0.15 + (i % 3) * 0.02, dark: i % 3 === 0 }
+})
 const COPPER = turn([[0.001, 0], [0.21, 0], [0.245, 0.02], [0.285, 0.12], [0.3, 0.24], [0.285, 0.36], [0.292, 0.41], [0.31, 0.43], [0.305, 0.445], [0.285, 0.44], [0.27, 0.4], [0.268, 0.34]], 36)
 /** Un citronnier en pot : un tronc grêle, un houppier rond, des citrons jaunes, un grand pot de cuivre. */
 export function LemonTree({ position }: { position: V3 }) {
@@ -81,9 +86,12 @@ export function LemonTree({ position }: { position: V3 }) {
       <Part geo={cyl(0.03, 0.045, 1.0, 8)} m={G.lacquer} p={[0, 0.8, 0]} />
       <Part geo={cyl(0.015, 0.02, 0.4, 6)} m={G.lacquer} p={[0.12, 1.2, 0]} rotation-z={-0.8} castShadow={false} />
       <Part geo={cyl(0.015, 0.02, 0.4, 6)} m={G.lacquer} p={[-0.12, 1.15, 0.05]} rotation-z={0.8} castShadow={false} />
-      <Foliage v={2} p={[0, 1.0, 0]} s={[0.55, 0.55, 0.55]} m={G.lemonLeaf} />
-      <Foliage v={4} p={[0.3, 1.2, 0.05]} s={[0.3, 0.3, 0.3]} m={G.lemonLeaf} ry={1} />
-      <Foliage v={1} p={[-0.3, 1.15, 0]} s={[0.28, 0.28, 0.28]} m={G.lemonLeaf} ry={2} />
+      {/* le houppier : de vraies feuilles ovales qui rayonnent en couronne autour des branches, plus serrées au cœur */}
+      {CROWN.map(({ p, ry, tilt, w, l, dark }, i) => (
+        <group key={i} position={p} rotation-y={ry}>
+          <Leaf kind="ovate" r={[-tilt, 0, 0]} w={w} l={l} m={dark ? G.leafDark : G.leaf} />
+        </group>
+      ))}
       {[[0.3, 1.15, 0.38], [-0.28, 1.35, 0.3], [0.1, 1.6, 0.4], [-0.4, 1.1, -0.1], [0.4, 1.4, -0.25]].map(([x, y, z], i) => (
         <Part key={i} geo={SPH} m={G.lemon} scale={[0.07, 0.085, 0.07]} p={[x, y, z]} castShadow={false} />
       ))}

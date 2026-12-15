@@ -6,6 +6,8 @@ import { Part, SPH, cyl, noRay } from '../parts'
 import { mood, useSquash, useWorldPointSize } from '../anim'
 import { bulbGlowTex } from '../textures'
 import { R } from './materials'
+import { useFlat } from './models'
+import { useGlb } from '../glb'
 
 // La guirlande guinguette part du coin de la cage d'escalier vers trois poteaux, et pend entre eux. Le poteau de devant est au
 // coin de la terrasse, loin du fil à linge (il était planté au milieu des draps) et devant rien.
@@ -24,15 +26,21 @@ const dummy = new Object3D()
  * Allumée un peu le jour, vive la nuit ; une lumière chaude pour toute la terrasse.
  */
 export function StringLights() {
+  // l'ampoule de verre à col et sa douille viennent de Blender (scripts/blender/roof/festoon.py)
+  const bulbGeo = useGlb('roof', 'bulb'), [socketGeo, socketM] = useFlat('socket', { roughness: 0.35, clearcoat: 0.4 })
+  const sockets = useRef<InstancedMesh>(null!)
   const bulbs = useRef<InstancedMesh>(null!), glow = useRef<PointsMaterial>(null!), light = useRef<PointLight>(null!), pole = useRef<Group>(null!)
   useWorldPointSize(glow, 0.5)
   useSquash('lamp', pole)
   useLayoutEffect(() => {
     BULBS.forEach((b, i) => {
-      dummy.position.copy(b); dummy.scale.set(0.05, 0.065, 0.05); dummy.updateMatrix()
+      dummy.position.copy(b); dummy.scale.setScalar(1.15); dummy.updateMatrix()
       bulbs.current.setMatrixAt(i, dummy.matrix)
+      dummy.position.y += 0.08; dummy.updateMatrix()
+      sockets.current.setMatrixAt(i, dummy.matrix)
     })
     bulbs.current.instanceMatrix.needsUpdate = true
+    sockets.current.instanceMatrix.needsUpdate = true
   }, [])
   useFrame(({ clock }) => {
     const e = smooth(mood.night)
@@ -45,7 +53,8 @@ export function StringLights() {
       {wires.map((w, i) => (
         <mesh key={i} geometry={w} material={R.steel} raycast={noRay} />
       ))}
-      <instancedMesh ref={bulbs} args={[SPH, R.bulb, BULBS.length]} raycast={noRay} />
+      <instancedMesh ref={sockets} args={[socketGeo, socketM, BULBS.length]} raycast={noRay} />
+      <instancedMesh ref={bulbs} args={[bulbGeo, R.bulb, BULBS.length]} raycast={noRay} />
       <points geometry={glowGeo} raycast={noRay}>
         <pointsMaterial ref={glow} map={bulbGlowTex} sizeAttenuation={false} blending={AdditiveBlending} transparent depthWrite={false} />
       </points>

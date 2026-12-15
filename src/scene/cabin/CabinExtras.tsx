@@ -4,6 +4,7 @@ import { M } from '../materials'
 import { Batch, Part, SPH, cyl, rbox, worldUV, type Item } from '../parts'
 import { makeCanvas } from '../textures'
 import { C } from './materials'
+import { useBaked } from './models'
 
 // Une boîte à angles vifs (12 triangles) pour les petites pièces dont le congé ne se verrait pas : repères, aiguilles, sangles.
 const boxes = new Map<string, BoxGeometry>()
@@ -169,36 +170,12 @@ export function CuckooClock() {
 }
 
 // ---- Un banc à bottes : planche d'assise, montants, claie du bas où sèchent deux paires de bottes, un plaid plié et un bonnet.
-const boot = (() => {
-  const sh = new Shape()
-  sh.moveTo(-0.075, 0)
-  sh.lineTo(0.12, 0)
-  sh.bezierCurveTo(0.155, 0, 0.165, 0.035, 0.14, 0.06)
-  sh.bezierCurveTo(0.12, 0.09, 0.085, 0.1, 0.055, 0.13)
-  sh.lineTo(0.05, 0.3)
-  sh.lineTo(-0.062, 0.3)
-  sh.lineTo(-0.072, 0.1)
-  sh.bezierCurveTo(-0.082, 0.06, -0.082, 0.02, -0.075, 0)
-  const g = new ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.014, bevelSegments: 2, curveSegments: 5 })
-  g.translate(0, 0, -0.03)
-  g.rotateY(-Math.PI / 2)
-  return g
-})()
-const BOOTS: Item[] = [
-  { p: [-0.24, 0.17, 0.0], s: 1, r: [0, 0.1, 0], c: 0xd25c72 },
-  { p: [-0.12, 0.17, 0.02], s: 1, r: [0, -0.06, 0], c: 0xd25c72 },
-  { p: [0.12, 0.17, 0.0], s: 1, r: [0, 0.08, 0], c: 0x3f9474 },
-  { p: [0.24, 0.17, -0.02], s: 1, r: [0, -0.12, 0], c: 0x3f9474 },
-]
-const CUFFS: Item[] = BOOTS.map((b) => ({ p: [b.p[0], b.p[1] + 0.29, b.p[2] - 0.006], s: [0.052, 0.045, 0.052] as [number, number, number] }))
-const SOLES: Item[] = BOOTS.map((b) => ({ p: [b.p[0], b.p[1] + 0.008, b.p[2] + 0.028], s: [0.062, 0.026, 0.235] as [number, number, number] }))
-
+// Le banc et les bottes (revers de laine, lacets, semelles, neige fondue) viennent de Blender (scripts/blender/cabin/bootbench.py) ; le plaid et le bonnet restent ici.
 export function BootBench() {
+  const [geo, m] = useBaked('bootbench', { roughness: 0.55, clearcoat: 0.3 })
   return (
     <group position={[2.35, 0, 2.88]} rotation-y={0}>
-      <Part geo={rbox(0.94, 0.06, 0.34, 0.025)} m={C.beam} p={[0, 0.44, 0]} />
-      <Part geo={sbox(0.9, 0.025, 0.3)} m={C.beam} p={[0, 0.15, 0]} />
-      {[-0.4, 0.4].map((x) => [-0.12, 0.12].map((z) => <Part key={`${x}${z}`} geo={sbox(0.06, 0.44, 0.06)} m={C.log} p={[x, 0.22, z]} />))}
+      <Part geo={geo} m={m} />
       {/* le plaid plié (deux couches, tartan) et le bonnet à pompon */}
       <Part geo={worldUV(rbox(0.46, 0.05, 0.28, 0.02), 0.5)} m={C.tartan} p={[-0.2, 0.495, 0.0]} rotation-y={0.06} />
       <Part geo={worldUV(rbox(0.4, 0.04, 0.26, 0.018), 0.5)} m={C.tartan} p={[-0.2, 0.54, 0.0]} rotation-y={-0.1} />
@@ -209,10 +186,6 @@ export function BootBench() {
         </Part>
         <Part geo={SPH} m={C.wool} scale={0.035} p={[0, 0.11, 0]} castShadow={false} />
       </group>
-      {/* sur la claie : les bottes (rangées par deux), leurs revers de laine et leurs semelles */}
-      <Batch geo={boot} m={C.tint} items={BOOTS} />
-      <Batch geo={cyl(1, 1, 1, 12)} m={C.wool} items={CUFFS} />
-      <Batch geo={rbox(1, 1, 1, 0.3)} m={C.cut} items={SOLES} />
     </group>
   )
 }

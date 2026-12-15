@@ -11,11 +11,11 @@ import { leafy } from '../nature/materials'
 import { DOT, S } from './materials'
 import { gummy } from '../materials'
 import { lathe } from './turned'
+import { useBaked, METAL } from './baked'
 
 const fernDark = leafy(0x3f8a74), fernLight = leafy(0x6fb89a)
 
-// Le piédestal du scaphandre : un socle moulé, un fût galbé, une corniche ; le pot de la fougère : un pot de cuivre tourné à lèvre roulée.
-const PEDESTAL = lathe([[0.0, 0], [0.34, 0], [0.35, 0.025], [0.33, 0.05], [0.3, 0.07], [0.26, 0.1], [0.215, 0.15], [0.2, 0.25], [0.205, 0.4], [0.225, 0.5], [0.26, 0.56], [0.3, 0.6], [0.31, 0.64], [0.29, 0.66], [0.0, 0.66]], 32)
+// Le pot de la fougère : un pot de cuivre tourné à lèvre roulée.
 const POT = lathe([[0.0, 0], [0.1, 0], [0.12, 0.02], [0.16, 0.1], [0.19, 0.2], [0.2, 0.27], [0.19, 0.3], [0.2, 0.31], [0.218, 0.32], [0.222, 0.336], [0.206, 0.348], [0.19, 0.336], [0.186, 0.31], [0.184, 0.27], [0.0, 0.265]], 26)
 const SAUCER = lathe([[0.0, 0], [0.2, 0], [0.26, 0.012], [0.28, 0.03], [0.268, 0.034], [0.24, 0.02], [0.0, 0.016]], 28)
 
@@ -25,47 +25,29 @@ const RUG = { x: 0.55, z: -0.1, r: 1.75 }
 /** Le verre bombé des hublots du scaphandre : bleu d'eau, très brillant, assez opaque pour se lire comme une vitre. */
 const helmetGlass = gummy(0x9fd6dc, { roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.6, emissive: 0x2a6a74, emissiveIntensity: 0.25 })
 
-/** Un scaphandre de cuivre sur son piédestal : casque rond, trois hublots vitrés et grillagés, collerette, boulons. */
+/**
+ * Un scaphandre de cuivre sur son piédestal (scripts/blender/submarine/helmet.py : piédestal cannelé, collerette, casque à boulons,
+ * bagues des hublots). Ici restent les verres bombés, l'intérieur sombre des hublots et la grille du hublot de face.
+ */
 function Helmet() {
+  const { geo, m } = useBaked('helmet', METAL)
   return (
     <group position={[-2.12, 0, 2.72]} rotation-y={0.8}>
-      <Part geo={PEDESTAL} m={S.wood} />
-      <Part geo={cyl(0.27, 0.27, 0.05, 28)} m={S.brass} p={[0, 0.685, 0]} castShadow={false} />
-      <Part m={S.brass} p={[0, 0.5, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-        <torusGeometry args={[0.226, 0.014, 8, 36]} />
-      </Part>
-      <Part m={S.brass} p={[0, 0.115, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-        <torusGeometry args={[0.25, 0.012, 8, 36]} />
-      </Part>
-      {/* une plaque de laiton vissée sur le fût : le nom du scaphandrier */}
-      <Part geo={rbox(0.14, 0.07, 0.015, 0.006)} m={S.brass} p={[0, 0.32, 0.205]} castShadow={false} />
+      <Part geo={geo} m={m} />
       <group position={[0, 0.98, 0]}>
-        <Part geo={cyl(0.27, 0.3, 0.1, 28)} m={S.brass} p={[0, -0.22, 0]} />
-        <Part geo={SPH} m={S.copper} scale={0.3} />
-        <Part m={S.brass} p={[0, -0.14, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.27, 0.018, 8, 36]} />
-        </Part>
         {/* les trois hublots : devant et de chaque côté, avec leur grille */}
         {[0, 0.9, -0.9].map((a, i) => (
           <group key={i} rotation-y={a}>
             <group position={[0, 0.02, 0.29]} scale={i ? 0.7 : 1}>
-              {/* l'intérieur sombre, le verre bombé qui dépasse de la bague, la bague et sa grille à trois barreaux */}
+              {/* l'intérieur sombre et le verre bombé qui dépasse de la bague (la bague est dans le modèle) */}
               <Part geo={SPH} m={S.iron} scale={[0.082, 0.082, 0.03]} p={[0, 0, -0.012]} castShadow={false} />
               <Part geo={SPH} m={helmetGlass} scale={[0.08, 0.08, 0.035]} p={[0, 0, 0.0]} castShadow={false} />
-              <Part m={S.brass} castShadow={false}>
-                <torusGeometry args={[0.09, 0.022, 8, 24]} />
-              </Part>
               {i === 0 && [-0.04, 0, 0.04].map((x) => (
                 <Part key={x} geo={cyl(0.008, 0.008, 0.17 - Math.abs(x) * 1.2, 6)} m={S.brassDull} p={[x, 0, 0.04]} castShadow={false} />
               ))}
             </group>
           </group>
         ))}
-        <Part geo={cyl(0.03, 0.03, 0.06, 10)} m={S.brass} p={[0, 0.3, 0]} castShadow={false} />
-        {Array.from({ length: 12 }, (_, i) => {
-          const a = (i / 12) * TAU
-          return <Part key={i} geo={DOT} m={S.brassDull} scale={0.016} p={[Math.cos(a) * 0.29, -0.2, Math.sin(a) * 0.29]} castShadow={false} />
-        })}
       </group>
     </group>
   )

@@ -5,76 +5,41 @@ import { Foliage } from '../nature/Foliage'
 import { Aloe } from './Planters'
 import { Vessel, innerR } from '../igloo/Vessel'
 import { Pot } from './Pot'
-
-/** Une bouteille de vin debout : corps, épaule arrondie, goulot, capsule et étiquette. `p` est son pied. */
-function WineBottle({ p, m = R.wine, s = 1 }: { p: [number, number, number]; m?: typeof R.wine; s?: number }) {
-  return (
-    <group position={p} scale={s}>
-      <Part geo={cyl(0.04, 0.04, 0.17, 16)} m={m} p={[0, 0.085, 0]} />
-      <Part geo={SPH} m={m} scale={[0.04, 0.035, 0.04]} p={[0, 0.17, 0]} castShadow={false} />
-      <Part geo={cyl(0.014, 0.018, 0.09, 12)} m={m} p={[0, 0.24, 0]} castShadow={false} />
-      <Part geo={cyl(0.017, 0.017, 0.045, 12)} m={R.brass} p={[0, 0.28, 0]} castShadow={false} />
-      {/* l'étiquette fait le tour du corps, un peu plus large que lui */}
-      <Part geo={cyl(0.042, 0.042, 0.07, 16)} m={R.label} p={[0, 0.08, 0]} castShadow={false} />
-    </group>
-  )
-}
+import { useBaked, useFlat } from './models'
 
 export { Sofa } from './Sofa'
 
-/** Un fauteuil Adirondack en bois peint, son dossier à lattes, ses larges accoudoirs. */
-function Adirondack({ position, rotation, m }: { position: [number, number, number]; rotation: number; m: typeof R.teal }) {
+/** Un fauteuil Adirondack en bois peint (modèle Blender : adirondack.py) : dossier en éventail, assise à lattes, larges accoudoirs, un coussin crème. */
+function Adirondack({ position, rotation, color }: { position: [number, number, number]; rotation: number; color: 'teal' | 'mustard' }) {
+  const [geo, m] = useBaked(`adirondack_${color}`, { roughness: 0.55, clearcoat: 0.2 }, 1.45)
   return (
     <group position={position} rotation-y={rotation}>
-      {[-0.28, 0.28].map((x) => (
-        <group key={x}>
-          <Part geo={rbox(0.06, 0.48, 0.07, 0.02)} m={m} p={[x, 0.24, 0.28]} />
-          <Part geo={rbox(0.06, 0.26, 0.07, 0.02)} m={m} p={[x, 0.13, -0.36]} />
-          <Part geo={rbox(0.05, 0.22, 0.05, 0.02)} m={m} p={[x * 1.15, 0.39, -0.18]} castShadow={false} />
-          <Part geo={rbox(0.05, 0.06, 0.8, 0.02)} m={m} p={[x, 0.22, -0.02]} rotation-x={-0.12} />
-          <Part geo={rbox(0.16, 0.045, 0.72, 0.02)} m={m} p={[x * 1.15, 0.5, 0.0]} />
-        </group>
-      ))}
-      <Part geo={rbox(0.58, 0.04, 0.62, 0.02)} m={m} p={[0, 0.3, 0.0]} rotation-x={-0.12} />
-      <group position={[0, 0.3, -0.3]} rotation-x={-0.45}>
-        {[-0.22, -0.11, 0, 0.11, 0.22].map((x) => (
-          <Part key={x} geo={rbox(0.1, 0.75 + (0.12 - Math.abs(x)) * 0.8, 0.035, 0.035)} m={m} p={[x, 0.38, 0]} rotation-z={-x * 0.35} />
-        ))}
-        <Part geo={rbox(0.62, 0.05, 0.04, 0.02)} m={m} p={[0, 0.2, -0.03]} castShadow={false} />
-      </group>
-      <Part geo={rbox(0.44, 0.08, 0.4, 0.04)} m={R.cushion} p={[0, 0.33, 0.02]} rotation-x={-0.1} />
+      <Part geo={geo} m={m} />
     </group>
   )
 }
 
 /** Le coin du feu : tapis rayé, deux fauteuils Adirondack, une caisse en guise de table avec du vin et une lanterne. */
 export function FireCorner() {
+  const [crate, crateM] = useBaked('crate_wine', { roughness: 0.6, clearcoat: 0.1 }, 1.4)
   return (
     <>
       <mesh material={R.rug} position={[-1.15, 0.008, 0.35]} rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[2.6, 3.0]} />
       </mesh>
-      <Adirondack position={[0.55, 0, -0.55]} rotation={-2.2} m={R.teal} />
-      <Adirondack position={[0.45, 0, 1.35]} rotation={-1.0} m={R.mustard} />
-      {/* caisse de bois, verres de vin, lanterne */}
+      <Adirondack position={[0.55, 0, -0.55]} rotation={-2.2} color="teal" />
+      <Adirondack position={[0.45, 0, 1.35]} rotation={-1.0} color="mustard" />
+      {/* caisse de bois (modèle Blender, avec sa bouteille debout), deux verres de vin, le bouchon tiré, lanterne */}
       <group position={[-1.75, 0, -1.25]}>
-        <Part geo={rbox(0.5, 0.42, 0.42, 0.03)} m={R.teak} p={[0, 0.21, 0]} />
-        {[[-0.08, 0.06], [0.1, -0.05]].map(([x, z], i) => (
-          <group key={i} position={[x, 0.42, z]}>
+        <Part geo={crate} m={crateM} />
+        {[[-0.1, -0.08], [0.14, -0.06]].map(([x, z], i) => (
+          <group key={i} position={[x, 0.45, z]}>
             <Part geo={cyl(0.03, 0.03, 0.006, 12)} m={R.glass} castShadow={false} />
             <Part geo={cyl(0.005, 0.005, 0.08, 6)} m={R.glass} p={[0, 0.04, 0]} castShadow={false} />
             <Part geo={cyl(0.032, 0.022, 0.06, 12)} m={R.wine} p={[0, 0.1, 0]} castShadow={false} />
           </group>
         ))}
-        <WineBottle p={[0.15, 0.42, 0.12]} />
-        {/* le bouchon tiré, posé à côté ; des lattes et la marque au pochoir sur les faces vues */}
-        <Part geo={cyl(0.012, 0.012, 0.035, 10)} m={R.label} p={[-0.16, 0.425, -0.12]} rotation-z={Math.PI / 2} castShadow={false} />
-        {[0.1, 0.21, 0.32].map((y) => (
-          <group key={y}>
-            <Part geo={rbox(0.46, 0.012, 0.012, 0.005)} m={R.log} p={[0, y, 0.215]} castShadow={false} />
-            <Part geo={rbox(0.012, 0.012, 0.38, 0.005)} m={R.log} p={[0.255, y, 0]} castShadow={false} />
-          </group>
-        ))}
+        <Part geo={cyl(0.012, 0.012, 0.035, 10)} m={R.label} p={[-0.14, 0.448, 0.12]} rotation-z={Math.PI / 2} castShadow={false} />
       </group>
       <Lantern position={[0.25, 0, -1.45]} />
       <Lantern position={[1.55, 0, 0.45]} />
@@ -103,18 +68,12 @@ export function Lantern({ position, scale = 1 }: { position: [number, number, nu
   )
 }
 
-/** Une caisse de bois à lattes au bout du canapé, la radio dessus. */
+/** Une grande caisse de bois à lattes au bout du canapé, le boombox dessus (modèle Blender : crates.py). */
 export function RadioCrate() {
+  const [geo, m] = useBaked('crate_radio', { roughness: 0.6, clearcoat: 0.1 }, 1.4)
   return (
     <group position={[-2.55, 0, 2.35]}>
-      <Part geo={rbox(0.95, 0.5, 0.55, 0.03)} m={R.teak} p={[0, 0.25, 0]} />
-      {/* les lattes : des rainures sur les deux faces vues de la caméra (+z et +x) */}
-      {[0.12, 0.25, 0.38].map((y) => (
-        <group key={y}>
-          <Part geo={rbox(0.9, 0.014, 0.012, 0.005)} m={R.tar} p={[0, y, 0.275]} castShadow={false} />
-          <Part geo={rbox(0.012, 0.014, 0.5, 0.005)} m={R.tar} p={[0.477, y, 0]} castShadow={false} />
-        </group>
-      ))}
+      <Part geo={geo} m={m} />
     </group>
   )
 }
@@ -161,6 +120,8 @@ export function Telescope() {
 
 /** Devant : un bac de zinc plein de glace et de bouteilles et des caisses de bois empilées avec des plantes (l'arrosoir est à part : WateringCan). */
 export function FrontCorner() {
+  const [bottles, glassM] = useFlat('bottles', { roughness: 0.18, clearcoat: 1 })
+  const [stack, stackM] = useBaked('crate_stack', { roughness: 0.6, clearcoat: 0.1 }, 1.4)
   return (
     <>
       {/* le bac de zinc, ouvert : la glace pilée à mi-hauteur, quatre bouteilles penchées dedans (corps, étiquette, goulot) */}
@@ -176,24 +137,12 @@ export function FrontCorner() {
         {[[0.16, 0.08], [-0.17, 0.1], [0.02, 0.19], [-0.08, -0.16], [0.15, -0.12]].map(([x, z], i) => (
           <Part key={i} geo={rbox(0.07, 0.06, 0.07, 0.02)} m={R.ice} p={[x, 0.285, z]} rotation={[0.3 * i, i, 0.2]} castShadow={false} />
         ))}
-        {([[-0.1, 0.06, R.wine, -0.2], [0.08, -0.07, R.leafDark, 0.22], [0.1, 0.1, R.mustard, 0.15], [-0.06, -0.12, R.leafDark, -0.25]] as const).map(([x, z, m, a], i) => (
-          <group key={i} position={[x, 0.12, z]} rotation={[a, 0, a * 0.6]}>
-            <WineBottle p={[0, 0, 0]} m={m} s={1.05} />
-          </group>
-        ))}
+        <Part geo={bottles} m={glassM} castShadow={false} />
       </group>
       <group position={[-1.3, 0, 2.6]} rotation-y={0.3}>
-        <Part geo={rbox(0.55, 0.32, 0.4, 0.02)} m={R.teak} p={[0, 0.16, 0]} />
-        <Part geo={rbox(0.45, 0.3, 0.36, 0.02)} m={R.teak} p={[0.05, 0.47, 0.0]} rotation-y={0.2} />
+        <Part geo={stack} m={stackM} />
         <Pot p={[0.05, 0.62, 0]} r={0.12} h={0.16} />
         <Aloe position={[0.05, 0.77, 0]} />
-        {/* les lattes des deux caisses, sur les faces vues */}
-        {[0.08, 0.2].map((y) => (
-          <group key={y}>
-            <Part geo={rbox(0.5, 0.012, 0.012, 0.005)} m={R.log} p={[0, y, 0.205]} castShadow={false} />
-            <Part geo={rbox(0.012, 0.012, 0.35, 0.005)} m={R.log} p={[0.28, y, 0]} castShadow={false} />
-          </group>
-        ))}
         {/* le pot de tomates, par terre au pied des caisses : pot, terre sous le bord, tuteur et ficelle, feuillage, grappe */}
         <group position={[-0.5, 0, 0.12]}>
           <Vessel p={[0, 0, 0]} rt={0.13} rb={0.1} h={0.22} m={R.terracotta} inner={R.soil} t={0.012} />

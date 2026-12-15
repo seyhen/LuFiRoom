@@ -5,10 +5,10 @@ import { approach } from '../../math'
 import { isActive, useStore } from '../../state/store'
 import { reduceMotion, useSquash } from '../anim'
 import { Leaf } from '../nature/Leaf'
-import { Rock } from '../nature/Rock'
-import { Part, SPH, cyl, noRay, type V3 } from '../parts'
+import { Part, cyl, noRay, type V3 } from '../parts'
 import { LIVE, Static } from '../Static'
 import { Vessel, innerR } from '../igloo/Vessel'
+import { STONY, useBaked } from './baked'
 import { D } from './materials'
 
 /** Le centre de la mare (dans la pièce) et ses rayons : l'eau, puis le sable mouillé autour. */
@@ -58,6 +58,7 @@ function Reeds({ p, n = 9, s = 1, seed = 0, cattails = 2 }: { p: V3; n?: number;
 export function Pond() {
   const g = useRef<Group>(null!), stream = useRef<Mesh>(null!), rings = useRef<(Mesh | null)[]>([])
   const st = useRef({ on: 0, ph: 0 })
+  const [rocksGeo, rocksMat] = useBaked('pondrocks', STONY)
   const ringMats = useMemo(() => [0, 1, 2].map(() => D.ring.clone()), [])
   useEffect(() => () => ringMats.forEach((m) => m.dispose()), [ringMats])
   useSquash('waterhole', g)
@@ -82,21 +83,8 @@ export function Pond() {
   return (
     <group ref={g} userData={{ id: 'waterhole' }} position={POND.at}>
       <Static>
-        {/* le sable mouillé autour : un rond sombre qui s'éteint (transparent : il reste hors fusion, un seul tracé) */}
-        {/* les galets plats du bord, serrés devant, plus gros derrière */}
-        {Array.from({ length: 13 }, (_, i) => {
-          const a = (i / 13) * Math.PI * 2 + 0.2, r = 1.02 + ((i * 3) % 4) * 0.015
-          const x = Math.cos(a) * POND.rx * r, z = Math.sin(a) * POND.rz * r
-          if (z < -0.35 && x > -0.2 && x < 0.9) return null // la source est là
-          return <Rock key={i} v={6 + (i % 2)} p={[x, -0.02, z]} s={[0.15 + (i % 3) * 0.04, 0.06 + (i % 2) * 0.025, 0.11 + (i % 4) * 0.02]} ry={a * 2} m={i % 3 ? D.stone : D.stoneDark} shadow={false} />
-        })}
-        {/* le chaos de grès d'où sort la source : trois blocs, des galets, de l'algue verte au ras de l'eau */}
-        <Rock v={1} p={[SPRING[0], -0.03, SPRING[2] - 0.15]} s={[0.36, LIP_Y + 0.03, 0.32]} ry={0.5} m={D.stone} moss={D.algae} />
-        <Rock v={4} p={[SPRING[0] - 0.42, -0.03, SPRING[2] - 0.1]} s={[0.26, 0.4, 0.24]} ry={1.9} m={D.stoneDark} moss={D.algae} />
-        <Rock v={2} p={[SPRING[0] + 0.45, -0.03, SPRING[2] - 0.2]} s={[0.24, 0.3, 0.26]} ry={3.1} m={D.stone} moss={D.algae} />
-        <Rock v={7} p={[SPRING[0] + 0.1, -0.02, SPRING[2] + 0.18]} s={[0.17, 0.07, 0.13]} ry={0.8} m={D.stoneDark} shadow={false} />
-        {/* le bec de pierre : une dalle penchée sur le bloc, d'où part le filet */}
-        <Part geo={SPH} m={D.stoneDark} scale={[0.1, 0.035, 0.08]} p={[SPRING[0] + 0.06, LIP_Y + 0.0, SPRING[2] + 0.12]} rotation={[0.2, 0.7, -0.3]} castShadow={false} />
+        {/* les pierres (modèle Blender `pondrocks`) : la couronne de galets plats autour de l'eau, le chaos de grès roux d'où sort la source, son bec de pierre */}
+        <Part geo={rocksGeo} m={rocksMat} />
         {/* les roseaux de chaque côté, les nénuphars sur l'eau */}
         <Reeds p={[-0.88, 0, -0.32]} n={10} s={1.1} seed={1} cattails={3} />
         <Reeds p={[0.98, 0, 0.18]} n={8} s={0.9} seed={4} cattails={2} />

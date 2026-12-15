@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, ExtrudeGeometry, Shape, Vector3, type Group, type Mesh } from 'three'
-import { TAU } from '../../math'
+import { AdditiveBlending, Vector3, type Group, type Mesh } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { Part, SPH, cyl, noRay, rbox, type V3 } from '../parts'
 import { LIVE } from '../Static'
@@ -9,11 +8,10 @@ import { reduceMotion, useParticles } from '../anim'
 import { glowTex, mistTex } from '../textures'
 import { rand } from '../../math'
 import { I } from './materials'
-import { Vessel } from './Vessel'
 import { puff } from './puff'
-import { BEANIE, FABRIC, Pack, SlatCrate } from './Soft'
-import { turn } from './turned'
+import { BEANIE, FABRIC, Pack } from './Soft'
 import { BENCH, along, polar } from './IglooShell'
+import { useBaked, SOFTY, WOODY, GLOSSY } from './models'
 
 /** L'angle qui fait regarder un objet vers le centre de l'igloo depuis la direction `a` (degrés). */
 export const facing = (a: number) => Math.atan2(-Math.cos((a * Math.PI) / 180), -Math.sin((a * Math.PI) / 180))
@@ -37,19 +35,20 @@ const bagTop = (x: number, z = 0) => {
  */
 export function Bedding() {
   const h = BENCH.h
+  const [sheep, sheepM] = useBaked('sheepskin', SOFTY)
   const geo = useMemo(() => {
     const bag = puff(bagPts(BAG.x0, BAG.x1), bagR, { n: 72, radial: 22, up: BAG.up, down: BAG.down })
     // la couverture : une demi-coque un peu plus large que le sac, qui retombe des deux côtés jusqu'au tapis
     const u1 = 0.4, drape = puff(bagPts(BAG.x0 - 0.04, BAG.x0 + (BAG.x1 - BAG.x0) * u1), (u) => bagR(u * u1) * 1.0 + 0.03, {
       n: 24, radial: 20, up: BAG.up, down: 1, phi0: -0.35, phi1: Math.PI + 0.35,
     })
-    return { bag, drape, sheep: hide() }
+    return { bag, drape }
   }, [])
   return (
     <>
       {/* la peau de mouton, découpée (la même forme que la peau de renne du sol), à plat sur la banquette */}
       <group position={polar(224, 2.43, h)} rotation-y={along(224)}>
-        <mesh geometry={geo.sheep} material={I.fleece} position={[0, 0.012, 0]} scale={[1.05, 1, 0.92]} receiveShadow />
+        <mesh geometry={sheep} material={sheepM} position={[0, -0.003, 0]} receiveShadow />
       </group>
       <group position={polar(232, 2.45, h + 0.032)} rotation-y={along(232)}>
         {/* le tapis de mousse, ses côtes en travers */}
@@ -92,42 +91,19 @@ export function Bedding() {
   )
 }
 
-/** Une peau de renne posée au sol : le corps, le cou et les quatre pattes, découpés dans un seul cuir. */
-export function hide() {
-  const s = new Shape()
-  const pts: [number, number][] = [
-    [-0.62, 0], [-0.55, 0.22], [-0.78, 0.38], [-0.5, 0.34], [-0.3, 0.42], [0.25, 0.42], [0.45, 0.36], [0.72, 0.46], [0.55, 0.22],
-    [0.68, 0.04], [0.92, 0.02], [0.68, -0.06], [0.55, -0.22], [0.72, -0.46], [0.45, -0.36], [0.25, -0.42], [-0.3, -0.42], [-0.5, -0.34],
-    [-0.78, -0.38], [-0.55, -0.22],
-  ]
-  s.moveTo(...pts[0])
-  for (let i = 1; i <= pts.length; i++) {
-    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i % pts.length]
-    s.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2)
-  }
-  const g = new ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.02, bevelSegments: 2, curveSegments: 8 })
-  g.rotateX(-Math.PI / 2)
-  // les UV du dessus suivent x et z, pour que le poil garde sa taille
-  const p = g.attributes.position, uv = g.attributes.uv
-  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 1.2, p.getZ(i) * 1.2)
-  return g
-}
-
 /** Les peaux au sol : une grande peau de renne au milieu, où dort le chien. */
 export function Rugs() {
-  const g = useMemo(hide, [])
-  return <mesh geometry={g} material={I.reindeer} position={[-1.05, 0.008, 0.25]} rotation-y={0.5} receiveShadow />
+  // le modèle Blender (hide.py) : épais, le bord roulé, les pattes rondes ; son dessus est à ~0,03 (le husky s'y couche)
+  const [geo, m] = useBaked('reindeer', SOFTY)
+  return <mesh geometry={geo} material={m} position={[-1.05, -0.006, 0.25]} rotation-y={0.5} receiveShadow />
 }
-
-// le brûleur du réchaud (pied évasé, col, coupelle) et la cartouche de gaz (fond bombé, dôme, collet de valve), tournés
-const BURNER = turn([[0, 0], [0.09, 0], [0.092, 0.012], [0.075, 0.03], [0.062, 0.06], [0.068, 0.088], [0.078, 0.1], [0.05, 0.102], [0, 0.098]], 24)
-const CARTRIDGE = turn([[0, 0.004], [0.04, 0], [0.052, 0.008], [0.054, 0.02], [0.054, 0.112], [0.05, 0.126], [0.036, 0.136], [0.022, 0.141], [0.02, 0.149], [0, 0.149]], 24)
 
 /**
  * Le réchaud de camp au milieu, sur une planchette : son brûleur, sa petite flamme bleue, la casserole cabossée où fond la neige,
  * son couvercle, et la vapeur qui s'en échappe en brume douce.
  */
 export function Stove({ position }: { position: V3 }) {
+  const [geo, m] = useBaked('stove', GLOSSY)
   const steam = useParticles(), since = useRef(0), flame = useRef<Mesh>(null!), ph = useRef(0)
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05), on = isActive(useStore.getState(), 'stove') // le son joue : le gaz souffle plus fort, plus de vapeur
@@ -144,45 +120,13 @@ export function Stove({ position }: { position: V3 }) {
   return (
     <>
       <group position={position}>
-        <Part geo={rbox(0.5, 0.04, 0.4, 0.015)} m={I.wood} p={[0, 0.02, 0]} />
-        {/* le brûleur et ses trois pattes repliées vers le haut */}
-        <Part geo={BURNER} m={I.steel} p={[0, 0.04, 0]} />
-        <Part geo={cyl(0.05, 0.05, 0.02, 16)} m={I.darkSteel} p={[0, 0.15, 0]} castShadow={false} />
-        {[0, 1, 2].map((i) => {
-          const a = (i / 3) * TAU
-          return <Part key={i} geo={rbox(0.12, 0.012, 0.02, 0.004)} m={I.darkSteel} p={[Math.cos(a) * 0.08, 0.17, Math.sin(a) * 0.08]} rotation-y={-a} castShadow={false} />
-        })}
+        {/* le modèle Blender (stove.py) : planchette, brûleur, pattes, casserole ouverte (la neige dedans, la cuillère), couvercle, anse, cartouche, tuyau, allumettes */}
+        <Part geo={geo} m={m} />
+        {/* la flamme bleue, au-dessus de la tête du brûleur */}
         <mesh ref={flame} position={[0, 0.17, 0]} userData={LIVE} raycast={noRay}>
           <cylinderGeometry args={[0.055, 0.04, 0.03, 16, 1, true]} />
           <meshBasicMaterial color={0x6ab0ff} transparent opacity={0.7} />
         </mesh>
-        {/* la casserole ouverte, son anse levée, son couvercle et sa poignée */}
-        <Vessel p={[0, 0.19, 0]} rt={0.15} rb={0.14} h={0.16} m={I.darkSteel} inner={I.steelIn} rim={I.steel} />
-        {/* la neige qui fond dans la casserole, sous le bord ; le couvercle appuyé debout sur le bord du fond */}
-        <Part geo={cyl(0.136, 0.134, 0.02, 28)} m={I.snow} p={[0, 0.31, 0]} castShadow={false} />
-        <Part geo={SPH} m={I.snow} scale={[0.09, 0.03, 0.08]} p={[-0.03, 0.322, 0.02]} castShadow={false} />
-        <group position={[0, 0.485, -0.204]} rotation-x={1.0}>
-          <Part geo={cyl(0.155, 0.155, 0.015, 28)} m={I.steel} castShadow={false} />
-          <Part geo={SPH} m={I.steel} scale={[0.14, 0.03, 0.14]} p={[0, 0.005, 0]} castShadow={false} />
-          <Part geo={SPH} m={I.darkSteel} scale={0.025} p={[0, 0.04, 0]} castShadow={false} />
-        </group>
-        {/* la cuillère de bois, dans la casserole */}
-        <Part geo={cyl(0.01, 0.012, 0.32, 8)} m={I.crate} p={[-0.08, 0.43, 0.05]} rotation={[0.3, 0, 0.55]} castShadow={false} />
-        {/* la cartouche de gaz bleue, à côté, et son tuyau jusqu'au brûleur */}
-        <group position={[0.2, 0.04, 0.08]}>
-          <Part geo={CARTRIDGE} m={I.gas} />
-          <Part geo={cyl(0.056, 0.056, 0.04, 20)} m={I.paper} p={[0, 0.06, 0]} castShadow={false} />
-          <Part geo={cyl(0.015, 0.015, 0.03, 10)} m={I.darkSteel} p={[0, 0.16, 0]} castShadow={false} />
-        </group>
-        <Part geo={cyl(0.008, 0.008, 0.2, 6)} m={I.rubber} p={[0.11, 0.17, 0.05]} rotation={[0, 0.4, 1.25]} castShadow={false} />
-        {/* la boîte d'allumettes sur la planchette */}
-        <group position={[-0.17, 0.045, 0.12]} rotation-y={0.4}>
-          <Part geo={rbox(0.07, 0.02, 0.045, 0.004)} m={I.rust} p={[0, 0.01, 0]} castShadow={false} />
-          <Part geo={rbox(0.072, 0.004, 0.03, 0.001)} m={I.paper} p={[0, 0.021, 0]} castShadow={false} />
-        </group>
-        <Part m={I.darkSteel} p={[0, 0.3, 0]} rotation-y={0.4} castShadow={false}>
-          <torusGeometry args={[0.165, 0.007, 6, 24, Math.PI]} />
-        </Part>
       </group>
       <group ref={steam.group} />
     </>
@@ -191,19 +135,14 @@ export function Stove({ position }: { position: V3 }) {
 
 /** La caisse de vivres au fond à droite, ses planches et son couvercle de corde : la lampe tempête est posée dessus. */
 export function SupplyCrate({ position, ry = 0, top = 0.5 }: { position: V3; ry?: number; top?: number }) {
+  // le modèle Blender (supplycrate.py, dessus à 0,5) : lattes, couvercle, sangles, poignées de corde ; le pochoir peint reste ici
+  const [geo, m] = useBaked('supplycrate', WOODY)
   return (
-    <group position={position} rotation-y={ry}>
-      <SlatCrate w={0.6} d={0.44} top={top} />
-      {/* le pochoir, sur la face avant (posé devant les lattes) */}
-      <mesh material={I.stencil} position={[0, top * 0.5, 0.218]}>
+    <group position={position} rotation-y={ry} scale={top / 0.5}>
+      <Part geo={geo} m={m} />
+      <mesh material={I.stencil} position={[0, 0.25, 0.218]}>
         <planeGeometry args={[0.44, 0.22]} />
       </mesh>
-      {/* les poignées de corde sur les flancs */}
-      {[-1, 1].map((s) => (
-        <Part key={s} m={I.rope} p={[s * 0.305, top * 0.62, 0]} rotation-y={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.06, 0.012, 6, 14, Math.PI]} />
-        </Part>
-      ))}
     </group>
   )
 }

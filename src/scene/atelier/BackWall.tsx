@@ -1,29 +1,13 @@
 import { Part, SPH, cyl, rbox } from '../parts'
 import { A } from './materials'
+import { useAtelierModel } from './models'
 
-/** Un mannequin de couture en toile sur son pied de bois : le buste piqué d'épingles, un mètre ruban autour de la taille. `position` est le sol. */
+/** Un mannequin de couture en toile sur son pied de bois : le buste piqué d'épingles, un mètre ruban autour de la taille, une pelote à épingles au pied (Blender : scripts/blender/atelier/dressform.py). `position` est le sol. */
 export function DressForm({ position, ry = 0 }: { position: [number, number, number]; ry?: number }) {
+  const model = useAtelierModel('dressform')
   return (
     <group position={position} rotation-y={ry}>
-      <Part geo={cyl(0.2, 0.22, 0.04, 20)} m={A.oakDark} p={[0, 0.02, 0]} />
-      <Part geo={cyl(0.03, 0.04, 0.05, 12)} m={A.oakDark} p={[0, 0.065, 0]} castShadow={false} />
-      <Part geo={cyl(0.016, 0.016, 0.82, 8)} m={A.oak} p={[0, 0.5, 0]} />
-      <Part geo={cyl(0.04, 0.04, 0.025, 10)} m={A.brass} p={[0, 0.78, 0]} castShadow={false} />
-      {/* le buste : hanches, taille, poitrine et épaules, d'une seule toile */}
-      <Part geo={SPH} m={A.cream} scale={[0.19, 0.17, 0.12]} p={[0, 0.93, 0]} />
-      <Part geo={cyl(0.135, 0.17, 0.24, 20)} m={A.cream} p={[0, 1.08, 0]} scale={[1, 1, 0.68]} />
-      <Part geo={SPH} m={A.cream} scale={[0.185, 0.17, 0.13]} p={[0, 1.27, 0]} />
-      <Part geo={SPH} m={A.cream} scale={[0.19, 0.06, 0.1]} p={[0, 1.4, 0]} />
-      <Part geo={cyl(0.04, 0.05, 0.1, 10)} m={A.cream} p={[0, 1.45, 0]} />
-      <Part geo={SPH} m={A.oak} scale={0.05} p={[0, 1.55, 0]} />
-      <Part geo={cyl(0.006, 0.006, 0.07, 6)} m={A.brass} p={[0, 1.6, 0]} castShadow={false} />
-      {/* le mètre ruban, jaune, noué à la taille, et son bout qui pend */}
-      <Part geo={cyl(0.1555, 0.1555, 0.022, 20)} m={A.ochre} p={[0, 1.04, 0]} scale={[1, 1, 0.68]} castShadow={false} />
-      <Part geo={rbox(0.022, 0.2, 0.004, 0.002)} m={A.ochre} p={[0.1, 0.93, 0.1]} castShadow={false} />
-      {/* trois épingles à tête de couleur piquées dans la poitrine */}
-      {[[-0.07, 1.3, A.terracotta], [0.0, 1.24, A.prussian], [0.08, 1.31, A.blush]].map(([x, y, m], i) => (
-        <Part key={i} geo={SPH} m={m as typeof A.cream} scale={0.012} p={[x as number, y as number, 0.125]} castShadow={false} />
-      ))}
+      <Part geo={model.geo} m={model.m} />
     </group>
   )
 }

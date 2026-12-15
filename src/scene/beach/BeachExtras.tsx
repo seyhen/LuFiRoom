@@ -1,5 +1,8 @@
-import { Part, SPH, cyl, rbox } from '../parts'
+import { Part, SPH, cyl } from '../parts'
 import { B } from './materials'
+import { WOODY, preloadBeach, useBeachModel } from './models'
+
+preloadBeach(['cooler'])
 
 /** Une bouée de sauvetage accrochée au mur du fond : blanche, quatre bandes corail, sa corde en guirlande, son clou. */
 export function Lifebuoy() {
@@ -32,40 +35,12 @@ export function Lifebuoy() {
   )
 }
 
-/** Une glacière turquoise à couvercle blanc, une serviette rayée pliée dessus, de la crème solaire et une paire de lunettes. */
+/** Une glacière turquoise à couvercle blanc, une serviette rayée pliée dessus, de la crème solaire et une paire de lunettes (modèle Blender : scripts/blender/beach/cooler.py). */
 export function Cooler() {
+  const [geo, mat] = useBeachModel('cooler', WOODY)
   return (
     <group position={[-2.05, 0, 2.55]} rotation-y={0.2}>
-      <Part geo={rbox(0.62, 0.34, 0.38, 0.045)} m={B.turquoise} p={[0, 0.17, 0]} />
-      <Part geo={rbox(0.66, 0.07, 0.42, 0.03)} m={B.linen} p={[0, 0.375, 0]} />
-      {/* les poignées de corde sur les petits côtés, les fermoirs, les pieds */}
-      {[-1, 1].map((sd) => (
-        <group key={sd}>
-          <Part m={B.rope} p={[sd * 0.325, 0.27, 0]} rotation-y={Math.PI / 2} castShadow={false}>
-            <torusGeometry args={[0.07, 0.012, 6, 14, Math.PI]} />
-          </Part>
-          <Part geo={rbox(0.05, 0.1, 0.012, 0.005)} m={B.coral} p={[sd * 0.16, 0.34, 0.2]} castShadow={false} />
-          <Part geo={rbox(0.05, 0.03, 0.05, 0.01)} m={B.navy} p={[sd * 0.27, 0.015, 0.14]} castShadow={false} />
-          <Part geo={rbox(0.05, 0.03, 0.05, 0.01)} m={B.navy} p={[sd * 0.27, 0.015, -0.14]} castShadow={false} />
-        </group>
-      ))}
-      <Part geo={rbox(0.62, 0.012, 0.012, 0.004)} m={B.seaglass} p={[0, 0.3, 0.193]} castShadow={false} />
-      {/* serviette pliée en trois, ses rayures marine */}
-      <Part geo={rbox(0.42, 0.045, 0.3, 0.02)} m={B.stripeNavy} p={[-0.06, 0.435, 0.0]} rotation-y={-0.15} />
-      {/* crème solaire : un flacon couché, bouchon beurre */}
-      <group position={[0.2, 0.47, 0.06]} rotation={[0, 0.5, Math.PI / 2]}>
-        <Part geo={cyl(0.034, 0.034, 0.15, 12)} m={B.coral} castShadow={false} />
-        <Part geo={cyl(0.02, 0.026, 0.04, 10)} m={B.butter} p={[0, 0.095, 0]} castShadow={false} />
-      </group>
-      {/* lunettes de soleil : deux verres ronds et un pont, une branche repliée */}
-      <group position={[-0.1, 0.462, 0.0]} rotation={[-Math.PI / 2, 0, 0.3]}>
-        {[-0.045, 0.045].map((x) => (
-          <Part key={x} m={B.navy} p={[x, 0, 0]} castShadow={false}>
-            <torusGeometry args={[0.032, 0.006, 6, 16]} />
-          </Part>
-        ))}
-        <Part geo={cyl(0.004, 0.004, 0.025, 5)} m={B.navy} rotation-z={Math.PI / 2} castShadow={false} />
-      </group>
+      <Part geo={geo} m={mat} />
     </group>
   )
 }

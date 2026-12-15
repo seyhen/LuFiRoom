@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
-import { Color, ExtrudeGeometry, LatheGeometry, Shape, Vector2 } from 'three'
+import { Color, LatheGeometry, Vector2 } from 'three'
 import { blob, box, cone, ell } from '../blob'
 import { seeded } from '../paint'
-import { Batch, Part, SPH, SPH_MID, cyl, rbox, worldUV, type Item, type V3 } from '../parts'
+import { Batch, Part, SPH, SPH_MID, cyl, rbox, type Item, type V3 } from '../parts'
 import { Static } from '../Static'
 import { BEAM } from './Awning'
 import { D } from './materials'
 import { K } from './skins'
+import { CLAY, WOODY, useBaked } from './baked'
 
 const lathe = (pts: [number, number][], seg = 28) => new LatheGeometry(pts.map(([r, y]) => new Vector2(r, y)), seg)
 // Le sac de grain, les sacoches et la gourde, d'une seule peau molle (refonte 2026-12-02).
@@ -41,64 +42,27 @@ const SKIN = blob(
   { h: 0.011, k: 0.04 },
 )
 
-// Le coffre : un couvercle en arc (une vraie voûte extrudée, plus un demi-cylindre aplati), deux cerclages de laiton qui suivent la voûte.
-const archShape = (w: number, y0: number, y1: number, rise: number) => {
-  const s = new Shape()
-  s.moveTo(-w / 2, y0); s.lineTo(w / 2, y0); s.lineTo(w / 2, y1)
-  s.quadraticCurveTo(w / 2, y1 + rise * 1.35, 0, y1 + rise * 1.35)
-  s.quadraticCurveTo(-w / 2, y1 + rise * 1.35, -w / 2, y1)
-  s.lineTo(-w / 2, y0)
-  return s
-}
-const CHEST_LID = (() => {
-  const s = new Shape()
-  s.moveTo(-0.265, 0); s.lineTo(0.265, 0); s.quadraticCurveTo(0.265, 0.13, 0, 0.13); s.quadraticCurveTo(-0.265, 0.13, -0.265, 0)
-  const g = new ExtrudeGeometry(s, { depth: 0.98, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.01, bevelSegments: 3, curveSegments: 14 })
-  g.translate(0, 0, -0.49)
-  return g
-})()
-const CHEST_BAND = new ExtrudeGeometry(archShape(0.56, 0.0, 0.34, 0.107), { depth: 0.045, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 14 })
-
-// l'amphore : pied, panse, épaule, col, lèvre (rayon, hauteur ; la hauteur totale est 1)
-const AMPHORA = lathe([[0.001, 0], [0.12, 0.0], [0.2, 0.05], [0.36, 0.28], [0.4, 0.45], [0.33, 0.68], [0.17, 0.83], [0.13, 0.92], [0.17, 0.965], [0.165, 0.985]])
+// la jarre à grain
 const JAR = lathe([[0.001, 0], [0.16, 0], [0.3, 0.12], [0.34, 0.45], [0.26, 0.82], [0.2, 0.92], [0.23, 0.98], [0.22, 1.0]])
 const BASKET = lathe([[0.001, 0], [0.1, 0], [0.16, 0.12], [0.2, 0.22], [0.2, 0.24], [0.18, 0.23], [0.15, 0.12], [0.09, 0.02], [0.001, 0.02]])
 
-/** Une grande amphore de terre peinte (bandes, frise en zigzag, points), deux anses, la bouche ouverte et sombre, un bouchon de chiffon sur l'autre. */
+/** Une grande amphore de terre cuite (modèle Blender `amphora` : ceintures en relief, frise de points, deux anses, bouche sombre), un bouchon de chiffon sur l'autre. */
 function Amphora({ p, h = 1, ry = 0, plug = false }: { p: V3; h?: number; ry?: number; plug?: boolean }) {
+  const [geo, mat] = useBaked('amphora', CLAY)
   return (
     <group position={p} rotation-y={ry} scale={h}>
-      <mesh geometry={AMPHORA} material={D.clay} castShadow receiveShadow />
-      {[-1, 1].map((s) => <Part key={s} m={D.clayDark} p={[s * 0.14, 0.86, 0]} rotation={[0, 0, s * Math.PI / 2]} castShadow={false}><torusGeometry args={[0.1, 0.022, 8, 14, Math.PI * 1.05]} /></Part>)}
-      {plug ? <Part geo={SPH} m={D.blanket} scale={[0.13, 0.06, 0.13]} p={[0, 0.975, 0]} castShadow={false} /> : <Part geo={cyl(0.12, 0.12, 0.01, 16)} m={D.coal} p={[0, 0.955, 0]} castShadow={false} />}
+      <mesh geometry={geo} material={mat} castShadow receiveShadow />
+      {plug && <Part geo={SPH} m={D.blanket} scale={[0.13, 0.06, 0.13]} p={[0, 0.975, 0]} castShadow={false} />}
     </group>
   )
 }
 
-/** Le coffre de bois d'acacia : caisson, couvercle bombé, quatre équerres de laiton, serrure, poignées, une rangée de clous, un plaid plié dessus. `position` est le sol. */
+/** Le coffre d'acacia (modèle Blender `chest` : caisson aux lattes, couvercle en voûte, cerclages de laiton, serrure, poignées, plaid plié et lampe à huile dessus). `position` est le sol. */
 export function Chest({ position, ry = 0 }: { position: V3; ry?: number }) {
+  const [geo, mat] = useBaked('chest', WOODY)
   return (
     <group position={position} rotation-y={ry}>
-      <Static>
-        <Part geo={worldUV(rbox(0.52, 0.34, 0.98, 0.03), 0.8)} m={D.wood} p={[0, 0.17, 0]} />
-        <Part geo={rbox(0.54, 0.06, 1.0, 0.025)} m={D.woodDark} p={[0, 0.03, 0]} castShadow={false} />
-        {/* le couvercle en voûte, deux cerclages de laiton qui la suivent, des lattes gravées sur la façade, deux poignées de cuir aux bouts */}
-        <mesh geometry={CHEST_LID} material={D.wood} position={[0, 0.34, 0]} castShadow receiveShadow />
-        {[-0.36, 0.36].map((z) => <mesh key={z} geometry={CHEST_BAND} material={D.brassDull} position={[0, 0, z - 0.0225]} castShadow={false} />)}
-        {[0.09, 0.18, 0.27].map((y) => <Part key={y} geo={rbox(0.006, 0.008, 0.9, 0.003)} m={D.woodDark} p={[0.262, y, 0]} castShadow={false} />)}
-        {[-1, 1].map((s) => (
-          <Part key={s} m={D.leatherDark} p={[0, 0.24, s * 0.5]} rotation-x={s * Math.PI / 2} castShadow={false}><torusGeometry args={[0.07, 0.011, 6, 14, Math.PI]} /></Part>
-        ))}
-        {/* la serrure, le moraillon, des clous (face vers nous : +x et +z) */}
-        <Part geo={rbox(0.03, 0.09, 0.07, 0.01)} m={D.brass} p={[0.27, 0.3, 0]} castShadow={false} />
-        <Part geo={SPH} m={D.iron} scale={0.012} p={[0.285, 0.28, 0]} castShadow={false} />
-        {[-0.38, -0.3, 0.3, 0.38].map((z) => <Part key={z} geo={SPH} m={D.brass} scale={0.014} p={[0.272, 0.11, z]} castShadow={false} />)}
-        {/* un plaid rayé plié sur le couvercle, et une petite lampe de cuivre à huile à côté */}
-        <Part geo={rbox(0.3, 0.07, 0.5, 0.03)} m={D.blanket} p={[-0.02, 0.48, -0.18]} rotation-y={0.12} />
-        {[0.0, 0.05].map((dz) => <Part key={dz} geo={rbox(0.3, 0.012, 0.045, 0.004)} m={D.blanketStripe} p={[-0.02, 0.485 + dz * 0.2, -0.04 + dz]} rotation-y={0.12} castShadow={false} />)}
-        <Part geo={SPH} m={D.copper} scale={[0.07, 0.03, 0.045]} p={[0.0, 0.5, 0.33]} rotation-y={0.4} castShadow={false} />
-        <Part m={D.copper} p={[-0.06, 0.51, 0.33]} rotation-y={0.4} castShadow={false}><coneGeometry args={[0.015, 0.05, 8]} /></Part>
-      </Static>
+      <mesh geometry={geo} material={mat} castShadow receiveShadow />
     </group>
   )
 }

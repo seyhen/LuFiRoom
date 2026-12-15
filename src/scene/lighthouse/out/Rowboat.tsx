@@ -1,15 +1,15 @@
-import { useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Quaternion, Vector3, type Group, type Mesh } from 'three'
+import { NoColorSpace, Quaternion, Vector3, type Group, type Mesh } from 'three'
 import { approach, smooth } from '../../../math'
 import { isActive, useStore } from '../../../state/store'
 import { mood, reduceMotion, useSquash } from '../../anim'
 import { LIVE, Static } from '../../Static'
 import { Part, SPH, cyl, rbox } from '../../parts'
-import { S } from './materials'
+import { S, bakedOut } from './materials'
 import { FISHER } from './Fisherman'
 import { SEA } from './Sea'
-import { HULL } from './Landing'
+import { useGlbSkin } from '../../glb'
 
 /** Où est la barque : au large, devant le phare, côté caméra (x, z) et son cap. */
 export const ROWBOAT = { x: 0.6, z: -7.0, ry: 0.3 }
@@ -24,6 +24,13 @@ const up = new Vector3(0, 1, 0), d = new Vector3(), q = new Quaternion()
  * s'additionne image après image. Repère : proue vers +x, tolets en z = ±0,42.
  */
 export function Rowboat() {
+  const boat = useGlbSkin('lighthouse', 'rowboat')
+  const hullM = useMemo(() => {
+    // pas de gestion des couleurs : le cuit est en hex bruts (voir models.ts)
+    if (boat.map && boat.map.colorSpace !== NoColorSpace) { boat.map.colorSpace = NoColorSpace; boat.map.needsUpdate = true }
+    return bakedOut(boat.map, boat.normalMap)
+  }, [boat.map, boat.normalMap])
+  useEffect(() => () => hullM.dispose(), [hullM])
   const root = useRef<Group>(null!), hull = useRef<Group>(null!), torso = useRef<Group>(null!)
   const oars = useRef<(Group | null)[]>([null, null]), arms = useRef<(Mesh | null)[]>([null, null])
   const st = useRef({ amp: 0, phase: 0, bob: 0 })
@@ -57,20 +64,10 @@ export function Rowboat() {
     <group ref={root} position={[ROWBOAT.x, SEA, ROWBOAT.z]} rotation-y={ROWBOAT.ry} userData={{ id: 'rowboat' }}>
       <group ref={hull} userData={LIVE}>
         <Static>
-          <Part geo={HULL} m={S.hull} scale={[0.95, 0.55, 0.42]} />
-          <Part geo={HULL} m={S.hullIn} scale={[0.93, 0.54, 0.4]} p={[0, 0.012, 0]} castShadow={false} />
-          {/* le banc, un second à la poupe, et les tolets de fer */}
-          <Part geo={rbox(0.14, 0.03, 0.68, 0.01)} m={S.wood} p={[0, 0.17, 0]} castShadow={false} />
-          <Part geo={rbox(0.12, 0.03, 0.56, 0.01)} m={S.wood} p={[-0.55, 0.19, 0]} castShadow={false} />
-          {[-1, 1].map((s) => <Part key={s} geo={cyl(0.022, 0.022, 0.1, 6)} m={S.iron} p={[0, 0.29, s * PIVOT_Z]} castShadow={false} />)}
-          {/* à la proue : une lanterne de laiton et un cordage lové, à la poupe une caisse de poissons */}
-          <Part geo={cyl(0.04, 0.04, 0.07, 8)} m={S.iron} p={[0.7, 0.13, 0]} castShadow={false} />
-          <Part geo={cyl(0.035, 0.035, 0.1, 8)} m={S.brass} p={[0.7, 0.21, 0]} castShadow={false} />
+          {/* la coque à clin, les bancs, les tolets, la lanterne de proue, le cordage lové, la caisse de poissons et l'écope viennent de Blender */}
+          <Part geo={boat.geo} m={hullM} />
+          {/* la flamme de la lanterne : elle s'allume le soir */}
           <Part geo={SPH} m={S.lamp} p={[0.7, 0.21, 0]} scale={0.026} castShadow={false} />
-          <Part geo={cyl(0.075, 0.075, 0.035, 10)} m={S.rope} p={[0.52, 0.1, 0.12]} castShadow={false} />
-          <Part geo={rbox(0.3, 0.12, 0.2, 0.03)} m={S.woodDark} p={[-0.7, 0.17, 0.02]} />
-          <Part geo={rbox(0.24, 0.02, 0.15, 0.01)} m={S.buoyWhite} p={[-0.7, 0.235, 0.02]} castShadow={false} />
-          <Part geo={SPH} m={S.buoyRed} p={[-0.62, 0.255, 0.03]} scale={[0.07, 0.03, 0.025]} castShadow={false} />
           {/* ses jambes, bottes dans le fond de la barque */}
           {[-0.075, 0.075].map((z) => (
             <group key={z}>

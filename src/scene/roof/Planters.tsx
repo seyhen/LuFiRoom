@@ -1,16 +1,18 @@
-import { Part, SPH, cyl, rbox } from '../parts'
+import { Part, SPH, cyl } from '../parts'
 import { Foliage } from '../nature/Foliage'
 import { Rosette } from '../nature/Rosette'
 import { Lantern } from './Lounge'
 import { Pot } from './Pot'
+import { useBaked } from './models'
 import { R } from './materials'
 
 /** La jardinière de bois le long du parapet : trois touffes de lavande en fleurs, un plant de tomates tuteuré. */
 export function Planter() {
+  // la caisse (planches, montants, sangles, terre, cailloux) vient de Blender : scripts/blender/roof/planter.py
+  const [geo, m] = useBaked('planter', { roughness: 0.6, clearcoat: 0.1 }, 1.3)
   return (
     <group position={[-0.5, 0, -2.78]}>
-      <Part geo={rbox(1.9, 0.48, 0.44, 0.04)} m={R.teak} p={[0, 0.24, 0]} />
-      <Part geo={rbox(1.8, 0.04, 0.36, 0.02)} m={R.log} p={[0, 0.47, 0]} castShadow={false} />
+      <Part geo={geo} m={m} />
       {[-0.6, -0.15, 0.28].map((x, g) => (
         <group key={g} position={[x, 0.46, 0]}>
           {/* la touffe gris-vert, et ses épis qui en jaillissent */}

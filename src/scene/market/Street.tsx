@@ -13,11 +13,9 @@ import { YATAI } from './Yatai'
 import { Bicycle } from './Bicycle'
 import { Bonsai } from './Bonsai'
 import { Crates } from './Crates'
+import { useBaked } from './baked'
 import { turn } from '../igloo/turned'
 
-// le tonneau : douelles qui se bombent au milieu, fond et dessus un peu rentrés
-const barrelR = (y: number) => 0.3 + 0.05 * Math.sin((Math.PI * y) / 0.69)
-const BARREL = turn([[0, 0], ...Array.from({ length: 13 }, (_, i): [number, number] => [barrelR((i / 12) * 0.69) - (i === 0 || i === 12 ? 0.012 : 0), (i / 12) * 0.69]), [0, 0.69]], 32)
 // la poubelle d'acier : une paroi à trois nervures, un bord roulé ; son couvercle bombé à poignée
 const canR = (y: number) => 0.208 + 0.04 * (y / 0.7) + [0.15, 0.32, 0.49].reduce((a, c) => a + 0.013 * Math.max(0, 1 - Math.abs(y - c) / 0.025), 0)
 const CAN = turn([[0, 0], [0.19, 0], ...Array.from({ length: 36 }, (_, i): [number, number] => [canR(0.01 + (i / 35) * 0.69), 0.01 + (i / 35) * 0.69]), [0.232, 0.705], [0.22, 0.7], [0, 0.7]], 28)
@@ -80,6 +78,7 @@ function Puddles() {
  */
 function Grill() {
   const coals = useRef<Mesh>(null!), glow = useRef<Sprite>(null!)
+  const [grillGeo, grillM] = useBaked('grill'), [barrelGeo, barrelM] = useBaked('barrel')
   useFrame(({ clock }) => {
     const t = clock.elapsedTime, n = smooth(mood.night), f = 0.8 + (reduceMotion ? 0 : Math.sin(t * 5.1) * 0.1 + Math.sin(t * 13.7) * 0.07)
     ;(coals.current.material as MeshBasicMaterial).color.setRGB(1 * f, 0.34 * f, 0.1 * f)
@@ -88,49 +87,19 @@ function Grill() {
   return (
     <>
       <group position={[-1.05, 0, 1.05]} rotation-y={0.3}>
-        {/* le gril : une auge de fonte sur quatre pieds, des braises au fond, une grille, des brochettes posées sur les rebords */}
-        {[-0.38, 0.38].flatMap((x) => [-0.1, 0.1].map((z) => <Part key={`${x}${z}`} geo={cyl(0.02, 0.016, 0.34, 8)} m={K.iron} p={[x, 0.17, z]} />))}
-        <Part geo={rbox(0.84, 0.03, 0.28, 0.01)} m={K.iron} p={[0, 0.355, 0]} />
-        {[-0.135, 0.135].map((z) => (
-          <Part key={z} geo={rbox(0.84, 0.11, 0.028, 0.01)} m={K.iron} p={[0, 0.42, z]} />
-        ))}
-        {[-0.41, 0.41].map((x) => (
-          <Part key={x} geo={rbox(0.028, 0.11, 0.28, 0.01)} m={K.iron} p={[x, 0.42, 0]} />
-        ))}
+        {/* le gril, ses braises de pierre, ses brochettes et l'éventail : modèle Blender `grill` ; le plan de braise rougeoyant reste vivant */}
+        <Part geo={grillGeo} m={grillM} />
         <mesh ref={coals} position={[0, 0.385, 0]} rotation-x={-Math.PI / 2} raycast={noRay} userData={LIVE}>
           <planeGeometry args={[0.78, 0.24]} />
           <meshBasicMaterial color={0xff5a1a} />
         </mesh>
-        {Array.from({ length: 9 }, (_, i) => (
-          <Part key={i} geo={SPH} m={K.iron} scale={[0.04, 0.026, 0.035]} p={[-0.34 + i * 0.085, 0.4, ((i * 37) % 5 - 2) * 0.03]} castShadow={false} />
-        ))}
-        {Array.from({ length: 6 }, (_, i) => (
-          <group key={i} position={[-0.3 + i * 0.12, 0.485, 0]}>
-            <Part geo={cyl(0.008, 0.008, 0.38, 6)} m={K.woodPale} rotation-x={Math.PI / 2} castShadow={false} />
-            {[0, 1, 2].map((j) => (
-              <Part key={j} geo={SPH} m={j === 1 ? K.scallion : K.woodDark} scale={[0.026, 0.02, 0.022]} p={[0, 0.002, -0.07 + j * 0.07]} castShadow={false} />
-            ))}
-          </group>
-        ))}
-        {/* l'éventail posé contre un pied du gril */}
-        <group position={[0.46, 0.2, 0.2]} rotation={[-0.3, 0, 0.2]}>
-          <Part geo={cyl(0.1, 0.1, 0.008, 16)} m={K.cream} p={[0, 0.06, 0]} castShadow={false} />
-          <Part geo={cyl(0.008, 0.008, 0.12, 5)} m={K.woodDark} p={[0, -0.04, 0]} castShadow={false} />
-        </group>
         <sprite ref={glow} scale={1.3} position={[0, 0.55, 0.05]} raycast={noRay}>
           <spriteMaterial map={glowTex} color={0xff7a30} blending={AdditiveBlending} transparent depthWrite={false} opacity={0.3} />
         </sprite>
         <Steam at={[0, 0.7, 0]} every={1.2} />
       </group>
       <group position={[-0.25, 0, 2.15]}>
-        <Part geo={BARREL} m={K.wood} />
-        <Part geo={cyl(0.345, 0.345, 0.04, 24)} m={K.woodPale} p={[0, 0.71, 0]} />
-        {/* les cerclages de fer : quatre anneaux qui suivent le galbe */}
-        {[0.06, 0.2, 0.49, 0.63].map((y) => (
-          <Part key={y} m={K.iron} p={[0, y, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-            <torusGeometry args={[barrelR(y) + 0.004, 0.014, 6, 32]} />
-          </Part>
-        ))}
+        <Part geo={barrelGeo} m={barrelM} />
         {[-0.12, 0.1].map((x, i) => (
           <group key={x} position={[x, 0.74, i * 0.1 - 0.05]}>
             <Part geo={GLASS} m={K.glass} castShadow={false} />
@@ -140,10 +109,6 @@ function Grill() {
               <torusGeometry args={[0.026, 0.007, 6, 14, Math.PI]} />
             </Part>
           </group>
-        ))}
-        <Part geo={cyl(0.1, 0.09, 0.012, 16)} m={K.bowl} p={[0.05, 0.74, 0.2]} castShadow={false} />
-        {[0, 1, 2].map((i) => (
-          <Part key={i} geo={cyl(0.004, 0.004, 0.16, 4)} m={K.woodPale} p={[0.05, 0.76 + i * 0.006, 0.2 + (i - 1) * 0.025]} rotation-z={Math.PI / 2} castShadow={false} />
         ))}
       </group>
       {[[-0.85, 2.55, 0.3], [0.45, 2.45, -0.4]].map(([x, z, r], i) => (

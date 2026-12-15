@@ -1,58 +1,17 @@
-import { Part, SPH, cyl, rbox } from '../parts'
+import { Part, cyl, rbox } from '../parts'
 import { Static } from '../Static'
-import { blob, box, ell } from '../blob'
 import { T } from './materials'
+import { useTrain } from './models'
 
 const X = -2.5, Z0 = -2.85, Z1 = -0.45, ZM = (Z0 + Z1) / 2, LEN = Z1 - Z0
 
-// L'oreiller (deux coins tirés, un pli au creux) et la couverture bleu nuit rabattue (bourrelet de pli, liseré crème), d'une seule peau
-const PILLOW = blob(
-  [
-    box([0, 0, 0], [0.3, 0.05, 0.17], 0.05, { color: 0xe8e4f0 }),
-    ell([0, 0.012, 0], [0.28, 0.06, 0.15], { color: 0xfbf8ff, k: 0.05 }),
-    ell([0, 0.075, 0], [0.12, 0.02, 0.07], { op: 'sub', k: 0.04, color: 0xe8e4f0 }),
-  ],
-  { h: 0.017 },
-)
-const BLANKET = blob(
-  [
-    box([0, 0, 0], [0.45, 0.035, LEN * 0.31], 0.035, { color: 0x2a3a6a }),
-    // le rabat plié vers la tête : un gros ourlet roulé et la bande crème du liseré
-    ell([0, 0.025, -LEN * 0.31 + 0.1], [0.45, 0.05, 0.11], { color: 0x34487e, k: 0.05 }),
-    ell([0, 0.012, 0], [0.43, 0.05, LEN * 0.29], { color: 0x2f4174, k: 0.05 }),
-  ],
-  { h: 0.034, paint: (p, c) => (Math.abs(p.z + LEN * 0.31 - 0.2) < 0.02 && p.y > 0.04 ? c.setHex(0xe6d7a8) : c) },
-)
-
-/** Une couchette : son cadre d'acajou, le matelas, les draps, une couverture bleu nuit rabattue, l'oreiller. */
+/** Une couchette modélisée dans Blender (scripts/blender/train/berth.py) : cadre et têtières d'acajou à pommeaux, matelas, drap rabattu,
+ *  couverture bleu nuit à liserés, oreiller et traversin ; celle du haut a son garde-corps de laiton et son lapin de peluche. */
 function Berth({ y, top }: { y: number; top?: boolean }) {
+  const [geo, m] = useTrain(top ? 'berth_top' : 'berth_low')
   return (
     <group position={[X, y, ZM]}>
-      <Part geo={rbox(0.96, 0.16, LEN, 0.04)} m={T.mahogany} p={[0, -0.08, 0]} />
-      <Part geo={rbox(0.88, 0.16, LEN - 0.08, 0.07)} m={T.sheet} p={[0.02, 0.08, 0]} />
-      <Part geo={BLANKET} m={T.plush} p={[0.03, 0.17, LEN * 0.19]} castShadow={false} />
-      <Part geo={PILLOW} m={T.plush} p={[0, 0.2, -LEN / 2 + 0.27]} rotation-x={0.1} rotation-y={0.04} castShadow={false} />
-      {/* têtière et pied */}
-      {[-1, 1].map((s) => (
-        <Part key={s} geo={rbox(0.96, top ? 0.46 : 0.6, 0.06, 0.03)} m={T.mahogany} p={[0, top ? 0.1 : 0.0, s * (LEN / 2 + 0.03)]} />
-      ))}
-      {top && (
-        <>
-          {/* garde-corps de laiton */}
-          <Part geo={cyl(0.018, 0.018, LEN - 0.3, 10)} m={T.brass} p={[0.5, 0.34, 0.1]} rotation-x={Math.PI / 2} />
-          {[-0.9, 0.2, 1.05].map((z) => (
-            <Part key={z} geo={cyl(0.015, 0.015, 0.3, 8)} m={T.brass} p={[0.5, 0.2, z]} castShadow={false} />
-          ))}
-          {/* un petit lapin en peluche */}
-          <group position={[0.1, 0.32, -0.55]} rotation-y={0.9}>
-            <Part geo={SPH} m={T.wool} scale={[0.09, 0.08, 0.08]} />
-            <Part geo={SPH} m={T.wool} scale={0.065} p={[0, 0.1, 0.02]} />
-            {[-1, 1].map((s) => (
-              <Part key={s} geo={SPH} m={T.wool} scale={[0.02, 0.07, 0.015]} p={[s * 0.03, 0.2, 0]} rotation-z={s * 0.2} castShadow={false} />
-            ))}
-          </group>
-        </>
-      )}
+      <Part geo={geo} m={m} />
     </group>
   )
 }
@@ -61,7 +20,7 @@ function Berth({ y, top }: { y: number; top?: boolean }) {
  * Le livre ouvert sur le plaid de la couchette du bas, grand comme un vrai in-quarto, et ses lunettes de lecture à côté : couvertures de
  * cuir bordeaux, dos, blocs de pages à texte, (du décor : il n'a plus de son). Il pose sur le plaid (dessus à 0,68).
  */
-const BOOK_Y = 0.692
+const BOOK_Y = 0.717
 function Book() {
   return (
     <group position={[X + 0.08, BOOK_Y, -1.68]} rotation-y={0.25}>

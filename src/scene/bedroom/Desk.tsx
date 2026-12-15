@@ -8,8 +8,11 @@ import { Batch, Part, SPH, cyl, noRay, rbox, type Item } from '../parts'
 import { reduceMotion, useParticles } from '../anim'
 import { wispTex, wispTexes } from '../textures'
 import { B } from './materials'
+import { WOOD, useBaked } from './baked'
+import { preloadGlb } from '../glb'
 
-const LEGS = [[0.42, -2.9], [0.42, -2.1], [2.78, -2.9], [2.78, -2.1]]
+preloadGlb('bedroom', ['desk'])
+
 const MUG = [2.72, 1.35, -2.2] as const
 const POT = [0.52, 1.35, -2.25] as const
 
@@ -26,8 +29,9 @@ const MUG_GEO = new LatheGeometry(
 )
 MUG_GEO.computeVertexNormals()
 
-/** Bureau en bois clair : sous-main, cahier ouvert et crayon, pot à crayons, et un mug qui fume toujours. Le portable, le ventilo et la radio sont posés dessus. */
+/** Bureau en bois clair (modelé dans Blender, scripts/blender/bedroom/desk.py) : sous-main, cahier ouvert, pot à crayons, et un mug qui fume toujours. Le portable, le ventilo et la radio sont posés dessus. */
 export function Desk() {
+  const desk = useBaked('desk', WOOD)
   const steam = useParticles(), since = useRef(0)
   useFrame((_, delta) => {
     if (reduceMotion) return
@@ -39,22 +43,9 @@ export function Desk() {
   })
   return (
     <>
-      {/* plateau au chant arrondi, ceinture, et un tiroir à droite (il dépasse de la ceinture : pas de grésillement) */}
-      <Part geo={rbox(2.6, 0.12, 1.0, 0.06)} m={M.woodLight} p={[1.6, 1.29, -2.5]} />
-      <Part geo={rbox(2.3, 0.12, 0.84, 0.04)} m={M.woodLeg} p={[1.6, 1.17, -2.5]} />
-      <Part geo={rbox(0.74, 0.15, 0.06, 0.035)} m={M.woodLight} p={[2.3, 1.16, -2.065]} />
-      <Part geo={cyl(0.035, 0.035, 0.04, 14)} m={M.butter} p={[2.3, 1.16, -2.02]} rotation-x={Math.PI / 2} castShadow={false} />
-      <Part geo={SPH} m={M.butter} scale={[0.04, 0.04, 0.025]} p={[2.3, 1.16, -1.995]} castShadow={false} />
-      {/* pieds fuselés, chaussés d'un patin */}
-      {LEGS.map(([x, z]) => (
-        <group key={`${x}${z}`}>
-          <Part geo={cyl(0.055, 0.032, 1.12, 14)} m={M.woodLeg} p={[x, 0.62, z]} />
-          <Part geo={SPH} m={M.plum} scale={[0.04, 0.03, 0.04]} p={[x, 0.03, z]} castShadow={false} />
-        </group>
-      ))}
-      <Part geo={rbox(1.15, 0.014, 0.52, 0.01)} m={B.lilac} p={[1.3, 1.357, -2.3]} castShadow={false} />
+      {/* le bureau (plateau, ceinture, tiroirs, pieds, traverses, sous-main, crayon posé) vient de Blender */}
+      <Part geo={desk.geo} m={desk.m} />
       <Part geo={rbox(0.6, 0.03, 0.4, 0.015)} m={B.notebook} p={[1.3, 1.372, -2.1]} rotation-y={0.12} />
-      <Part geo={cyl(0.011, 0.011, 0.3, 8)} m={M.butter} p={[1.58, 1.4, -2.08]} rotation={[0, 0.5, Math.PI / 2]} castShadow={false} />
       {/* le pot à crayons : un gobelet ouvert à lèvre roulée (on voit les crayons y entrer), une bande rose */}
       <Vessel p={[POT[0], POT[1], POT[2]]} rt={0.08} rb={0.066} h={0.17} m={M.mint} inner={B.potInner} rim={M.mint} t={0.012} />
       <Part m={B.blush} p={[POT[0], POT[1] + 0.06, POT[2]]} rotation-x={Math.PI / 2} castShadow={false}>

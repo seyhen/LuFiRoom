@@ -28,7 +28,6 @@ import { Diffuser } from './Diffuser'
 import { SillDecor } from './SillDecor'
 import { Teddy } from './Teddy'
 import { Dreamcatcher } from './Dreamcatcher'
-import { BlanketBasket } from './BlanketBasket'
 import { ContactShadows } from './ContactShadows'
 import { Surroundings } from './sky/Surroundings'
 import { B } from './materials'
@@ -54,7 +53,6 @@ export function BedroomScene() {
         <SillDecor />
         <Teddy />
         <Dreamcatcher />
-        <BlanketBasket />
         <FairyLights />
       </Static>
       <ContactShadows />

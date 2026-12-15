@@ -12,7 +12,8 @@ export const LAKE = { c: [-8.4, -3.0] as [number, number], rx: 1.8, rz: 1.25, y:
 function dune(x: number, z: number) {
   const w = (x * 0.62 + z * 0.78) * 0.085 + noise(x * 0.045 + 3, z * 0.045) * 0.9
   const s = w - Math.floor(w)
-  return s < 0.72 ? (s / 0.72) ** 1.4 : (1 - (s - 0.72) / 0.28) ** 1.8
+  // pente max sous 0,5 là où skyFade commence à voiler (la caméra regarde à 38° : au-delà, la face fait une lame sur le ciel) : face sous le vent à 38 % de la période
+  return s < 0.6 ? (s / 0.6) ** 1.4 : (1 - (s - 0.6) / 0.4) ** 1.5
 }
 
 /** La hauteur du sol en (x, z) : plat autour du socle (un bourrelet de sable le long), des dunes de plus en plus hautes au-delà de 5 m. */

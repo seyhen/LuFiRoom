@@ -6,8 +6,8 @@ import { Part, cyl, noRay, orient, type V3 } from '../parts'
 import { Leaf } from '../nature/Leaf'
 import { Vines } from '../nature/Vines'
 import { turn } from '../igloo/turned'
-import { Vessel, innerR } from '../igloo/Vessel'
 import { T } from './materials'
+import { CLOTH, WOOD, useBaked } from './baked'
 import { DECK, roofY } from './layout'
 
 // Troisième passe sur l'intérieur de la cabane perchée : ce qui manquait au plancher nu (la souche qui sert de table, le bac d'aromates et
@@ -46,70 +46,20 @@ export function Bunting() {
   )
 }
 
-// la souche : une pièce tournée, élargie en pied, ses racines qui mordent le plancher
-const STUMP = turn([[0, 0], [0.245, 0], [0.265, 0.025], [0.22, 0.1], [0.205, 0.24], [0.21, 0.32], [0.198, 0.345], [0, 0.345]], 24)
-
-function Book({ w, d, h, m, ry = 0, p }: { w: number; d: number; h: number; m: typeof T.cover; ry?: number; p: V3 }) {
-  return (
-    <group position={p} rotation-y={ry}>
-      <Part geo={rb(w - 0.012, h - 0.012, d - 0.01, 0.004)} m={T.paper} p={[0.006, h / 2, 0]} castShadow={false} />
-      <Part geo={rb(w, 0.008, d, 0.003)} m={m} p={[0, 0.004, 0]} castShadow={false} />
-      <Part geo={rb(w, 0.008, d, 0.003)} m={m} p={[0, h - 0.004, 0]} castShadow={false} />
-      <Part geo={rb(0.012, h, d, 0.004)} m={m} p={[-w / 2 + 0.006, h / 2, 0]} castShadow={false} />
-    </group>
-  )
-}
-
-const DAISIES: [number, number, number, number][] = [[0.0, 0.13, 0.0, 0.0], [0.045, 0.1, 0.02, 0.3], [-0.04, 0.11, 0.025, -0.3], [0.02, 0.09, -0.045, 0.25], [-0.03, 0.095, -0.03, -0.25]]
-
 /**
  * Une souche de chêne qui fait table près du hamac : l'écorce, le dessus scié avec ses cernes, la mousse au bord, les racines. Dessus,
  * un mug de grès jaune, deux livres empilés et un bocal de marguerites.
  */
 export function StumpTable({ position }: { position: V3 }) {
-  const top = 0.352
+  const { geo, m } = useBaked('stump', WOOD, 1.06)
   return (
-    <group position={position}>
-      <Part geo={STUMP} m={T.bark} />
-      {[0.4, 2.3, 4.2].map((a, i) => (
-        <Part key={a} geo={SPH} m={T.bark} scale={[0.1, 0.035, 0.05]} p={[Math.cos(a) * 0.245, 0.02, Math.sin(a) * 0.245]} rotation-y={-a + (i - 1) * 0.1} castShadow={false} />
-      ))}
-      <Part geo={cyl(0.19, 0.19, 0.012, 24)} m={T.cut} p={[0, top - 0.002, 0]} castShadow={false} />
-      {[0.05, 0.095, 0.14, 0.175].map((r, i) => (
-        <Part key={r} m={i % 2 ? T.plank : T.plankDark} p={[0, top + 0.006, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[r, 0.0028, 4, 40]} />
-        </Part>
-      ))}
-      <Part geo={SPH} m={T.moss} scale={[0.07, 0.012, 0.05]} p={[-0.12, top + 0.004, 0.09]} castShadow={false} />
-      {/* le mug de grès, sa boisson (sous le bord), l'anse */}
-      <group position={[0.05, top + 0.004, 0.07]} rotation-y={-0.6}>
-        <Vessel p={[0, 0, 0]} rt={0.044} rb={0.038} h={0.09} m={T.cushion3} inner={T.terracottaIn} rim={T.cushion3} />
-        <Part geo={cyl(innerR(0.044, 0.038, 0.09, 0.07), innerR(0.044, 0.038, 0.09, 0.07), 0.004, 20)} m={T.walnut} p={[0, 0.07, 0]} castShadow={false} />
-        <Part m={T.cushion3} p={[0.042, 0.047, 0]} rotation-z={-Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.024, 0.0065, 6, 12, Math.PI]} />
-        </Part>
-      </group>
-      {/* deux livres empilés */}
-      <Book w={0.2} d={0.14} h={0.034} m={T.cover} ry={0.5} p={[-0.07, top + 0.006, -0.05]} />
-      <Book w={0.17} d={0.12} h={0.026} m={T.blanket} ry={0.1} p={[-0.07, top + 0.04, -0.05]} />
-      {/* le bocal de marguerites : l'eau, les tiges, les fleurs (un disque blanc, un cœur jaune) */}
-      <group position={[0.07, top + 0.004, -0.09]} scale={1.15}>
-        <mesh material={T.jar} position={[0, 0.045, 0]} raycast={noRay}>
-          <cylinderGeometry args={[0.04, 0.04, 0.09, 16, 1, true]} />
-        </mesh>
-        <Part geo={cyl(0.04, 0.04, 0.008, 16)} m={T.lid} p={[0, 0.004, 0]} castShadow={false} />
-        <Part geo={cyl(0.036, 0.036, 0.05, 14)} m={T.lemonade} p={[0, 0.03, 0]} castShadow={false} />
-        {DAISIES.map(([x, y, z, tilt], i) => (
-          <group key={i}>
-            <Part geo={cyl(0.0025, 0.0025, y, 4)} m={T.stem} p={[x / 2, y / 2 + 0.02, z / 2]} rotation={[z / y, 0, -x / y]} castShadow={false} />
-            <group position={[x, y + 0.02, z]} rotation={[tilt, 0, tilt * 0.5]}>
-              <Part geo={cyl(0.026, 0.026, 0.004, 10)} m={T.linen} castShadow={false} />
-              <Part geo={SPH} m={T.cushion3} scale={[0.011, 0.007, 0.011]} p={[0, 0.003, 0]} castShadow={false} />
-            </group>
-          </group>
-        ))}
-      </group>
-    </group>
+    <>
+      <Part geo={geo} m={m} p={position} />
+      {/* le verre du bocal de marguerites : transparent, il garde son matériau (le modèle porte l'eau, les tiges et les fleurs) */}
+      <mesh material={T.jar} position={[position[0] + 0.07, position[1] + 0.352 + 0.004 + 0.045 * 1.15, position[2] - 0.09]} scale={1.15} raycast={noRay}>
+        <cylinderGeometry args={[0.04, 0.04, 0.09, 16, 1, true]} />
+      </mesh>
+    </>
   )
 }
 
@@ -262,48 +212,11 @@ export function HangingPlanter({ x }: { x: number }) {
 }
 const POT = turn([[0, 0], [0.09, 0], [0.12, 0.04], [0.155, 0.12], [0.162, 0.185], [0.172, 0.2], [0.16, 0.208], [0.145, 0.2]], 28)
 
-const HAMPER = turn([[0, 0.004], [0.12, 0.004], [0.145, 0.04], [0.15, 0.12], [0.155, 0.16], [0.148, 0.164], [0.14, 0.16]], 28)
-const HAMPER_IN = turn([[0.14, 0.158], [0.142, 0.12], [0.138, 0.04], [0.115, 0.015], [0.0001, 0.015]], 28)
-
 /**
  * Le coin pique-nique, sur le plancher nu devant le hamac : un vieux quilt à carreaux et à bordure rayée, un panier d'osier à anse et
  * son couvercle relevé, un torchon à carreaux, une miche, deux pommes ; et le gobelet d'émail resté sur le quilt.
  */
 export function Picnic({ position, ry = 0 }: { position: V3; ry?: number }) {
-  return (
-    <group position={position} rotation-y={ry}>
-      <Part geo={rb(1.0, 0.02, 0.74, 0.01)} m={T.clothCheck} p={[0, 0.011, 0]} castShadow={false} />
-      <Part geo={rb(0.92, 0.012, 0.66, 0.006)} m={T.cloth} p={[0, 0.02, 0]} castShadow={false} />
-      {/* les carreaux : des bandes qui se croisent, en deux teintes */}
-      {[-0.3, -0.1, 0.1, 0.3].map((x) => <Part key={x} geo={rb(0.07, 0.004, 0.66, 0.001)} m={T.clothCheck} p={[x, 0.027, 0]} castShadow={false} />)}
-      {[-0.2, 0, 0.2].map((z) => <Part key={z} geo={rb(0.92, 0.004, 0.07, 0.001)} m={T.clothCheck} p={[0, 0.0275, z]} castShadow={false} />)}
-      <group position={[-0.12, 0.028, -0.04]} rotation-y={0.4}>
-        <Part geo={HAMPER} m={T.chestLight} />
-        <Part geo={HAMPER_IN} m={T.terracottaIn} castShadow={false} />
-        {Array.from({ length: 16 }, (_, i) => {
-          const a = (i / 16) * Math.PI * 2
-          return <Part key={i} geo={cyl(0.005, 0.005, 0.12, 4)} m={T.plankDark} p={[Math.cos(a) * 0.15, 0.08, Math.sin(a) * 0.15]} castShadow={false} />
-        })}
-        {[0.05, 0.1, 0.145].map((y, k) => (
-          <Part key={y} m={k % 2 ? T.plankDark : T.beam} p={[0, y, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-            <torusGeometry args={[0.145 + y * 0.03, 0.007, 5, 28]} />
-          </Part>
-        ))}
-        <Part m={T.beam} p={[0, 0.162, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.15, 0.011, 6, 28]} />
-        </Part>
-        {/* le torchon qui dépasse, la miche, deux pommes */}
-        <Part geo={rb(0.2, 0.012, 0.16, 0.005)} m={T.clothCheck} p={[0.02, 0.17, 0.0]} rotation={[0.1, 0.3, 0.15]} castShadow={false} />
-        <Part geo={SPH} m={T.cushion3} scale={[0.1, 0.045, 0.045]} p={[-0.02, 0.19, -0.02]} rotation-y={0.5} castShadow={false} />
-        <Part geo={SPH} m={T.blanket} scale={0.036} p={[0.07, 0.19, 0.06]} castShadow={false} />
-        <Part geo={SPH} m={T.cushion2} scale={0.034} p={[0.1, 0.185, -0.03]} castShadow={false} />
-        {/* l'anse : un arceau de rotin, couché sur le côté */}
-        <Part m={T.chestLight} p={[0, 0.16, 0]} rotation-z={0.9} castShadow={false}>
-          <torusGeometry args={[0.15, 0.012, 6, 24, Math.PI]} />
-        </Part>
-      </group>
-      {/* le gobelet d'émail bleu */}
-      <Vessel p={[0.28, 0.028, 0.12]} rt={0.036} rb={0.032} h={0.07} m={T.lens} inner={T.terracottaIn} rim={T.chrome} />
-    </group>
-  )
+  const { geo, m } = useBaked('picnic', CLOTH, 1.04)
+  return <Part geo={geo} m={m} p={position} rotation-y={ry} />
 }

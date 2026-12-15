@@ -1,5 +1,5 @@
 import { AdditiveBlending, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, RepeatWrapping, SpriteMaterial } from 'three'
-import { far } from '../../materials'
+import { far, farOf } from '../../materials'
 import { canvasTex, seeded } from '../../paint'
 import { skyFade } from '../../outdoor'
 import { snowTop } from '../../snowTop'
@@ -25,6 +25,9 @@ streamTex.wrapS = streamTex.wrapT = RepeatWrapping
 const out = <T extends MeshStandardMaterial>(m: T, snow: [number, number?, number?] = [0.9, 0.4, 0.8]) => skyFade(snowTop(m, ...snow), { c: [0, 0], r0: 7.5, r1: 12.5 })
 
 export const stream = streamTex
+
+/** Le matériau léger d'un modèle cuit du dehors, qui reçoit la neige et se fond dans le ciel (le torii). */
+export const fadeOut = (m: MeshStandardMaterial) => out(farOf(m), [0.9, 0.5, 0.85])
 
 // Le fond de la vallée : des collines d'automne (couleurs de sommets), de grandes montagnes pâles, la pagode. Un fondu plus large que le
 // reste du dehors (collines r0 9, montagnes r0 10), sinon `skyFade` les efface avant qu'on les voie.

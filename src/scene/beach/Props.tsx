@@ -1,16 +1,18 @@
 import { useMemo } from 'react'
-import { ExtrudeGeometry, RingGeometry, Shape, BufferGeometry, Float32BufferAttribute, Color } from 'three'
+import { ExtrudeGeometry, RingGeometry, Shape } from 'three'
 import { SphereGeometry } from 'three'
-import { SPH_LO } from '../igloo/spheres'
 const SPH_TINY = new SphereGeometry(1, 7, 5)
 import { Rock } from '../nature/Rock'
-import { Batch, cyl, rbox, type Item, type V3 } from '../parts'
+import { Batch, cyl, type Item, type V3 } from '../parts'
 import { Part } from './deco'
 import { seeded } from '../paint'
 import { B } from './materials'
 import { C, LAND, WATER, groundY, inland, onGround } from './isle'
 import { tube, tuftGeo } from './shapes'
 import { S } from './surroundMaterials'
+import { WICKER, preloadBeach, useBeachModel } from './models'
+
+preloadBeach(['parasol', 'sandcastle'])
 
 const hullClear = (x: number, z: number, m = 1.2) => Math.max(-3.5 - x, x - 3.36, -3.5 - z, z - 3.36) > m
 
@@ -129,73 +131,22 @@ export function Driftwood({ at, ry = 0, s = 1 }: { at: [number, number]; ry?: nu
   )
 }
 
-// La toile du parasol : un dôme de huit fuseaux alternés corail et crème, au bord festonné.
-const canopy = (() => {
-  const G = 8, SEG = 4, RINGS = 6, R = 1.25, Hh = 0.42, pos: number[] = [], col: number[] = [], idx: number[] = [], c = new Color()
-  const a = new Color(0xf08a76), b = new Color(0xfbf1e2)
-  for (let k = 0; k <= RINGS; k++) for (let i = 0; i <= G * SEG; i++) {
-    const t = k / RINGS, ph = (k / RINGS) * 1.15, th = (i / (G * SEG)) * Math.PI * 2
-    const scallop = k === RINGS ? 0.07 * Math.pow(Math.abs(Math.sin((i / SEG) * Math.PI)), 0.6) : 0
-    pos.push(Math.cos(th) * R * Math.sin(ph) * (1 + (k === RINGS ? 0.03 : 0)), Hh * Math.cos(ph) - scallop, Math.sin(th) * R * Math.sin(ph))
-    c.copy(Math.floor(i / SEG) % 2 ? a : b); col.push(c.r, c.g, c.b)
-    void t
-  }
-  for (let k = 0; k < RINGS; k++) for (let i = 0; i < G * SEG; i++) {
-    const p = k * (G * SEG + 1) + i, q = p + G * SEG + 1
-    idx.push(p, q, p + 1, p + 1, q, q + 1)
-  }
-  const g = new BufferGeometry()
-  g.setAttribute('position', new Float32BufferAttribute(pos, 3))
-  g.setAttribute('color', new Float32BufferAttribute(col, 3))
-  g.setAttribute('uv', new Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0), 2))
-  g.setIndex(idx)
-  g.computeVertexNormals()
-  return g
-})()
-
-/** Le coin du baigneur : parasol rayé, serviette, tongs, noix de coco et son bouquin. */
+/** Le coin du baigneur : parasol rayé, serviette, tongs, noix de coco et son bouquin (modèle Blender : scripts/blender/beach/parasol.py). */
 export function Parasol({ at }: { at: [number, number] }) {
+  const [geo, mat] = useBeachModel('parasol', WICKER)
   return (
     <group position={onGround(at[0], at[1], 0)}>
-      <group rotation={[0.05, 0, -0.1]}>
-        <Part geo={cyl(0.028, 0.034, 2.35, 8)} m={B.trim} p={[0, 1.05, 0]} castShadow={false} />
-        <Part geo={canopy} m={S.canvas} p={[0, 2.05, 0]} />
-        <Part geo={SPH_LO} m={B.coral} p={[0, 2.5, 0]} scale={0.06} castShadow={false} />
-        <Part geo={cyl(0.05, 0.05, 0.05, 8)} m={S.iron} p={[0, 1.9, 0]} castShadow={false} />
-      </group>
-      <Part geo={cyl(0.07, 0.1, 0.1, 8)} m={B.sand} p={[0, 0.02, 0]} castShadow={false} />
-      <group position={[0.55, 0.012, 0.55]} rotation-y={-0.5}>
-        <Part geo={rbox(0.85, 0.02, 1.6, 0.008, 1)} m={S.towel} castShadow={false} />
-        <Part geo={rbox(0.5, 0.06, 0.2, 0.025, 2)} m={B.linen} p={[0, 0.05, -0.62]} castShadow={false} />
-        <Part geo={rbox(0.24, 0.045, 0.32, 0.015, 1)} m={B.navy} p={[0.12, 0.04, 0.2]} rotation-y={0.3} castShadow={false} />
-        <Part geo={rbox(0.2, 0.012, 0.28, 0.006, 1)} m={B.linen} p={[0.12, 0.066, 0.2]} rotation-y={0.3} castShadow={false} />
-      </group>
-      {[-0.1, 0.1].map((o) => <Part key={o} geo={rbox(0.11, 0.03, 0.26, 0.012, 1)} m={B.turquoise} p={[1.3 + o, 0.02, 1.15 - o]} rotation-y={0.5 + o} castShadow={false} />)}
-      {/* la noix de coco et sa paille */}
-      <Part geo={SPH_LO} m={S.coconut} p={[-0.6, 0.12, 0.7]} scale={[0.11, 0.1, 0.11]} castShadow={false} />
-      <Part geo={cyl(0.008, 0.008, 0.26, 5)} m={B.coral} p={[-0.58, 0.28, 0.7]} rotation-z={0.3} castShadow={false} />
+      <Part geo={geo} m={mat} />
     </group>
   )
 }
 
-/** Un château de sable, à trois tours crénelées autour du donjon, un fanion planté dessus. */
+/** Un château de sable : enceinte et donjon crénelés, trois tourelles, une porte, un fanion (modèle Blender : scripts/blender/beach/sandcastle.py). */
 export function SandCastle({ at }: { at: [number, number] }) {
+  const [geo, mat] = useBeachModel('sandcastle', WICKER)
   return (
     <group position={onGround(at[0], at[1], -0.03)}>
-      <Part geo={cyl(0.55, 0.62, 0.14, 14)} m={S.castle} p={[0, 0.07, 0]} castShadow={false} />
-      <Part geo={cyl(0.2, 0.26, 0.5, 12)} m={S.castle} p={[0, 0.38, 0]} castShadow={false} />
-      <Part geo={cyl(0.24, 0.2, 0.07, 12)} m={S.castle} p={[0, 0.66, 0]} castShadow={false} />
-      {[0, 1, 2].map((i) => {
-        const a = i * 2.1 + 0.4
-        return (
-          <group key={i} position={[Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42]}>
-            <Part geo={cyl(0.1, 0.13, 0.36, 10)} m={S.castle} p={[0, 0.3, 0]} castShadow={false} />
-            <Part geo={cyl(0.125, 0.1, 0.05, 10)} m={S.castle} p={[0, 0.5, 0]} castShadow={false} />
-          </group>
-        )
-      })}
-      <Part geo={cyl(0.007, 0.007, 0.3, 5)} m={B.trim} p={[0, 0.85, 0]} castShadow={false} />
-      <Part geo={rbox(0.14, 0.08, 0.012, 0.005, 1)} m={B.coral} p={[0.08, 0.95, 0]} castShadow={false} />
+      <Part geo={geo} m={mat} />
     </group>
   )
 }

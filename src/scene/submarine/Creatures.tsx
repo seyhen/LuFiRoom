@@ -1,49 +1,19 @@
-import { Part, type V3 } from '../parts'
+import { Part } from '../parts'
 import { blob, cone, ell, pair } from '../blob'
+import { useBaked, PLUSH } from './baked'
 import { skin } from '../materials'
 import { DOT, S } from './materials'
 
 // Les créatures du sous-marin, d'une seule peau (voir blob.ts) : le poulpe en peluche de la banquette et les poissons rouges du bocal.
 
-const RED = 0xd8404a, RED_TIP = 0xf0707a, RED_DARK = 0xb02e3c, CHEEK = 0xff9aa8
-
-/** Les huit tentacules : chacune pose une base épaisse sur l'assise, s'effile, et se recourbe en boucle ou relève le bout. */
-function arms(): ReturnType<typeof cone>[] {
-  const out: ReturnType<typeof cone>[] = []
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + 0.2, side = i % 2 ? 1 : -1
-    // en avant (z+), elles restent courtes et dodues ; en arrière, plus longues
-    const front = (Math.sin(a) + 1) / 2, len = 0.19 - front * 0.04 + (i % 3) * 0.015
-    const c = Math.cos(a), s = Math.sin(a), tx = -s, tz = c
-    const p0: V3 = [c * 0.07, 0.05, s * 0.07]
-    const p1: V3 = [c * (0.07 + len * 0.55) + tx * side * 0.025, 0.04, s * (0.07 + len * 0.55) + tz * side * 0.025]
-    const p2: V3 = [c * (0.07 + len) + tx * side * 0.075, 0.045 + (i % 3 === 0 ? 0.05 : 0), s * (0.07 + len) + tz * side * 0.075]
-    const p3: V3 = [c * (0.07 + len * 0.92) + tx * side * 0.1, 0.07 + (i % 3 === 0 ? 0.1 : 0.02), s * (0.07 + len * 0.92) + tz * side * 0.1]
-    out.push(cone(p0, p1, 0.042, 0.03, { color: RED, k: 0.03 }), cone(p1, p2, 0.03, 0.022, { color: RED, k: 0.03 }), cone(p2, p3, 0.022, 0.019, { color: RED_TIP, k: 0.03 }))
-  }
-  return out
-}
-
-// Il regarde vers +z. La tête est un grand manteau rond, un peu penché en arrière ; deux joues roses, deux bosses pour les yeux.
-const OCTO = blob(
-  [
-    ell([0, 0.075, 0], [0.12, 0.06, 0.12], { color: RED, k: 0.04 }),
-    ell([0, 0.2, -0.015], [0.115, 0.135, 0.115], { color: RED, k: 0.05, rot: [-0.15, 0, 0] }),
-    // des taches plus sombres sur le dessus
-    ell([0, 0.3, -0.04], [0.06, 0.04, 0.06], { color: RED_DARK, k: 0.04 }),
-    ...pair(ell([0.062, 0.195, 0.085], [0.048, 0.05, 0.036], { color: RED, k: 0.03 }), 'x'),
-    ...pair(ell([0.075, 0.15, 0.08], [0.035, 0.03, 0.03], { color: CHEEK, k: 0.03 }), 'x'),
-    ...arms(),
-  ],
-  { h: 0.0175, k: 0.04 },
-)
-const OCTO_MAT = skin({ roughness: 0.4, clearcoat: 0.7 })
-
+// Il regarde vers +z. Le corps vient de Blender (scripts/blender/submarine/octopus.py) : grand manteau rond penché en arrière, joues roses,
+// huit tentacules dodues. Les yeux et le sourire restent ici.
 /** Un petit poulpe en peluche : grosse tête ronde, huit tentacules qui s'enroulent, de grands yeux brillants. Il regarde vers +z. */
 export function Octopus() {
+  const { geo, m } = useBaked('octopus', PLUSH)
   return (
     <group>
-      <mesh geometry={OCTO} material={OCTO_MAT} castShadow receiveShadow />
+      <mesh geometry={geo} material={m} castShadow receiveShadow />
       {[-1, 1].map((x) => (
         <group key={x} position={[x * 0.062, 0.2, 0.115]}>
           <Part geo={DOT} m={S.cream} scale={[0.036, 0.04, 0.02]} castShadow={false} />

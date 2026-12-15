@@ -1,5 +1,9 @@
-import { TAU } from '../../../math'
-import { Part, SPH, cyl, rbox, type V3 } from '../../parts'
+import { Color, MeshStandardMaterial, Texture } from 'three'
+import { far } from '../../materials'
+import { snowTop } from '../../snowTop'
+import { skyFade } from '../../outdoor'
+import { useGlbSkin } from '../../glb'
+import { Part, SPH, cyl, type V3 } from '../../parts'
 import { O } from './materials'
 
 /**
@@ -7,23 +11,25 @@ import { O } from './materials'
  * cheminée de vapeur rayée orange et blanc du réseau de chauffage urbain, qui fume jour et nuit.
  */
 
-/** Un château d'eau de bois : douves à cerceaux de fer, toit conique, quatre pieds croisés, échelle. `p` est le sol du toit. */
+/** Le matériau du château d'eau cuit : la texture vient du modèle, le fondu dans le ciel est celui des immeubles. Un seul pour tous les châteaux d'eau (ils fusionnent dans `<Static>`). */
+const tankMats = new WeakMap<Texture, MeshStandardMaterial>()
+function tankMat(map: Texture | null, normalMap: Texture | null) {
+  const k = map ?? NO_MAP
+  let m = tankMats.get(k)
+  if (!m) {
+    m = skyFade(snowTop(far(0xffffff, { map, normalMap, roughness: 0.8, color: new Color(1.25, 1.25, 1.25) }), 0.8, 0.5, 0.85), { c: [0, 0], r0: 7.5, r1: 12.5, below: -4.2 })
+    tankMats.set(k, m)
+  }
+  return m
+}
+const NO_MAP = new Texture()
+
+/** Un château d'eau de bois : douelles à cerceaux de fer, toit de bardeaux, quatre pieds croisés, échelle (modèle Blender : scripts/blender/roof/woodtank.py). `p` est le sol du toit. */
 export function WoodTank({ p, s = 1 }: { p: V3; s?: number }) {
+  const { geo, map, normalMap } = useGlbSkin('roof', 'woodtank')
   return (
     <group position={p} scale={s}>
-      {[0, 1, 2, 3].map((i) => {
-        const a = Math.PI / 4 + (i / 4) * TAU
-        return <Part key={i} geo={cyl(0.03, 0.035, 0.9, 8)} m={O.steel} p={[Math.cos(a) * 0.46, 0.45, Math.sin(a) * 0.46]} castShadow={false} />
-      })}
-      <Part geo={rbox(1.1, 0.06, 1.1, 0.02)} m={O.steel} p={[0, 0.93, 0]} castShadow={false} />
-      <Part geo={cyl(0.58, 0.6, 1.2, 24)} m={O.wood} p={[0, 1.56, 0]} castShadow={false} />
-      {[0.1, 0.4, 0.8, 1.1].map((y) => <Part key={y} geo={cyl(0.605, 0.605, 0.035, 24)} m={O.steel} p={[0, 0.96 + y, 0]} castShadow={false} />)}
-      <Part m={O.wood} p={[0, 2.4, 0]} castShadow={false}>
-        <coneGeometry args={[0.68, 0.42, 24]} />
-      </Part>
-      <Part geo={cyl(0.03, 0.03, 0.14, 6)} m={O.steel} p={[0, 2.68, 0]} castShadow={false} />
-      <Part geo={rbox(0.04, 0.8, 0.04, 0.01)} m={O.steel} p={[0.6, 1.3, 0.2]} castShadow={false} />
-      <Part geo={rbox(0.04, 0.8, 0.04, 0.01)} m={O.steel} p={[0.6, 1.3, 0.38]} castShadow={false} />
+      <Part geo={geo} m={tankMat(map, normalMap)} castShadow={false} />
     </group>
   )
 }

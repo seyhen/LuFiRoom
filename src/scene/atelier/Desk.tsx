@@ -8,6 +8,7 @@ import { Vessel } from '../igloo/Vessel'
 import { reduceMotion, useSquash } from '../anim'
 import { LIVE } from '../Static'
 import { A } from './materials'
+import { useAtelierModel } from './models'
 import { Foliage } from '../nature/Foliage'
 import { Rosette } from '../nature/Rosette'
 import { DraftLamp } from './DraftingTable'
@@ -163,6 +164,7 @@ const ARM_L = 0.26, ARM_ON = -0.65, ARM_OFF = 0, ARM_Y = 0.155
 
 /** Le tourne-disque sur son buffet bas, sous la verrière : le plateau tourne, le bras se pose, l'appareil bat la mesure. */
 export function Turntable() {
+  const sideboard = useAtelierModel('sideboard'), turn = useAtelierModel('turntable')
   const platter = useRef<Group>(null!), arm = useRef<Group>(null!), led = useRef<Mesh>(null!)
   const { g, notes } = useBeat([2.3, 0.5, -2.6], 0.4, (on, t, pulse) => {
     if (on && !reduceMotion) platter.current.rotation.y = -t * 3.5
@@ -176,26 +178,13 @@ export function Turntable() {
   }, 0.03)
   return (
     <>
+      {/* le buffet bas (portes coulissantes, bac de disques) : un modèle de Blender */}
       <group position={[2.15, 0, -2.6]}>
-        <Part geo={rbox(1.3, 0.42, 0.46, 0.03)} m={A.oak} p={[0, 0.29, 0]} />
-        {[-0.5, 0.5].map((x) => (
-          <Part key={x} geo={cyl(0.02, 0.015, 0.08, 6)} m={A.oakDark} p={[x, 0.04, 0]} />
-        ))}
-        {[-0.32, 0.32].map((x) => (
-          <Part key={x} geo={rbox(0.6, 0.36, 0.02, 0.012)} m={A.sage} p={[x, 0.29, 0.24]} castShadow={false} />
-        ))}
-        {/* des disques rangés debout, dans le casier de gauche */}
-        {[-0.5, -0.45, -0.4, -0.35, -0.3, -0.25].map((x, i) => (
-          <Part key={x} geo={rbox(0.02, 0.3, 0.3, 0.006)} m={[A.terracotta, A.prussian, A.ochre, A.cream, A.blush, A.sage][i]} p={[x, 0.66, -0.03]} rotation-z={(i % 2 ? 1 : -1) * 0.06} castShadow={false} />
-        ))}
+        <Part geo={sideboard.geo} m={sideboard.m} />
       </group>
       <group ref={g} userData={{ id: 'radio' }} position={[2.3, 0.5, -2.6]}>
-        {/* le socle de noyer, ses quatre pieds, le plateau d'acier */}
-        <Part geo={rbox(0.6, 0.1, 0.44, 0.03)} m={A.oakDark} p={[0, 0.06, 0]} />
-        {[[-0.25, -0.18], [0.25, -0.18], [-0.25, 0.18], [0.25, 0.18]].map(([x, z]) => (
-          <Part key={`${x}${z}`} geo={cyl(0.025, 0.022, 0.012, 10)} m={A.steel} p={[x, 0.006, z]} castShadow={false} />
-        ))}
-        <Part geo={cyl(0.19, 0.19, 0.02, 32)} m={A.steel} p={[-0.06, 0.12, 0]} />
+        {/* le coffre de noyer, le plateau d'acier fixe, le support du bras, les boutons : un modèle de Blender */}
+        <Part geo={turn.geo} m={turn.m} />
         <group ref={platter} userData={LIVE} position={[-0.06, 0.135, 0]}>
           <Part geo={cyl(0.18, 0.18, 0.01, 32)} m={A.vinyl} castShadow={false} />
           {/* les sillons : deux anneaux un peu plus clairs */}
@@ -209,7 +198,6 @@ export function Turntable() {
           <Part geo={cyl(0.006, 0.006, 0.03, 8)} m={A.steel} p={[0, 0.012, 0]} castShadow={false} />
         </group>
         {/* le bras : socle tournant, tube de laiton, contrepoids derrière, coquille et cellule au bout, levier de pose */}
-        <Part geo={cyl(0.035, 0.04, 0.03, 16)} m={A.steel} p={[0.21, 0.125, -0.14]} />
         <group ref={arm} userData={LIVE} position={[0.21, ARM_Y, -0.14]}>
           <Part geo={cyl(0.018, 0.018, 0.04, 12)} m={A.brass} p={[0, -0.005, 0]} castShadow={false} />
           <Part geo={cyl(0.006, 0.006, ARM_L, 8)} m={A.brass} p={[0, 0.012, ARM_L / 2]} rotation-x={Math.PI / 2} castShadow={false} />
@@ -220,14 +208,8 @@ export function Turntable() {
             <Part geo={cyl(0.003, 0.003, 0.03, 5)} m={A.brass} p={[0.024, 0.0, 0.02]} rotation-z={Math.PI / 2} castShadow={false} />
           </group>
         </group>
-        {/* le support où le bras se repose, devant le pivot */}
-        <Part geo={cyl(0.008, 0.008, 0.04, 8)} m={A.steel} p={[0.21, 0.13, 0.11]} castShadow={false} />
-        <Part geo={rbox(0.03, 0.008, 0.016, 0.003)} m={A.steel} p={[0.21, 0.152, 0.11]} castShadow={false} />
-        {/* la vitesse (33 / 45), le voyant qui bat la mesure */}
-        {[-0.24, -0.185].map((x) => (
-          <Part key={x} geo={cyl(0.017, 0.017, 0.02, 12)} m={A.cream} p={[x, 0.12, 0.18]} castShadow={false} />
-        ))}
-        <mesh ref={led} geometry={SPH} material={A.label} position={[0.12, 0.112, 0.19]} scale={0.009} />
+        {/* le voyant qui bat la mesure */}
+        <mesh ref={led} geometry={SPH} material={A.label} position={[0.12, 0.125, 0.19]} scale={0.009} />
       </group>
       <group ref={notes.group} userData={LIVE} />
       {/* une plante grasse au bout du buffet, une pochette posée contre la vitre */}

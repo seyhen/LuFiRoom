@@ -1,0 +1,62 @@
+"""Outils communs aux modèles du phare (le gummy.py partagé reste intact). Un script lance `save('objet', bake=…)` : le .glb brut va
+dans public/models/lighthouse/ (ou dans le dossier de LH_OUT pour les essais) ; build.py le compresse ensuite."""
+import math, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+import bpy
+import bmesh
+from mathutils import Vector
+import gummy
+from gummy import *
+from gummy import _mesh_obj, _place, _keep
+
+PI, PI2, TAU = math.pi, math.pi / 2, math.tau
+OUT = os.environ.get('LH_OUT') or os.path.join(os.path.dirname(__file__), '../../../public/models/lighthouse/')
+
+# la palette du phare (src/scene/lighthouse/materials.ts)
+NAVY, NAVY_D = 0x2b4a6f, 0x1f3552
+CREAM, ROPE, ROPE_D = 0xf4efe3, 0xd6c096, 0xa89066
+OAK, OAK_D, OAK_P = 0xb27c52, 0x6e4a32, 0xd2a678
+LEATHER, LEATHER_D = 0xa65a38, 0x7a3e26
+BRASS, BRASS_D = 0xe0b050, 0xb98c3e
+IRON, IRON_L = 0x3b3b48, 0x5c5c6c
+RUST, RUST_D = 0xa8683f, 0x7a4a30
+RED = 0xd8404a
+
+
+def save(name, **kw):
+    os.makedirs(OUT, exist_ok=True)
+    if 'LH_BAKE' in os.environ:  # essais rapides : LH_BAKE=0 saute la cuisson
+        kw['bake'] = int(os.environ['LH_BAKE'])
+    n = gummy.export(os.path.join(OUT, name + '.glb'), **kw)
+    print(name, n, 'faces')
+    return n
+
+
+def tube(name, pts, rad, color, seg=8, kind=None, cap=True):
+    """Tube rond le long d'une ligne brisée (repère three)."""
+    P = [Vector(p) for p in pts]
+    bm = bmesh.new()
+    rings = []
+    up = Vector((0, 1, 0))
+    for i, p in enumerate(P):
+        t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+        a = t.cross(up)
+        if a.length < 1e-4:
+            a = t.cross(Vector((1, 0, 0)))
+        a.normalize()
+        b = t.cross(a).normalized()
+        rr = rad[i] if isinstance(rad, (list, tuple)) else rad
+        rings.append([bm.verts.new(Vector((q.x, -q.z, q.y))) for q in (p + a * (rr * math.cos(TAU * k / seg)) + b * (rr * math.sin(TAU * k / seg)) for k in range(seg))])
+    for i in range(len(rings) - 1):
+        for k in range(seg):
+            k2 = (k + 1) % seg
+            bm.faces.new((rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]))
+    if cap:
+        for ring, end in ((rings[0], 0), (rings[-1], 1)):
+            q = P[0] if end == 0 else P[-1]
+            c = bm.verts.new(Vector((q.x, -q.z, q.y)))
+            for k in range(seg):
+                bm.faces.new((c, ring[(k + 1) % seg], ring[k]) if end == 0 else (c, ring[k], ring[(k + 1) % seg]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = _mesh_obj(name, bm)
+    return _keep(obj, color, 0, 1, kind)

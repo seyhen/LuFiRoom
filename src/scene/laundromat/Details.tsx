@@ -5,6 +5,7 @@ import { Vessel } from '../igloo/Vessel'
 import { blob, box, ell } from '../blob'
 import { L } from './materials'
 import { foldedTowel, turn } from './soft'
+import { PLASTIC, useBaked } from './baked'
 
 const IN = -3.0
 const HALF_PI = Math.PI / 2
@@ -273,15 +274,11 @@ export function Poster({ at }: { at: V3 }) {
  * déborde (une serviette, une chemise, une paire de chaussettes roulées).
  */
 export function LaundryBasket({ position, ry = 0 }: { position: V3; ry?: number }) {
+  // la cuve ajourée, ses poignées, le linge qui déborde : un modèle Blender (basket.glb)
+  const { geo, m } = useBaked('basket', PLASTIC, 1.1, 0.08)
   return (
     <group position={position} rotation-y={ry}>
-      <Vessel p={[0, 0.02, 0]} rt={0.3} rb={0.25} h={0.3} m={L.basket} inner={L.basket} t={0.014} />
-      <Part geo={rbox(0.5, 0.025, 0.4, 0.01)} m={L.basket} p={[0, 0.0125, 0]} castShadow={false} />
-      {[-1, 1].map((s) => <Part key={s} geo={rbox(0.14, 0.03, 0.02, 0.008)} m={L.frame} p={[0, 0.3, s * 0.268]} castShadow={false} />)}
-      <Part geo={SPH} m={L.coral} scale={[0.24, 0.085, 0.18]} p={[-0.02, 0.26, 0.0]} />
-      <Part geo={SPH} m={L.sky} scale={[0.17, 0.06, 0.13]} p={[0.07, 0.31, 0.05]} rotation-y={0.6} />
-      <Part geo={SPH} m={L.white} scale={[0.12, 0.05, 0.1]} p={[-0.1, 0.32, -0.06]} rotation-y={-0.4} />
-      <Part geo={cyl(0.03, 0.03, 0.12, 10)} m={L.butter} p={[0.2, 0.25, 0.22]} rotation={[0.3, 0, 1.2]} />
+      <Part geo={geo} m={m} />
     </group>
   )
 }

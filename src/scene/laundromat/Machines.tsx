@@ -11,6 +11,7 @@ import { blob, cone, ell } from '../blob'
 import { JUG_BLUE, Jug } from './Jug'
 import { dryerPanelTexes, panelTexes } from './textures'
 import { MeshStandardMaterial } from 'three'
+import { ENAMEL, useBaked } from './baked'
 
 /** Les cotes d'un lave-linge : profondeur (x, la façade vers +x), largeur (z), hauteur. */
 export const WASHER = { D: 0.74, W: 0.82, H: 0.86 }
@@ -136,32 +137,27 @@ function Porthole({ R, children, y, bezel = 0.06 }: { R: number; children?: Reac
   )
 }
 
-/** La caisse d'une machine : l'émail blanc des flancs, la façade d'inox, la plinthe, le bandeau de commande et son bouton. */
+/**
+ * La caisse d'une machine, modélisée dans Blender (washer.glb / dryer.glb) : l'émail blanc, le dessus à rebord, la façade d'inox, la
+ * plinthe, le cadre sombre du bandeau, le bouton, le tiroir à lessive, les vis, l'avis jauni. Ici : le bandeau peint et le repère du bouton.
+ */
 function Cabinet({ H, panel, knobZ = -0.088 }: { H: number; panel: Material; knobZ?: number }) {
-  const { D, W } = WASHER
+  const { W } = WASHER
+  const { geo, m } = useBaked(H === WASHER.H ? 'washer' : 'dryer', ENAMEL, 1.12)
   return (
     <>
-      <Part geo={rbox(D, H, W, 0.05)} m={L.enamel} p={[0, H / 2, 0]} />
-      <Part geo={rbox(0.03, H - 0.06, W - 0.05, 0.02)} m={L.steel} p={[D / 2 + 0.005, H / 2, 0]} castShadow={false} />
-      <Part geo={rbox(0.02, 0.06, W - 0.1, 0.01)} m={L.rubber} p={[FRONT, 0.045, 0]} castShadow={false} />
-      <mesh material={panel} position={[FRONT + 0.004, H - 0.095, 0]} rotation-y={Math.PI / 2} raycast={noRay}>
+      <Part geo={geo} m={m} />
+      <mesh material={panel} position={[FRONT + 0.009, H - 0.095, 0]} rotation-y={Math.PI / 2} raycast={noRay}>
         <planeGeometry args={[W - 0.12, 0.13]} />
       </mesh>
-      <Part geo={cyl(0.034, 0.038, 0.03, 16)} m={L.plastic} p={[FRONT + 0.018, H - 0.105, knobZ]} rotation-z={Math.PI / 2} castShadow={false} />
       <Part geo={rbox(0.012, 0.03, 0.008, 0.003)} m={L.ink} p={[FRONT + 0.036, H - 0.09, knobZ]} castShadow={false} />
     </>
   )
 }
 
-/** Le tiroir à lessive en haut à gauche, et la coulure bleue de lessive séchée sous lui (on a trop rempli). */
+/** La coulure bleue de lessive séchée sous le tiroir (on a trop rempli) : le tiroir lui-même est dans le modèle. */
 function SoapDrawer({ H, drip }: { H: number; drip?: boolean }) {
-  return (
-    <>
-      <Part geo={rbox(0.03, 0.075, 0.2, 0.015)} m={L.plastic} p={[FRONT + 0.01, H - 0.215, 0.27]} castShadow={false} />
-      <Part geo={rbox(0.01, 0.02, 0.09, 0.006)} m={L.rubber} p={[FRONT + 0.028, H - 0.2, 0.27]} castShadow={false} />
-      {drip && <Part geo={rbox(0.006, 0.1, 0.018, 0.006)} m={L.capBlue} p={[FRONT + 0.003, H - 0.3, 0.3]} castShadow={false} />}
-    </>
-  )
+  return drip ? <Part geo={rbox(0.006, 0.1, 0.018, 0.006)} m={L.capBlue} p={[FRONT + 0.003, H - 0.3, 0.3]} castShadow={false} /> : null
 }
 
 const PORT_Y = 0.4

@@ -2,13 +2,12 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group, Mesh } from 'three'
 import { clamp, lerp, smooth } from '../../math'
-import { Part, SPH, cyl, rbox, type V3 } from '../parts'
+import { Part, cyl, rbox, type V3 } from '../parts'
 import { Static } from '../Static'
 import { Steam } from '../objects/Steam'
 import { I } from './materials'
-import { Vessel } from './Vessel'
-import { SlatCrate } from './Soft'
 import { turn } from './turned'
+import { useBaked, WOODY } from './models'
 
 // le corps du thermos : fond arrondi, flanc droit, épaule qui se resserre vers le col
 const FLASK = turn([[0, -0.125], [0.04, -0.125], [0.053, -0.118], [0.058, -0.1], [0.058, 0.085], [0.055, 0.108], [0.046, 0.126], [0.042, 0.135], [0, 0.135]], 28)
@@ -22,6 +21,7 @@ const LIFT = 0.8, FLOW = 2.4, DOWN = 0.6 // le geste, en secondes : lever, verse
  * se lève, se penche au-dessus du quart, un filet de cacao coule et le quart se remplit ; puis il se repose. Le quart fume.
  */
 export function Thermos({ position }: { position: V3 }) {
+  const [geo, m] = useBaked('cocoa', WOODY)
   const g = useRef<Group>(null!), flask = useRef<Group>(null!), stream = useRef<Mesh>(null!), level = useRef<Group>(null!)
   const st = useRef({ t: 99, fill: 0.75, on: 0 })
   useFrame((_, delta) => {
@@ -41,33 +41,12 @@ export function Thermos({ position }: { position: V3 }) {
   return (
     <group ref={g} position={position} rotation-y={-0.5} scale={1.3}>
       <Static>
-        {/* la caisse à claire-voie : montants, lattes, couvercle de planches */}
-        <SlatCrate w={0.62} d={0.44} top={TOP} />
+        {/* le modèle Blender (cocoa.py) : la caisse à claire-voie, le quart émaillé ouvert, la boîte de cacao, la cuillère, le bouchon-gobelet */}
+        <Part geo={geo} m={m} />
         {/* le pochoir de l'expédition sur la face avant, entre les tasseaux */}
         <mesh material={I.stencil} position={[0, 0.15, 0.218]}>
           <planeGeometry args={[0.38, 0.19]} />
         </mesh>
-        {/* la boîte de cacao, son couvercle, et une cuillère posée en travers */}
-        <Part geo={cyl(0.048, 0.048, 0.11, 20)} m={I.tin} p={[-0.21, TOP + 0.055, 0.12]} />
-        <Part geo={cyl(0.05, 0.05, 0.015, 20)} m={I.darkSteel} p={[-0.21, TOP + 0.117, 0.12]} castShadow={false} />
-        <group position={[0.07, TOP + 0.006, 0.18]} rotation-y={0.4}>
-          <Part geo={rbox(0.11, 0.008, 0.016, 0.004)} m={I.steel} p={[0, 0, 0]} castShadow={false} />
-          <Part geo={SPH} m={I.steel} scale={[0.024, 0.008, 0.017]} p={[0.07, 0.002, 0]} castShadow={false} />
-        </group>
-        {/* le quart émaillé : le corps blanc, son bord bleu, son anse */}
-        <group position={[MUG.x, TOP, MUG.z]}>
-          <Vessel p={[0, 0, 0]} rt={0.065} rb={0.06} h={0.13} m={I.enamel} inner={I.enamelIn} rim={I.enamelRim} />
-          <Part m={I.enamel} p={[0.075, 0.07, 0]} castShadow={false}>
-            <torusGeometry args={[0.035, 0.009, 8, 16]} />
-          </Part>
-          {/* deux éclats d'émail, qui montrent le métal sombre : un quart qui a voyagé */}
-          <Part geo={SPH} m={I.darkSteel} scale={[0.012, 0.009, 0.004]} p={[0.02, 0.09, 0.062]} castShadow={false} />
-          <Part geo={SPH} m={I.darkSteel} scale={[0.008, 0.006, 0.004]} p={[-0.03, 0.04, 0.058]} castShadow={false} />
-          {/* la cuillère dans le quart */}
-          <Part geo={cyl(0.005, 0.005, 0.16, 6)} m={I.steel} p={[-0.025, 0.13, -0.01]} rotation={[0.25, 0, 0.35]} castShadow={false} />
-        </group>
-        {/* le bouchon-gobelet du thermos, posé à côté, à l'envers */}
-        <Part geo={cyl(0.045, 0.05, 0.06, 20)} m={I.steel} p={[-0.05, TOP + 0.03, 0.15]} />
       </Static>
       {/* le cacao dans le quart, qui monte quand on verse */}
       <group ref={level} position={[MUG.x, TOP + 0.07, MUG.z]}>

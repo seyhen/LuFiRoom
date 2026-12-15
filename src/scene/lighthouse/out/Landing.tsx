@@ -1,16 +1,15 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CatmullRomCurve3, LatheGeometry, TubeGeometry, Vector2, Vector3, type Group } from 'three'
+import { NoColorSpace, CatmullRomCurve3, TubeGeometry, Vector3, type Group } from 'three'
 import { smooth } from '../../../math'
 import { mood, reduceMotion } from '../../anim'
 import { LIVE, Static } from '../../Static'
 import { Part, SPH, cyl, rbox, type V3 } from '../../parts'
-import { S } from './materials'
+import { S, bakedOut } from './materials'
+import { useGlbSkin } from '../../glb'
 import { SEA } from './Sea'
 
 const tube = (pts: V3[], r: number) => new TubeGeometry(new CatmullRomCurve3(pts.map((p) => new Vector3(...p))), 30, r, 6, false)
-/** La coque de la barque : un bol allongé, ouvert (on voit le dedans), bord épais. */
-export const HULL = new LatheGeometry([[0, 0], [0.45, 0.04], [0.82, 0.18], [0.98, 0.38], [1, 0.46], [0.95, 0.47], [0.78, 0.22], [0.42, 0.1], [0, 0.07]].map(([r, y]) => new Vector2(r, y)), 28)
 
 /**
  * Le ponton du gardien, contre la face +x du socle (côté caméra, entre la pièce et le phare) : son centre et son orientation. Le
@@ -24,6 +23,12 @@ export const DOCK = { x: 3.98, z: -0.5, ry: Math.PI / 2 }
  */
 export function Landing() {
   const boat = useRef<Group>(null!), ph = useRef(0)
+  const skiff = useGlbSkin('lighthouse', 'rowboat')
+  const skiffM = useMemo(() => {
+    if (skiff.map && skiff.map.colorSpace !== NoColorSpace) { skiff.map.colorSpace = NoColorSpace; skiff.map.needsUpdate = true }
+    return bakedOut(skiff.map, skiff.normalMap)
+  }, [skiff.map, skiff.normalMap])
+  useEffect(() => () => skiffM.dispose(), [skiffM])
   const rope = useMemo(() => tube([[0.45, SEA + 0.4, 0.3], [0.75, SEA + 0.12, 0.55], [1.05, SEA + 0.25, 0.85]], 0.014), [])
   useFrame((_, dt) => {
     const st = smooth(mood.storm)
@@ -69,11 +74,9 @@ export function Landing() {
       <mesh material={S.dockPool} position={[0.5, SEA + 0.33, 0.2]} rotation-x={-Math.PI / 2} renderOrder={3} raycast={() => null}><planeGeometry args={[2.6, 2.6]} /></mesh>
       <group ref={boat} position={[1.15, SEA, 0.95]} userData={LIVE}>
         <Static>
-          <Part geo={HULL} m={S.hull} scale={[0.95, 0.55, 0.42]} />
-          <Part geo={HULL} m={S.hullIn} scale={[0.93, 0.54, 0.4]} p={[0, 0.012, 0]} castShadow={false} />
-          {[-0.28, 0.22].map((dx) => <Part key={dx} geo={rbox(0.12, 0.03, 0.66, 0.01)} m={S.wood} p={[dx, 0.17, 0]} castShadow={false} />)}
+          {/* la même barque que celle du large (Blender), ses avirons posés en travers des bancs */}
+          <Part geo={skiff.geo} m={skiffM} />
           {[-0.1, 0.1].map((dz) => <Part key={dz} geo={cyl(0.018, 0.018, 1.4, 6)} m={S.wood} p={[0, 0.23, dz]} rotation-z={Math.PI / 2 - 0.04} castShadow={false} />)}
-          <Part geo={SPH} m={S.buoyWhite} p={[0.86, 0.2, 0]} scale={0.05} castShadow={false} />
         </Static>
       </group>
     </group>

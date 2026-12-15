@@ -3,11 +3,12 @@ import { useFrame } from '@react-three/fiber'
 import { MeshStandardMaterial, type Group, type Mesh } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { approach, lerp } from '../../math'
-import { Part, SPH, cyl, rbox } from '../parts'
+import { Part, SPH, cyl } from '../parts'
 import { reduceMotion, useSquash } from '../anim'
 import { Static } from '../Static'
 import { A } from './materials'
 import { washTex } from './textures'
+import { useAtelierModel } from './models'
 
 /** Le chevalet : son pied au sol, comme l'ancien (il garde sa place et son orientation). */
 export const EASEL = { x: 2.35, z: -0.85, ry: 0.6 }
@@ -28,6 +29,7 @@ export function PaintEasel() {
   // chaque aplat a sa copie de la texture : on en dévoile la partie gauche à mesure qu'il grandit (sans l'étirer)
   const mats = useRef(ROWS.map(() => new MeshStandardMaterial({ color: WASH[0], map: washTex.clone(), roughness: 0.85, transparent: true, opacity: OPACITY, depthWrite: false })))
   const st = useRef({ k: 0, row: 0, p: 0, cycle: 0, fade: 0, hold: 0, t: 0 })
+  const model = useAtelierModel('easel')
   useSquash('brush', g)
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05), s = st.current, on = isActive(useStore.getState(), 'brush')
@@ -67,28 +69,18 @@ export function PaintEasel() {
     const wob = moving && !reduceMotion ? Math.sin(s.t * 4.6) : 0
     const wx = X0 + r.w * s.p + wob * 0.035, wy = CANVAS_Y + r.y + (moving ? Math.sin(s.t * 9.1) * 0.012 : 0)
     const b = brush.current
-    b.position.set(lerp(-0.22, wx, s.k), lerp(0.735, wy, s.k), lerp(0.13, 0.115 + (CANVAS_Y - wy) * 0.08 + 0.06, s.k))
+    b.position.set(lerp(-0.32, wx, s.k), lerp(0.745, wy, s.k), lerp(0.25, 0.115 + (CANVAS_Y - wy) * 0.08 + 0.06, s.k))
     b.rotation.set(lerp(0, 0.95, s.k), 0, lerp(-1.45, -0.45, s.k))
   })
   return (
     <group ref={g} userData={{ id: 'brush' }} position={[EASEL.x, 0, EASEL.z]} rotation-y={EASEL.ry}>
+      {/* le pied, la tablette, la boîte de couleurs, le châssis : le modèle de Blender (scripts/blender/atelier/easel.py) */}
       <Static>
-        <Part geo={cyl(0.02, 0.025, 1.9, 8)} m={A.oakDark} p={[-0.32, 0.92, 0]} rotation-z={-0.12} />
-        <Part geo={cyl(0.02, 0.025, 1.9, 8)} m={A.oakDark} p={[0.32, 0.92, 0]} rotation-z={0.12} />
-        <Part geo={cyl(0.02, 0.025, 1.7, 8)} m={A.oakDark} p={[0, 0.82, -0.32]} rotation-x={0.35} />
-        <Part geo={rbox(0.78, 0.04, 0.08, 0.015)} m={A.oakDark} p={[0, 0.7, 0.04]} />
+        <Part geo={model.geo} m={model.m} />
         <group position={[0, CANVAS_Y, 0.06]} rotation-x={-0.08}>
-          <Part geo={rbox(0.62, 0.8, 0.03, 0.01)} m={A.white} />
           <mesh material={A.painting} position={[0, 0, 0.023]}>
             <planeGeometry args={[0.58, 0.76]} />
           </mesh>
-        </group>
-        {/* la boîte de couleurs, sur la tablette */}
-        <group position={[0.18, 0.74, 0.08]}>
-          <Part geo={rbox(0.24, 0.03, 0.12, 0.01)} m={A.white} />
-          {[A.prussian, A.terracotta, A.ochre, A.sage].map((m, i) => (
-            <Part key={i} geo={cyl(0.015, 0.015, 0.01, 10)} m={m} p={[-0.08 + i * 0.05, 0.02, 0]} castShadow={false} />
-          ))}
         </group>
       </Static>
       {/* les aplats qui grandissent sur la toile */}
@@ -100,7 +92,7 @@ export function PaintEasel() {
         ))}
       </group>
       {/* le pinceau : sa pointe à l'origine du groupe, le manche de bois monte */}
-      <group ref={brush} position={[-0.22, 0.735, 0.13]} scale={1.5}>
+      <group ref={brush} position={[-0.32, 0.745, 0.25]} scale={1.5}>
         <Part geo={SPH} m={A.terracotta} scale={[0.011, 0.032, 0.011]} p={[0, 0.026, 0]} castShadow={false} />
         <Part geo={cyl(0.011, 0.009, 0.05, 8)} m={A.brass} p={[0, 0.075, 0]} castShadow={false} />
         <Part geo={cyl(0.008, 0.012, 0.22, 8)} m={A.ochreDeep} p={[0, 0.21, 0]} castShadow={false} />

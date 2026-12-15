@@ -1,13 +1,13 @@
-import { useMemo, useRef } from 'react'
+import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { BufferGeometry, Float32BufferAttribute, Vector3, type Group } from 'three'
+import { Vector3, type Group } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { TAU, approach } from '../../math'
-import { rb } from './box'
 import { Part, cyl, orient, type V3 } from '../parts'
 import { Static } from '../Static'
 import { reduceMotion, useSquash } from '../anim'
 import { T } from './materials'
+import { CLOTH, useBaked } from './baked'
 import { HAMMOCK, TRUNK, LIMB } from './layout'
 import { trunkR } from './Oak'
 
@@ -23,32 +23,6 @@ const yAt = (x: number) => {
   return END_Y + (LOW - END_Y) * (1 - (2 * u - 1) ** 2)
 }
 
-/** La pente du fond de la toile à la distance x. */
-const slopeAt = (x: number) => (yAt(x + 0.01) - yAt(x - 0.01)) / 0.02
-
-/** La toile : un berceau qui se creuse au milieu, qui se resserre vers les barres, bords relevés. u le long, v en travers. */
-function clothGeo() {
-  const nu = 36, nv = 14, pos: number[] = [], uv: number[] = [], idx: number[] = []
-  for (let i = 0; i <= nu; i++) {
-    const u = i / nu, x = F0 + (F1 - F0) * u, s = Math.sin(Math.PI * u), w = HALF * (0.72 + 0.28 * s)
-    for (let j = 0; j <= nv; j++) {
-      const v = (j / nv) * 2 - 1
-      pos.push(x, yAt(x) + 0.26 * s * v * v + 0.02 * (1 - s) * v * v, v * w * (1 - 0.12 * s * v * v))
-      uv.push(u, j / nv)
-    }
-  }
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-    const a = i * (nv + 1) + j, b = a + nv + 1
-    idx.push(a, b, a + 1, b, b + 1, a + 1)
-  }
-  const g = new BufferGeometry()
-  g.setAttribute('position', new Float32BufferAttribute(pos, 3))
-  g.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-  g.setIndex(idx)
-  g.computeVertexNormals()
-  return g
-}
-
 /** Un bout de ficelle droit entre deux points. */
 function Cord({ a, b, r = 0.009 }: { a: V3; b: V3; r?: number }) {
   const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d)
@@ -60,7 +34,6 @@ function End({ x, tie }: { x: number; tie: number }) {
   const y = yAt(x) + 0.02
   return (
     <>
-      <Part geo={cyl(0.024, 0.024, HALF * 2 + 0.12, 10)} m={T.plankDark} p={[x, y, 0]} rotation-x={Math.PI / 2} />
       {[-1, -0.5, 0, 0.5, 1].map((k) => <Cord key={k} a={[x, y + 0.02, k * HALF]} b={[tie, -0.03, 0]} />)}
       <Part m={T.iron} p={[tie, 0, 0]} rotation-y={Math.PI / 2} castShadow={false}>
         <torusGeometry args={[0.035, 0.009, 6, 16]} />
@@ -79,7 +52,7 @@ export function Hammock() {
   const g = useRef<Group>(null!), swing = useRef<Group>(null!)
   const st = useRef({ ph: 0, amp: 0 })
   useSquash('hammock', g)
-  const cloth = useMemo(clothGeo, [])
+  const { geo, m } = useBaked('hammock', CLOTH, 1.05)
   const dir = new Vector3().subVectors(B, A)
   const ry = -Math.atan2(dir.z, dir.x)
   useFrame((_, delta) => {
@@ -88,7 +61,6 @@ export function Hammock() {
     s.amp = approach(s.amp, reduceMotion ? 0 : on ? 0.16 : 0.02, dt * 0.06)
     swing.current.rotation.x = Math.sin(s.ph) * s.amp
   })
-  const mid = (F0 + F1) / 2
   return (
     <>
       {/* les attaches, qui ne bougent pas : plusieurs tours de corde autour du tronc et autour de la branche */}
@@ -110,26 +82,8 @@ export function Hammock() {
             <Cord a={[SPAN - 0.02, 0, 0]} b={[SPAN - 0.3, -0.04, 0]} r={0.014} />
             <End x={F0 - 0.02} tie={0.3} />
             <End x={F1 + 0.02} tie={SPAN - 0.3} />
-            <mesh geometry={cloth} material={T.hammock} castShadow receiveShadow />
-            {/* le coussin, côté branche (la tête), couché dans la pente de la toile */}
-            <group position={[F1 - 0.45, yAt(F1 - 0.45) + 0.075, 0]} rotation-z={Math.atan(slopeAt(F1 - 0.45))}>
-              <Part geo={rb(0.34, 0.12, 0.42, 0.055)} m={T.cushion3} />
-              <Part geo={rb(0.26, 0.012, 0.32, 0.006)} m={T.linen} p={[0, 0.062, 0]} castShadow={false} />
-            </group>
-            {/* le plaid terracotta plié en deux, jeté en travers du fond : à plat sur la toile, suivant sa pente */}
-            <group position={[mid - 0.3, yAt(mid - 0.3) + 0.045, 0.0]} rotation-z={Math.atan(slopeAt(mid - 0.3))}>
-              <Part geo={rb(0.5, 0.045, 0.62, 0.02)} m={T.blanket} />
-              <Part geo={rb(0.5, 0.012, 0.05, 0.005)} m={T.cushion3} p={[0, 0.025, 0.2]} castShadow={false} />
-              <Part geo={rb(0.5, 0.012, 0.05, 0.005)} m={T.cushion3} p={[0, 0.025, 0.12]} castShadow={false} />
-            </group>
-            {/* le livre ouvert, retourné sur le plaid */}
-            <group position={[mid + 0.32, yAt(mid + 0.32) + 0.06, -0.08]} rotation-y={0.4}>
-              {/* ouvert et retourné : deux plats en toit, les pages dessous */}
-              {[-1, 1].map((k) => (
-                <Part key={k} geo={rb(0.17, 0.014, 0.13, 0.005)} m={T.cover} p={[0, 0.02, k * 0.06]} rotation-x={k * 0.28} castShadow={false} />
-              ))}
-              <Part geo={rb(0.14, 0.035, 0.02, 0.008)} m={T.paper} p={[0, -0.005, 0]} castShadow={false} />
-            </group>
+            {/* la toile rayée, ses ourlets, les barres à franges, le coussin, le plaid et le livre : un seul modèle Blender */}
+            <Part geo={geo} m={m} />
           </Static>
         </group>
       </group>

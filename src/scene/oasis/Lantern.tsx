@@ -5,9 +5,10 @@ import { approach, smooth } from '../../math'
 import { isActive, useStore } from '../../state/store'
 import { glowTex } from '../textures'
 import { mood, reduceMotion, useSquash } from '../anim'
-import { Part, SPH, cyl, noRay, type V3 } from '../parts'
+import { Part, cyl, noRay, type V3 } from '../parts'
 import { Static } from '../Static'
 import { BEAM } from './Awning'
+import { BRASSY, useBaked } from './baked'
 import { D } from './materials'
 
 /** Le crochet de la lanterne, sur la poutre de l'auvent (un peu devant la toile). */
@@ -25,6 +26,7 @@ const BODY_Y = -0.62
 export function Lantern() {
   const g = useRef<Group>(null!), sway = useRef<Group>(null!), light = useRef<PointLight>(null!), bounce = useRef<PointLight>(null!)
   const glow = useRef<Sprite>(null!), cast = useRef<Mesh>(null!), st = useRef({ ph: 0, ph2: 0, wind: 0 })
+  const [frameGeo, frameMat] = useBaked('lantern', BRASSY, 1.1)
   useSquash('lamp', g)
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05), s = st.current, e = smooth(mood.night)
@@ -48,24 +50,8 @@ export function Lantern() {
       <group ref={g} userData={{ id: 'lamp' }} position={HOOK}>
         <group ref={sway}>
           <Static>
-            {/* le crochet de fer et la chaîne : des maillons (anneaux) entre la poutre et la bague */}
-            <Part m={D.iron} p={[0, 0.0, 0]} rotation-x={Math.PI / 2} castShadow={false}><torusGeometry args={[0.04, 0.009, 6, 14]} /></Part>
-            {[0, 1, 2, 3].map((i) => (
-              <Part key={i} m={D.iron} p={[0, -0.07 - i * 0.075, 0]} rotation-y={i % 2 ? Math.PI / 2 : 0} castShadow={false}><torusGeometry args={[0.026, 0.007, 6, 10]} /></Part>
-            ))}
-            {/* le toit : un octogone de laiton qui s'effile jusqu'au bouton où s'accroche la chaîne, et sa bague */}
-            <Part m={D.brass} p={[0, -0.36, 0]} rotation-y={Math.PI / 8}><coneGeometry args={[0.15, 0.13, 8]} /></Part>
-            <Part geo={cyl(0.12, 0.125, 0.025, 8)} m={D.brassDull} p={[0, -0.4375, 0]} castShadow={false} />
-            <Part geo={SPH} m={D.brass} scale={[0.03, 0.036, 0.03]} p={[0, -0.3, 0]} castShadow={false} />
-            {/* les huit arêtes du corps (huit fines baguettes) */}
-            {Array.from({ length: 8 }, (_, k) => {
-              const a = (k / 8) * Math.PI * 2, r = 0.117
-              return <Part key={k} geo={cyl(0.008, 0.008, 0.36, 5)} m={D.brass} p={[Math.sin(a) * r, BODY_Y, Math.cos(a) * r]} castShadow={false} />
-            })}
-            {/* le socle : une corolle de laiton, une goutte renversée et un petit bouton */}
-            <Part geo={cyl(0.1, 0.115, 0.03, 8)} m={D.brassDull} p={[0, -0.815, 0]} castShadow={false} />
-            <Part m={D.brass} p={[0, -0.885, 0]} rotation-x={Math.PI}><coneGeometry args={[0.07, 0.11, 8]} /></Part>
-            <Part geo={SPH} m={D.brass} scale={0.024} p={[0, -0.95, 0]} castShadow={false} />
+            {/* la monture (modèle Blender `lantern`) : crochet et chaîne de fer, toit en deux étages à perles, huit baguettes, corolle, goutte */}
+            <Part geo={frameGeo} m={frameMat} />
           </Static>
           {/* le corps : huit pans percés, que la nuit éclaire de l'intérieur */}
           <Part geo={cyl(0.1, 0.112, 0.34, 8)} m={D.lantern} p={[0, BODY_Y, 0]} rotation-y={0} />

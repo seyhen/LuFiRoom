@@ -44,3 +44,15 @@ Pour relancer : un Python avec `bpy` (`pip install bpy`, Python 3.13 ; Blender n
 - Pas de faces coplanaires entre deux volumes (elles grésillent) : décale de 0,005 à 0,015. Un volume qui en traverse un autre doit être voulu (union lisse impossible ici : cache la jonction sous un bourrelet).
 - Budget : le café est à 664 000 triangles par image avec ses modèles (le plafond du test de fumée est 1 000 000) et 43 Mo de textures (plafond 48 Mo, voir « Moteur v3 »).
 - Ce qui bouge (aiguilles, fumée, rebond de clic), le son, les bouteilles à étiquette, les textures peintes restent dans le TSX : le modèle ne contient que la forme fixe.
+
+## Les dix-sept autres pièces (2026-12-15)
+
+Le café a ouvert la voie ; les dix-sept autres pièces ont reçu leurs modèles le lendemain, un agent par pièce (scripts dans `scripts/blender/<pièce>/`, modèles dans `public/models/<pièce>/`, un `baked.ts`, `models.ts` ou `decorMat.ts` par pièce pour le hook de chargement). Test de fumée complet (18 pièces, 390 px et desktop) : tout passe, au plus 804 000 triangles (onsen) et 39,8 Mo de textures (café).
+
+À retenir pour la suite :
+- **Couleur** : chaque hook de chargement met `map.colorSpace = NoColorSpace` (le moteur n'a pas de gestion des couleurs : sans cela le cuit sort plus sombre et saturé) et prend un `lift` de matériau (1 à 1,45) : l'occlusion cuite et le motif assombrissent le bois (× 0,65 à 0,75). Réglages de cuisson plus doux sur les pièces claires : `bake_ao` 0,3, `pattern` 0,15, `normal` 0,3.
+- **Regrouper** : un modèle « zone » (une carriole avec ses tabourets, un lit avec sa literie) coûte un tracé ; un modèle par bibelot en coûte un chacun. Les 17 pièces ajoutent de 2 à 14 tracés.
+- **Rotations** : le `rot` de `gummy.py` suit l'ordre d'Euler de Blender (Rz·Ry·Rx), pas celui de three (Rx·Ry·Rz) : seules les rotations sur un seul axe sont sûres ; pour deux axes, `place` / `eul` de la `_lib.py` de la pièce.
+- **Surfaces ouvertes** : un volume fermé à l'envers sort gris (coussins de la plage) ; la `_lib.py` de la plage retourne les volumes à l'envers.
+- **Ce qui est resté en TSX partout** : tout ce qui bouge ou joue un son (`useBeat`, `useSquash`, flammes, vapeur, eau, aiguilles, animaux animés), les verres et surfaces transparentes, les textes et affiches peints.
+- **Pas encore refait** (idées pour une seconde passe) : sous-marin (vannes, manomètres, couchette, poissons, coffres), avion (hublots, valises, violoncelle), oasis (chameau, palmiers, narguilé), phare (rochers, goélands), igloo (radio, séchoir, blocs de glace), onsen (montagnes, bambou, érable), serre (papillons, fontaine), laverie (comptoir, table à plier).

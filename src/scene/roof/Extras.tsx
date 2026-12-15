@@ -1,6 +1,7 @@
 import { BoxGeometry, CatmullRomCurve3, TorusGeometry, TubeGeometry, Vector3 } from 'three'
 import { gummy } from '../materials'
 import { Part, SPH, cyl, rbox } from '../parts'
+import { useBaked } from './models'
 import { SHED } from './RoofShell'
 import { R } from './materials'
 
@@ -9,7 +10,6 @@ import { R } from './materials'
 // Parapets : faces intérieures à x = -3,035 (gauche) et z = -3,035 (fond) ; la cage d'escalier finit à x = -1,5 et z = -1,65.
 
 const BOX = new BoxGeometry(1, 1, 1)
-const hoop = new TorusGeometry(0.215, 0.01, 6, 28)
 const reelRing = new TorusGeometry(0.15, 0.024, 8, 24)
 const coir = gummy(0xb08a5a, { roughness: 0.95, clearcoat: 0 })
 const coirEdge = gummy(0x6e4a32, { roughness: 0.9, clearcoat: 0 })
@@ -18,7 +18,6 @@ const rubber = gummy(0x3f6f48, { roughness: 0.4, clearcoat: 0.7 })
 const sole = gummy(0x2a2730, { roughness: 0.7, clearcoat: 0.1 })
 const straw = gummy(0xd9b25a, { roughness: 0.85, clearcoat: 0 })
 const pipe = gummy(0xaab4bf, { roughness: 0.35, clearcoat: 0.7 })
-const dark = gummy(0x1c1618, { roughness: 0.9, clearcoat: 0 })
 
 // le tuyau d'arrosage : sorti du bas du dévidoir, il descend le long du mur, puis s'enroule en boucle sur la terrasse
 const HOSE = new TubeGeometry(
@@ -65,6 +64,7 @@ export function ParapetTrim() {
  */
 export function ShedFace() {
   const X = SHED.x1
+  const [barrelGeo, barrelM] = useBaked('barrel', { roughness: 0.6, clearcoat: 0.12 }, 1.22)
   return (
     <>
       {/* la descente d'eau : tube, trois colliers, coude et goulotte au-dessus du tonneau */}
@@ -74,16 +74,8 @@ export function ShedFace() {
       <Part geo={cyl(0.034, 0.028, 0.1, 10)} m={pipe} p={[X + 0.2, 0.7, -2.0]} castShadow={false} />
       {/* le tonneau */}
       <group position={[X + 0.26, 0, -1.98]}>
-        <Part geo={cyl(0.22, 0.2, 0.72, 24)} m={R.stave} p={[0, 0.36, 0]} />
-        {[0.1, 0.36, 0.62].map((y) => <Part key={y} geo={hoop} m={R.steel} p={[0, y, 0]} rotation-x={Math.PI / 2} scale={[1 - (0.62 - y) * 0.07, 1 - (0.62 - y) * 0.07, 1.4]} castShadow={false} />)}
-        <Part geo={cyl(0.205, 0.205, 0.03, 24)} m={R.log} p={[0, 0.735, 0]} />
-        <Part geo={cyl(0.04, 0.04, 0.012, 14)} m={dark} p={[-0.15, 0.753, 0]} castShadow={false} />
-        {/* robinet : platine, bec, manette ; une goutte en suspens */}
-        <group position={[0.2, 0.13, 0.06]}>
-          <Part geo={cyl(0.018, 0.018, 0.1, 8)} m={R.brass} rotation-z={Math.PI / 2} p={[0.02, 0, 0]} castShadow={false} />
-          <Part geo={cyl(0.012, 0.012, 0.06, 8)} m={R.brass} p={[0.07, -0.03, 0]} castShadow={false} />
-          <Part geo={rbox(0.06, 0.012, 0.012, 0.004)} m={R.brass} p={[0.0, 0.03, 0]} castShadow={false} />
-        </group>
+        {/* chêne cerclé de fer, couvercle, bonde et robinet de laiton : modèle Blender (scripts/blender/roof/barrel.py) */}
+        <Part geo={barrelGeo} m={barrelM} rotation-y={Math.PI / 2} />
       </group>
       {/* le dévidoir : équerre murale, deux flasques, hub, cinq tours de tuyau, manivelle */}
       <group position={[X + 0.02, 1.1, -2.62]}>

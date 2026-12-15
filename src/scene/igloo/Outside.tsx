@@ -10,57 +10,18 @@ import { seeded } from '../paint'
 import { I } from './materials'
 import { SPH_LO, SPH_MID } from './spheres'
 import { along, polar } from './IglooShell'
+import { useBaked, WOODY } from './models'
 
 /**
  * Le traîneau de l'expédition, garé au bord de l'île à droite : deux patins de bois relevés devant, les montants et le plateau,
  * le chargement sous une bâche kaki sanglée, une pelle à neige, la corde de trait enroulée devant.
  */
 export function Sled({ a }: { a: number }) {
+  // le modèle Blender (scripts/blender/igloo/sled.py) : patins, montants, plateau, bâche sanglée, tapis roulé, pelle, corde lovée
+  const [geo, m] = useBaked('sled', WOODY)
   return (
     <group position={polar(a, 3.55, 0)} rotation-y={along(a)}>
-      {[-0.22, 0.22].map((z) => (
-        <group key={z} position={[0, 0, z]}>
-          {/* le patin, et sa pointe qui part de son bout, monte et revient en crosse vers la rambarde */}
-          <Part geo={rbox(1.25, 0.04, 0.05, 0.015)} m={I.wood} p={[-0.05, 0.03, 0]} />
-          <Part m={I.wood} p={[0.575, 0.13, 0]} rotation-z={-Math.PI / 2} scale={[1, 1, 1.4]}>
-            <torusGeometry args={[0.1, 0.02, 8, 20, Math.PI]} />
-          </Part>
-          {/* les montants */}
-          {[-0.5, -0.15, 0.2, 0.45].map((x) => (
-            <Part key={x} geo={cyl(0.018, 0.018, 0.2, 8)} m={I.wood} p={[x, 0.14, 0]} castShadow={false} />
-          ))}
-          {/* la rambarde */}
-          <Part geo={cyl(0.016, 0.016, 1.05, 8)} m={I.wood} p={[-0.02, 0.36, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-          {[-0.5, 0.45].map((x) => (
-            <Part key={x} geo={cyl(0.015, 0.015, 0.14, 8)} m={I.wood} p={[x, 0.29, 0]} castShadow={false} />
-          ))}
-        </group>
-      ))}
-      {/* le plateau de lattes */}
-      {[-0.45, -0.25, -0.05, 0.15, 0.35].map((x) => (
-        <Part key={x} geo={rbox(0.14, 0.025, 0.52, 0.01)} m={I.crate} p={[x, 0.25, 0]} castShadow={false} />
-      ))}
-      {/* le chargement bâché, ses deux sangles */}
-      <Part geo={rbox(0.85, 0.32, 0.46, 0.13)} m={I.canvas} p={[-0.1, 0.42, 0]} />
-      {[-0.32, 0.12].map((x) => (
-        <Part key={x} geo={rbox(0.04, 0.34, 0.48, 0.02)} m={I.leatherDark} p={[x, 0.42, 0]} castShadow={false} />
-      ))}
-      {/* le tapis roulé sur le dessus, la pelle couchée, la neige qui a pris sur la bâche */}
-      <Part geo={cyl(0.08, 0.08, 0.44, 16)} m={I.rust} p={[-0.1, 0.65, 0.02]} rotation-x={Math.PI / 2} />
-      <Part geo={SPH} m={I.snow} scale={[0.15, 0.03, 0.17]} p={[-0.37, 0.585, 0]} castShadow={false} />
-      {/* la pelle à neige plantée à côté du traîneau (côté caméra), le manche appuyé sur la rambarde */}
-      <group position={[0.42, 0.16, -0.38]} rotation-x={0.45}>
-        <Part geo={rbox(0.18, 0.2, 0.02, 0.02)} m={I.orange} p={[0, -0.08, 0]} />
-        <Part geo={cyl(0.016, 0.016, 0.42, 8)} m={I.wood} p={[0, 0.23, 0]} castShadow={false} />
-        <Part geo={rbox(0.11, 0.025, 0.03, 0.012)} m={I.leatherDark} p={[0, 0.45, 0]} castShadow={false} />
-        <Part geo={SPH} m={I.snow} scale={[0.13, 0.03, 0.08]} p={[0, -0.16, 0.02]} castShadow={false} />
-      </group>
-      {/* la corde de trait, enroulée sur la neige devant les patins */}
-      {[0.11, 0.085, 0.06].map((r, i) => (
-        <Part key={r} m={I.rope} p={[0.85, 0.018 + i * 0.016, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[r, 0.014, 6, 20]} />
-        </Part>
-      ))}
+      <Part geo={geo} m={m} />
     </group>
   )
 }

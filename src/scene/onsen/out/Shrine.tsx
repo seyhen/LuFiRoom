@@ -1,45 +1,27 @@
 import { useMemo } from 'react'
-import { CatmullRomCurve3, ExtrudeGeometry, Shape, TubeGeometry, Vector3 } from 'three'
+import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
 import { Part, SPH, cyl, rbox, type V3 } from '../../parts'
-import { N } from './materials'
+import { N, fadeOut } from './materials'
 import { groundY } from './ground'
 import { lathe } from './turned'
+import { preloadGlb } from '../../glb'
+import { LACQUER, useBaked } from '../baked'
 
 // Le torii : des piliers qui s'effilent (ils penchent un peu l'un vers l'autre), un pied de laque noire, un grand linteau (kasagi) dont le
 // dessus et le dessous se relèvent en courbe aux deux bouts (une extrusion de profil), un second linteau rouge (shimaki) dessous.
-const PILLAR = lathe([[0.15, 0], [0.142, 0.3], [0.128, 1.4], [0.118, 2.6]], 18)
-const FOOT = lathe([[0.2, 0], [0.205, 0.28], [0.18, 0.31], [0.165, 0.33]], 18)
-const KASAGI = (() => {
-  const sh = new Shape(), n = 24, W = 1.82
-  const top = (x: number) => 0.2 + 0.2 * Math.pow(Math.abs(x) / W, 3), bot = (x: number) => 0.2 * Math.pow(Math.abs(x) / W, 3.4)
-  for (let i = 0; i <= n; i++) { const x = -W + (2 * W * i) / n; i ? sh.lineTo(x, bot(x)) : sh.moveTo(x, bot(x)) }
-  for (let i = n; i >= 0; i--) { const x = -W + (2 * W * i) / n; sh.lineTo(x, top(x)) }
-  const g = new ExtrudeGeometry(sh, { depth: 0.26, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.03, bevelSegments: 2, curveSegments: 4 })
-  g.translate(0, 0, -0.13)
-  return g
-})()
+// Le torii est un modèle Blender (scripts/blender/onsen/torii.py) : piliers effilés sur pieds de laque noire, nuki, cale, shimaki, kasagi aux bouts relevés.
+preloadGlb('onsen', ['torii'])
 
 /**
  * Le torii vermillon à l'entrée du sentier : deux piliers sur leurs socles noirs, la traverse basse (nuki) et sa cale, le linteau
  * vermillon (shimaki) sous le grand linteau noir (kasagi) aux bouts relevés. `ry` le tourne en travers du sentier.
  */
 export function Torii({ x, z, ry }: { x: number; z: number; ry: number }) {
+  const { geo, m } = useBaked('torii', LACQUER, fadeOut)
   const g = groundY(x, z)
   return (
     <group position={[x, g, z]} rotation-y={ry}>
-      {[-0.95, 0.95].map((px) => (
-        <group key={px} position={[px, 0, 0]} rotation-z={-Math.sign(px) * 0.03}>
-          <Part geo={PILLAR} m={N.vermilion} />
-          <Part geo={FOOT} m={N.black} castShadow={false} />
-        </group>
-      ))}
-      {/* la traverse basse (nuki) dépasse des piliers, sa cale (gakuzuka) au milieu et son écusson */}
-      <Part geo={rbox(3.0, 0.15, 0.15, 0.04)} m={N.vermilion} p={[0, 1.95, 0]} />
-      <Part geo={rbox(0.16, 0.36, 0.14, 0.03)} m={N.vermilion} p={[0, 2.2, 0]} />
-      <Part geo={rbox(0.15, 0.2, 0.02, 0.01)} m={N.black} p={[0, 2.2, 0.08]} castShadow={false} />
-      {/* le second linteau, rouge, et le kasagi noir aux bouts relevés */}
-      <Part geo={rbox(2.76, 0.16, 0.22, 0.05)} m={N.vermilion} p={[0, 2.45, 0]} />
-      <Part geo={KASAGI} m={N.black} p={[0, 2.53, 0]} />
+      <Part geo={geo} m={m} />
     </group>
   )
 }

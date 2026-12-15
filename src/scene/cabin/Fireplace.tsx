@@ -3,13 +3,14 @@ import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, LatheGeometry, Vector2, type Group, type PointLight, type Sprite } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { approach, rand } from '../../math'
-import { Batch, Part, cyl, noRay, rbox, worldUV, type Item } from '../parts'
+import { Batch, Part, cyl, noRay, type Item } from '../parts'
 import { useParticles, useSquash } from '../anim'
 import { glowTex, mistTex } from '../textures'
 import { C } from './materials'
 import { emberTex } from './textures'
 import { Stockings } from './Stockings'
 import { MantelDecor } from './MantelDecor'
+import { STONE_M, useBaked } from './models'
 
 // Les flammes : abscisse, profondeur, hauteur, déphasage.
 const FLAMES = [{ x: -0.2, z: 0.02, h: 1, p: 0 }, { x: 0.18, z: 0.06, h: 1.15, p: 1.7 }, { x: 0, z: -0.08, h: 1.4, p: 3.1 }]
@@ -31,6 +32,7 @@ const ENDS: Item[] = LOGS.map(({ y, z, r }, i) => ({ p: [0.45 * Math.sin(tilt(i)
 export function Fireplace() {
   const g = useRef<Group>(null!), flames = useRef<Group[]>([]), light = useRef<PointLight>(null!), glow = useRef<Sprite>(null!), fire = useRef<Group>(null!)
   const embers = useParticles(), smoke = useParticles(), lit = useRef(0), since = useRef(0), puff = useRef(0)
+  const [stone, stoneSkin] = useBaked('fireplace', STONE_M)
   useSquash('fireplace', g)
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05), t = clock.elapsedTime
@@ -60,14 +62,8 @@ export function Fireplace() {
   return (
     <>
       <group ref={g} userData={{ id: 'fireplace' }} position={POS as unknown as [number, number, number]}>
-        {/* âtre, piliers et conduit en pierre, manteau en bois */}
-        <Part geo={rbox(2.4, 0.14, 1.2, 0.06)} m={C.stoneDark} p={[0, 0.07, 0.22]} />
-        {[-0.8, 0.8].map((x) => (
-          <Part key={x} geo={worldUV(rbox(0.46, 1.5, 0.74, 0.1), 0.9)} m={C.stone} p={[x, 0.89, 0]} />
-        ))}
-        <Part geo={rbox(2.4, 0.24, 0.86, 0.08)} m={C.beam} p={[0, 1.78, 0.08]} />
-        <Part geo={worldUV(rbox(1.55, 2.3, 0.6, 0.08), 0.9)} m={C.stone} p={[0, 3.05, -0.07]} />
-        <Part geo={rbox(1.14, 1.3, 0.1, 0.04)} m={C.soot} p={[0, 0.85, -0.3]} />
+        {/* âtre, piliers, conduit de pierres, linteau, manteau sur corbeaux, fond de suie, chenets : le modèle de Blender (scripts/blender/cabin/fireplace.py) */}
+        <Part geo={stone} m={stoneSkin} />
         {/* bûches, le bout en bois clair */}
         {LOGS.map(({ y, z, r }, i) => (
           <Part key={i} geo={cyl(r, r, 0.9, 14)} m={i === 2 ? C.charred : C.bark} p={[0, y, z]} rotation-z={tilt(i)} />

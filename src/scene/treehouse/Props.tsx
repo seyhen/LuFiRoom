@@ -7,15 +7,21 @@ import { Fern } from '../nature/Fern'
 import { Leaf } from '../nature/Leaf'
 import { seeded } from '../paint'
 import { turn } from '../igloo/turned'
-import { Vessel } from '../igloo/Vessel'
-import { Boot, FloorCushion, Pouf } from './Soft'
+import { Boot } from './Soft'
+import { CLOTH, GLAZE, WOOD, useBaked } from './baked'
 import { T } from './materials'
 import { labelTex } from './textures'
 import { DECK, LIMB, roofY } from './layout'
 
+/** Les coussins du tapis (modèle Blender `cushions`, dans le repère du tapis) : le gros coussin capitonné aux glands, le pouf vert et le coussin moutarde jeté dessus. */
+function Cushions() {
+  const { geo, m } = useBaked('cushions', CLOTH, 1.04)
+  return <Part geo={geo} m={m} />
+}
+
 /**
  * Le tapis tressé rond, au milieu du plancher, avec sa tresse en relief au bord, et les deux coussins de sol posés dessus : le gros
- * coussin terracotta capitonné aux quatre glands, le pouf vert et le coussin moutarde jeté dessus (voir `Soft.tsx`).
+ * coussin terracotta capitonné aux quatre glands, le pouf vert et le coussin moutarde jeté dessus (le modèle Blender `cushions`).
  */
 export function Lounge() {
   return (
@@ -29,12 +35,7 @@ export function Lounge() {
           <torusGeometry args={[r as number, t as number, 6, 72]} />
         </Part>
       ))}
-      <group position={[-0.8, 0, 1.15]}>
-        <FloorCushion />
-      </group>
-      <group position={[1.0, 0, -0.45]}>
-        <Pouf />
-      </group>
+      <Cushions />
     </>
   )
 }
@@ -174,27 +175,10 @@ export function HerbJars() {
   )
 }
 
-// le pot de terre cuite : pied, panse galbée, col, lèvre roulée ; il est posé sur sa soucoupe
-const POT = turn([[0, 0], [0.15, 0], [0.165, 0.012], [0.19, 0.08], [0.2, 0.15], [0.185, 0.225], [0.2, 0.245], [0.238, 0.262], [0.244, 0.285], [0.232, 0.302], [0.21, 0.296], [0.2, 0.27]], 36)
-const SAUCER = turn([[0, 0], [0.19, 0], [0.235, 0.008], [0.27, 0.026], [0.262, 0.032], [0.22, 0.02], [0, 0.016]], 36)
-/** La fougère dans son pot de terre cuite et sa soucoupe, au coin du fond à droite : un liseré de peinture, un peu de mousse sur la terre. */
+/** La fougère dans son pot de terre cuite et sa soucoupe, au coin du fond à droite : le modèle Blender `fernpot` (pot galbé à liseré, mousse, onze frondes découpées en pennes). */
 export function FernPot({ position }: { position: V3 }) {
-  return (
-    <group position={position}>
-      <Part geo={SAUCER} m={T.terracotta} castShadow={false} />
-      <group position={[0, 0.026, 0]}>
-        <Part geo={POT} m={T.terracotta} />
-        {/* le liseré moutarde sous la lèvre, peint à la main */}
-        <Part m={T.cushion3} p={[0, 0.222, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.19, 0.008, 6, 36]} />
-        </Part>
-        <Part geo={cyl(0.205, 0.205, 0.02, 24)} m={T.soil} p={[0, 0.265, 0]} castShadow={false} />
-        <Part geo={SPH} m={T.moss} scale={[0.1, 0.03, 0.08]} p={[0.07, 0.285, 0.06]} castShadow={false} />
-        <Part geo={SPH} m={T.moss} scale={[0.07, 0.022, 0.06]} p={[-0.1, 0.282, -0.04]} castShadow={false} />
-        <Fern p={[0, 0.28, 0]} size={0.55} n={9} m={T.fern} m2={T.leafLight} />
-      </group>
-    </group>
-  )
+  const { geo, m } = useBaked('fernpot', GLAZE, 1.04)
+  return <Part geo={geo} m={m} p={position} />
 }
 
 // le panier d'osier : panse qui s'évase, bord roulé ; sa paroi intérieure (en BackSide) et son fond
@@ -276,54 +260,13 @@ export function LimbCollar() {
   )
 }
 
-const BOOKS = [T.cover, T.cushion, T.chestLight, T.cushion3, T.blanket, T.cover]
 /**
  * La caisse couchée sur le flanc qui sert d'étagère, près du tronc : son ouverture tournée vers la cabane, des livres debout et un
  * guide des oiseaux couché, et dessus une tasse émaillée et une pomme de pin.
  */
 export function BookCrate({ position, ry = 0 }: { position: V3; ry?: number }) {
-  const W = 0.62, H = 0.44, D = 0.36
-  return (
-    <group position={position} rotation-y={ry}>
-      {/* le fond, les deux flancs, le dessus et le dessous : une caisse ouverte vers +x */}
-      <Part geo={rb(0.03, H, W, 0.01)} m={T.plankDark} p={[-D / 2, H / 2, 0]} />
-      {[-1, 1].map((k) => <Part key={k} geo={rb(D, H, 0.03, 0.01)} m={T.plank} p={[0, H / 2, k * (W / 2 - 0.015)]} />)}
-      <Part geo={rb(D, 0.03, W, 0.01)} m={T.plank} p={[0, H - 0.015, 0]} />
-      <Part geo={rb(D, 0.03, W, 0.01)} m={T.plank} p={[0, 0.015, 0]} />
-      {/* les livres debout, de hauteurs et de couleurs différentes, puis un couché */}
-      {[0.26, 0.31, 0.24, 0.29, 0.33].map((h, i) => (
-        <group key={i} position={[0.0, 0.03 + h / 2, -0.24 + i * 0.065]} rotation-x={i === 4 ? -0.12 : 0}>
-          <Part geo={rb(0.24, h, 0.055, 0.012)} m={BOOKS[i]} castShadow={false} />
-          {/* les pages, qui dépassent un peu de la couverture, côté fond */}
-          <Part geo={rb(0.016, h - 0.03, 0.044, 0.004)} m={T.paper} p={[-0.117, 0, 0]} castShadow={false} />
-          {/* le dos : deux filets de laiton, une étiquette de titre et, sur un livre sur deux, un ruban de marque-page */}
-          {[h / 2 - 0.035, -h / 2 + 0.035].map((y) => (
-            <Part key={y} geo={rb(0.008, 0.01, 0.057, 0.003)} m={T.brass} p={[0.121, y, 0]} castShadow={false} />
-          ))}
-          <Part geo={rb(0.008, h * 0.4, 0.034, 0.003)} m={T.paper} p={[0.122, h * 0.05, 0]} castShadow={false} />
-          {i % 2 === 0 && <Part geo={rb(0.01, 0.07, 0.006, 0.002)} m={T.blanket} p={[0.05, h / 2 + 0.03, 0.01]} rotation-z={-0.5} castShadow={false} />}
-        </group>
-      ))}
-      <Part geo={rb(0.24, 0.045, 0.18, 0.012)} m={BOOKS[5]} p={[0.0, 0.052, 0.17]} castShadow={false} />
-      <Part geo={rb(0.22, 0.035, 0.16, 0.012)} m={T.paper} p={[0.0, 0.092, 0.17]} castShadow={false} />
-      {/* sur le dessus : la tasse émaillée et son anse, une pomme de pin */}
-      <group position={[0.03, H, -0.12]}>
-        <Vessel p={[0, 0, 0]} rt={0.055} rb={0.05} h={0.1} m={T.linen} inner={T.terracottaIn} rim={T.cover} />
-        <Part m={T.linen} p={[0.065, 0.055, 0]} castShadow={false}>
-          <torusGeometry args={[0.03, 0.009, 6, 14]} />
-        </Part>
-        <Part geo={cyl(0.048, 0.048, 0.006, 16)} m={T.chest} p={[0, 0.07, 0]} castShadow={false} />
-      </group>
-      <group position={[0.02, H + 0.05, 0.14]} rotation={[0, 0, 1.4]}>
-        <Part geo={SPH} m={T.beam} scale={[0.04, 0.06, 0.04]} castShadow={false} />
-        {[0.02, -0.01, -0.035].map((y) => (
-          <Part key={y} m={T.acornCap} p={[0, y, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-            <torusGeometry args={[0.038 - Math.abs(y) * 0.3, 0.009, 4, 10]} />
-          </Part>
-        ))}
-      </group>
-    </group>
-  )
+  const { geo, m } = useBaked('bookcrate', WOOD, 1.08)
+  return <Part geo={geo} m={m} p={position} rotation-y={ry} />
 }
 
 /**

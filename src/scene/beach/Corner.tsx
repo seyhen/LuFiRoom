@@ -1,10 +1,13 @@
 import { ExtrudeGeometry, Shape } from 'three'
 import { TAU } from '../../math'
-import { worldUV, orient, Part, SPH, cyl, rbox } from '../parts'
+import { Part, SPH, cyl, rbox } from '../parts'
 import { Candle } from '../objects/Candle'
 import { B } from './materials'
 import { Vessel, innerR } from '../igloo/Vessel'
 import { turned } from './soft'
+import { WICKER, preloadBeach, useBeachModel } from './models'
+
+preloadBeach(['deckchair'])
 
 /** Une coquille Saint-Jacques : un éventail côtelé (des côtes qui rayonnent), ses deux oreilles à la charnière. Posée à plat, charnière vers -z. */
 export function Scallop({ p, s = 1, m = B.shell, rot = 0 }: { p: [number, number, number]; s?: number; m?: typeof B.shell; rot?: number }) {
@@ -279,63 +282,21 @@ export function FishingNet() {
   )
 }
 
-/** Une barre ronde entre deux points (montant, traverse). */
-function Bar({ a, b, r = 0.02, m = B.wood }: { a: [number, number, number]; b: [number, number, number]; r?: number; m?: typeof B.wood }) {
-  const d: [number, number, number] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(...d)
-  return <Part geo={cyl(r, r, len, 8)} m={m} p={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]} rotation={orient(d, [0, 0, 1])} castShadow={false} />
-}
-
 /**
  * Dehors, sur la terrasse : un vrai transat de plage en bois (les deux cadres qui se croisent, les traverses, la toile rayée qui
  * pend du haut du dossier à la barre de devant) tourné vers la mer, une serviette jetée sur le dossier ; à côté, un tabouret de
- * bois flotté avec un verre, un seau et sa pelle, des tongs dans le sable.
+ * bois flotté avec un verre, un seau de sable et sa pelle. Tout le fixe vient d'un modèle Blender (scripts/blender/beach/deckchair.py,
+ * repère monde) ; seul le verre de citronnade, transparent, reste ici.
  */
 export function DeckChair() {
-  const X = 0.25
+  const [geo, mat] = useBeachModel('deckchair', WICKER)
   return (
     <>
-      <group position={[1.6, 0, -3.55]} rotation-y={Math.PI + 0.25}>
-        {[-1, 1].map((s) => (
-          <group key={s}>
-            {/* le grand cadre : du pied arrière au haut du dossier */}
-            <Bar a={[s * X, 0, 0.45]} b={[s * X, 0.95, -0.4]} />
-            {/* le cadre du siège : du pied avant à l'accoudoir, il croise le grand */}
-            <Bar a={[s * (X - 0.04), 0, -0.38]} b={[s * (X - 0.04), 0.52, 0.32]} />
-          </group>
-        ))}
-        {/* les traverses : en haut du dossier, devant le siège, au pied */}
-        <Bar a={[-X, 0.95, -0.4]} b={[X, 0.95, -0.4]} r={0.022} />
-        <Bar a={[-X + 0.04, 0.52, 0.32]} b={[X - 0.04, 0.52, 0.32]} r={0.022} />
-        <Bar a={[-X, 0.04, 0.44]} b={[X, 0.04, 0.44]} r={0.018} />
-        {/* la toile rayée : du haut du dossier au creux de l'assise, puis remontée à la barre de devant */}
-        <Part geo={worldUV(rbox(0.44, 0.012, 0.72, 0.006), 0.5)} m={B.stripeCoral} p={[0, 0.63, -0.1]} rotation-x={-0.95} castShadow={false} />
-        <Part geo={worldUV(rbox(0.44, 0.012, 0.24, 0.006), 0.5)} m={B.stripeCoral} p={[0, 0.4, 0.22]} rotation-x={0.5} castShadow={false} />
-        {/* la serviette jetée sur le dossier, qui pend derrière */}
-        <Part geo={worldUV(rbox(0.3, 0.012, 0.2, 0.006), 0.5)} m={B.stripeTowel} p={[0.05, 0.97, -0.43]} castShadow={false} />
-        <Part geo={worldUV(rbox(0.3, 0.3, 0.012, 0.006), 0.5)} m={B.stripeTowel} p={[0.05, 0.82, -0.53]} rotation-x={0.12} castShadow={false} />
-      </group>
-      {/* le tabouret de bois flotté, un verre de citronnade dessus */}
+      <Part geo={geo} m={mat} />
       <group position={[2.35, 0, -3.45]}>
-        <Part geo={cyl(0.17, 0.18, 0.05, 18)} m={B.driftwood} p={[0, 0.38, 0]} />
-        {[0, 1, 2].map((i) => {
-          const a = (i / 3) * TAU
-          return <Bar key={i} a={[Math.cos(a) * 0.15, 0, Math.sin(a) * 0.15]} b={[Math.cos(a) * 0.1, 0.36, Math.sin(a) * 0.1]} r={0.022} m={B.driftwood} />
-        })}
         <Vessel p={[0.03, 0.405, 0]} rt={0.045} rb={0.04} h={0.13} m={B.glass} inner={B.glassIn} t={0.004} />
         <Part geo={cyl(0.04, 0.036, 0.09, 14)} m={B.lemonade} p={[0.03, 0.455, 0]} castShadow={false} />
         <Part geo={cyl(0.005, 0.005, 0.17, 6)} m={B.coral} p={[0.045, 0.5, 0]} rotation-z={-0.25} castShadow={false} />
-      </group>
-      {/* le seau de plage et sa pelle */}
-      <group position={[0.7, 0, -3.4]}>
-        <Vessel p={[0, 0, 0]} rt={0.13} rb={0.1} h={0.2} m={B.turquoise} inner={B.turquoise} t={0.01} />
-        <Part geo={cyl(innerR(0.13, 0.1, 0.2, 0.13, 0.01), innerR(0.13, 0.1, 0.2, 0.0, 0.01), 0.13, 16)} m={B.sand} p={[0, 0.07, 0]} castShadow={false} />
-        <Part m={B.butter} p={[0, 0.2, 0]} rotation-y={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.13, 0.008, 6, 16, Math.PI]} />
-        </Part>
-        <group position={[0.05, 0.2, 0.02]} rotation-z={-0.45}>
-          <Part geo={cyl(0.012, 0.012, 0.26, 8)} m={B.coral} p={[0, 0.1, 0]} castShadow={false} />
-          <Part geo={rbox(0.08, 0.1, 0.012, 0.01)} m={B.coral} p={[0, -0.06, 0]} castShadow={false} />
-        </group>
       </group>
     </>
   )
