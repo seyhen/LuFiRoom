@@ -1,14 +1,15 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, ExtrudeGeometry, Matrix4, Shape, Sphere, Vector3, type Group } from 'three'
+import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Matrix4, Sphere, Vector3, type Group } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { isActive, useStore } from '../../state/store'
 import { TAU, approach } from '../../math'
 import { gummy } from '../materials'
-import { Part, SPH, SPH_LO, SPH_MID, cyl, rbox, type V3 } from '../parts'
+import { Part, SPH_LO, SPH_MID, cyl, rbox, type V3 } from '../parts'
 import { reduceMotion, useSquash } from '../anim'
 import { LIVE, Static } from '../Static'
-import { K } from './materials'
+import { preloadGlb } from '../glb'
+import { useBar } from './barSkin'
 import { dialTex } from './textures'
 
 /**
@@ -19,6 +20,8 @@ import { dialTex } from './textures'
  * entendu (`pulses.clock`, voir audio/channels/clock.ts) ; sans le son, il pend immobile, l'horloge est arrêtée.
  * Voisin : la clef de remontage, pendue à son clou par un ruban bordeaux. L'objet pose son pied de coffre à (x, 2.15, -2.99).
  */
+preloadGlb('cafe', ['clock'])
+
 const AT = { x: -0.43, y: 2.15, z: -2.99 }
 const AMP = 0.17 // l'élongation du balancier, en radians
 const PIVOT = 0.66 // la hauteur de l'axe du balancier, sous la traverse du haut du coffre
@@ -26,17 +29,6 @@ const ROD = 0.4
 
 const glass = gummy(0xdcecff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.13, depthWrite: false })
 const dial = gummy(0xffffff, { map: dialTex, emissive: 0xffffff, emissiveMap: dialTex, emissiveIntensity: 0.1, roughness: 0.55, clearcoat: 0.2 })
-
-// la tête en arche : un rectangle de 0,40 de large coiffé d'un demi-cercle, extrudé, ses arêtes adoucies (une seule pièce)
-const head = (() => {
-  const s = new Shape(), w = 0.185, r = 0.185, h = 0.2
-  s.moveTo(-w, 0)
-  s.lineTo(w, 0)
-  s.lineTo(w, h)
-  s.absarc(0, h, r, 0, Math.PI, false)
-  s.lineTo(-w, 0)
-  return new ExtrudeGeometry(s, { depth: 0.13, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2, curveSegments: 28 })
-})()
 
 /** Fusionne des formes (géométrie, matrice) en une seule : une aiguille ou le balancier. */
 function fuse(list: [BufferGeometry, Matrix4][]) {
@@ -107,6 +99,7 @@ const WORK = (() => {
 const workMat = gummy(0xffffff, { vertexColors: true, roughness: 0.34, clearcoat: 0.8 })
 
 export function Clock() {
+  const [CASE, waxed] = useBar('clock') // le coffre vient de Blender (scripts/blender/cafe/clock.py)
   const g = useRef<Group>(null!)
   const st = useRef({ ph: 0, amp: 0, n: 0, synced: false, sec: -1, pend: NaN })
   useSquash('clock', g)
@@ -143,40 +136,14 @@ export function Clock() {
   })
   return (
     <group ref={g} userData={{ id: 'clock' }} position={[AT.x, AT.y, AT.z]}>
+     <group scale={1.15}>
       <Static>
-        {/* la base : plinthe, moulure, plaque de laiton, pendeloque qui pend dessous */}
-        <Part geo={rbox(0.4, 0.1, 0.16, 0.025)} m={K.walnut} p={[0, 0.05, 0.08]} />
-        <Part geo={rbox(0.44, 0.03, 0.18, 0.012)} m={K.walnut} p={[0, 0.115, 0.09]} />
-        <Part geo={rbox(0.14, 0.036, 0.01, 0.006)} m={K.brass} p={[0, 0.05, 0.163]} castShadow={false} />
-        <Part geo={SPH} m={K.brass} scale={[0.03, 0.05, 0.03]} p={[0, -0.04, 0.06]} castShadow={false} />
-        <Part geo={cyl(0.008, 0.008, 0.03, 8)} m={K.brass} p={[0, -0.005, 0.06]} castShadow={false} />
-        {/* le coffre : deux montants, deux traverses, un fond bordeaux où le laiton se détache */}
-        {[-0.17, 0.17].map((x) => <Part key={x} geo={rbox(0.04, 0.6, 0.14, 0.015)} m={K.walnut} p={[x, 0.4, 0.07]} />)}
-        <Part geo={rbox(0.38, 0.04, 0.14, 0.012)} m={K.walnut} p={[0, 0.68, 0.07]} />
-        <Part geo={rbox(0.38, 0.04, 0.14, 0.012)} m={K.walnut} p={[0, 0.14, 0.07]} />
-        <Part geo={rbox(0.31, 0.54, 0.02, 0.006)} m={K.burgundy} p={[0, 0.41, 0.03]} castShadow={false} />
-        {/* la serrure du coffre : un bouton de laiton sur le montant de droite */}
-        <Part geo={SPH} m={K.brass} scale={0.014} p={[0.17, 0.4, 0.148]} castShadow={false} />
-        {/* la corniche entre le coffre et la tête, puis la tête en arche */}
-        <Part geo={rbox(0.44, 0.03, 0.18, 0.012)} m={K.walnut} p={[0, 0.715, 0.09]} />
-        <Part geo={head} m={K.walnut} p={[0, 0.73, 0.012]} />
+        {/* le coffre, la base, la tête en arche, la lunette, le fleuron et la clef : un seul modèle */}
+        <Part geo={CASE} m={waxed} />
         {/* le cadran : le disque émaillé, sa lunette de laiton, l'axe des aiguilles ; le fleuron au sommet */}
-        <mesh material={dial} position={[0, 0.93, 0.167]} receiveShadow>
-          <circleGeometry args={[0.15, 40]} />
+        <mesh material={dial} position={[0, 0.93, 0.157]} receiveShadow>
+          <circleGeometry args={[0.16, 40]} />
         </mesh>
-        <Part m={K.brass} p={[0, 0.93, 0.168]} castShadow={false}>
-          <torusGeometry args={[0.157, 0.011, 8, 40]} />
-        </Part>
-        <Part geo={SPH} m={K.brass} scale={[0.026, 0.026, 0.02]} p={[0, 1.15, 0.07]} castShadow={false} />
-        <Part geo={SPH} m={K.brass} scale={[0.012, 0.012, 0.012]} p={[0, 1.18, 0.07]} castShadow={false} />
-        {/* la clef de remontage, à droite : clou, ruban bordeaux, anneau, tige et panneton */}
-        <Part geo={SPH} m={K.brass} scale={0.011} p={[0.33, 0.72, 0.014]} castShadow={false} />
-        <Part geo={rbox(0.016, 0.16, 0.004, 0.002)} m={K.burgundy} p={[0.33, 0.64, 0.016]} castShadow={false} />
-        <Part m={K.brass} p={[0.33, 0.5, 0.02]} castShadow={false}>
-          <torusGeometry args={[0.04, 0.011, 8, 22]} />
-        </Part>
-        <Part geo={cyl(0.009, 0.009, 0.15, 8)} m={K.brass} p={[0.33, 0.37, 0.02]} castShadow={false} />
-        <Part geo={rbox(0.05, 0.03, 0.012, 0.005)} m={K.brass} p={[0.345, 0.3, 0.02]} castShadow={false} />
       </Static>
       {/* la vitre du coffre, devant le balancier (transparente : hors de <Static>) */}
       <mesh material={glass} position={[0, 0.41, 0.136]} renderOrder={4}>
@@ -184,6 +151,7 @@ export function Clock() {
       </mesh>
       {/* le mouvement : balancier derrière la vitre, aiguilles devant le cadran, en un seul maillage */}
       <mesh geometry={WORK.geo} material={workMat} frustumCulled={false} userData={LIVE} />
+     </group>
     </group>
   )
 }

@@ -9,6 +9,8 @@ import { reduceMotion, useSquash } from '../anim'
 import { Static } from '../Static'
 import { Garment } from '../objects/Garment'
 import { K } from './materials'
+import { preloadGlb, useGlb } from '../glb'
+import { puddleSkin } from './decorMat'
 
 /**
  * Le duffle-coat accroché au portemanteau (voir Umbrellas : le fût est en (2.9, 0.98)), son ourlet, et la flaque sur le parquet
@@ -20,8 +22,7 @@ export const DRIP = { x: 3.0, z: 1.14, hemY: 0.99 }
 const BX = -0.006, BZ = -0.044
 const FLOOR = 0.012 // juste au-dessus de la flaque posée sur le parquet
 const drop = gummy(0xe4f3ff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.95, depthWrite: false })
-// l'eau de la flaque : plus claire que le parquet, pour qu'on la voie sur le paillasson
-const water = gummy(0x9fcdf0, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.7 })
+preloadGlb('cafe', ['puddle_coat'])
 const ringMat = new MeshBasicMaterial({ color: 0xdbe8f4, transparent: true, opacity: 0, depthWrite: false })
 
 /**
@@ -29,6 +30,8 @@ const ringMat = new MeshBasicMaterial({ color: 0xdbe8f4, transparent: true, opac
  * paillasson et y dessine un rond qui s'élargit ; puis une autre se forme. Tout reste à l'intérieur : rien ne tombe du plafond.
  */
 export function DripCoat() {
+  // la flaque, au contour irrégulier et ses gouttes éclaboussées (plus claire que le parquet, pour qu'on la voie sur le paillasson) : Blender
+  const PUDDLE = useGlb('cafe', 'puddle_coat')
   const g = useRef<Group>(null!), bead = useRef<Mesh>(null!), ring = useRef<Mesh>(null!), st = useRef({ t: 0, len: 3, ring: 9 })
   useSquash('drip', g)
   useFrame((_, delta) => {
@@ -86,7 +89,7 @@ export function DripCoat() {
         </Garment>
       </Static>
       {/* la flaque sous l'ourlet, sur le parquet (sous les pieds du portemanteau, plus bas qu'eux) */}
-      <mesh geometry={cyl(0.2, 0.2, 0.006, 24)} material={water} position={[0, 0.004, 0]} scale={[1.15, 1, 0.9]} receiveShadow />
+      <mesh geometry={PUDDLE} material={puddleSkin} receiveShadow />
       {/* la goutte sous l'ourlet, puis en chute */}
       <mesh ref={bead} geometry={SPH} material={drop} visible={false} raycast={noRay} />
       {/* le rond qui s'élargit sur la flaque */}

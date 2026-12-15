@@ -1,4 +1,5 @@
-import { CanvasTexture, LatheGeometry, Vector2 } from 'three'
+import { useEffect, useMemo } from 'react'
+import { CanvasTexture, Float32BufferAttribute, LatheGeometry, Vector2 } from 'three'
 import { TAU } from '../../math'
 import { M } from '../materials'
 import { Part, SPH, cyl, rbox } from '../parts'
@@ -6,6 +7,8 @@ import { Fern } from '../nature/Fern'
 import { Vessel, innerR } from '../igloo/Vessel'
 import { makeCanvas } from '../textures'
 import { K } from './materials'
+import { preloadGlb, useGlb } from '../glb'
+import { METAL, useBaked } from './decorMat'
 
 const turned = (pts: [number, number][], seg = 24) => new LatheGeometry(pts.map(([r, y]) => new Vector2(r, y)), seg)
 
@@ -52,14 +55,30 @@ kilim.map = kilimTexture()
 kilim.color.set(0xffffff)
 kilim.roughness = 0.95
 kilim.clearcoat = 0
+// la galette, son jonc et sa frange viennent de Blender (kilim.py) : blancs, le dessin vient de la texture, dont les UV se calculent ci-dessous
+kilim.vertexColors = true
+const KR = 0.98
+preloadGlb('cafe', ['kilim', 'trolley'])
 
 /** Le tapis rond sous la table ronde du devant. Posé à 1,4 cm : sous le tartan (3,6 cm), au-dessus du chevron. */
 export function RoundKilim() {
-  return (
-    <mesh material={kilim} position={[1.1, 0.014, 1.3]} rotation-x={-Math.PI / 2} receiveShadow>
-      <circleGeometry args={[0.98, 48]} />
-    </mesh>
-  )
+  const geo = useGlb('cafe', 'kilim')
+  // les UV, comme ceux du disque d'origine : le centre de la texture au centre du tapis ; la frange, au-delà du bord, prend la teinte crème
+  // du dernier anneau, et le jonc la couleur du bord
+  const g = useMemo(() => {
+    const c = geo.clone()
+    const p = c.attributes.position, uv = new Float32Array(p.count * 2)
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z) / KR
+      const k = r > 1.015 ? 0.945 / r : Math.min(1, 0.999 / Math.max(r, 1e-6))
+      uv[i * 2] = (x * k / KR + 1) / 2
+      uv[i * 2 + 1] = (1 - z * k / KR) / 2
+    }
+    c.setAttribute('uv', new Float32BufferAttribute(uv, 2))
+    return c
+  }, [geo])
+  useEffect(() => () => g.dispose(), [g])
+  return <Part geo={g} m={kilim} p={[1.1, 0, 1.3]} castShadow={false} />
 }
 
 // ---- Le chariot à thé : plateau et claie de noyer, montants de laiton, poignée, grandes roues, théière, cloche à gâteau, tasses.
@@ -79,35 +98,11 @@ const Cup = ({ p, rot = 0 }: { p: [number, number, number]; rot?: number }) => (
 
 export function TeaTrolley() {
   const Y = 0.8
+  // plateau et claie de noyer, galerie de laiton, montants, poignée tournée et son torchon, roues à rayons, roulettes : Blender (trolley.py)
+  const [FRAME, lacquer] = useBaked('trolley', METAL)
   return (
     <group position={[-0.95, 0, 2.3]} rotation-y={0.22}>
-      <Part geo={rbox(0.86, 0.04, 0.46, 0.018)} m={K.walnut} p={[0, Y, 0]} />
-      <Part geo={rbox(0.84, 0.03, 0.44, 0.014)} m={K.walnut} p={[0, 0.3, 0]} />
-      {/* la lisse de laiton qui borde le plateau, sur trois côtés */}
-      <Part geo={cyl(0.01, 0.01, 0.86, 8)} m={K.brass} p={[0, Y + 0.045, 0.225]} rotation-z={Math.PI / 2} castShadow={false} />
-      <Part geo={cyl(0.01, 0.01, 0.86, 8)} m={K.brass} p={[0, Y + 0.045, -0.225]} rotation-z={Math.PI / 2} castShadow={false} />
-      <Part geo={cyl(0.01, 0.01, 0.45, 8)} m={K.brass} p={[0.43, Y + 0.045, 0]} rotation-x={Math.PI / 2} castShadow={false} />
-      {/* montants : quatre de laiton, les deux du bout arrière montent en poignée */}
-      {[[0.39, 0.2], [0.39, -0.2]].map(([x, z]) => <Part key={`${x}${z}`} geo={cyl(0.014, 0.014, Y, 8)} m={K.brass} p={[x, Y / 2, z]} castShadow={false} />)}
-      {[[-0.39, 0.2], [-0.39, -0.2]].map(([x, z]) => <Part key={`${x}${z}`} geo={cyl(0.014, 0.014, Y + 0.28, 8)} m={K.brass} p={[x, (Y + 0.28) / 2, z]} castShadow={false} />)}
-      <Part geo={cyl(0.017, 0.017, 0.46, 10)} m={K.walnut} p={[-0.39, Y + 0.28, 0]} rotation-x={Math.PI / 2} />
-      {[-0.205, 0.205].map((z) => (
-        <Part key={z} geo={SPH} m={K.brass} scale={0.02} p={[-0.39, Y + 0.28, z * 1.14]} castShadow={false} />
-      ))}
-      {/* grandes roues derrière, petites roulettes devant : pneu noir, moyeu de laiton, jante crème */}
-      {[0.26, -0.26].map((z) => (
-        <group key={z} position={[-0.39, 0.15, z]}>
-          <Part m={K.soot} castShadow={false}><torusGeometry args={[0.135, 0.018, 8, 22]} /></Part>
-          <Part geo={cyl(0.125, 0.125, 0.012, 20)} m={K.cream} rotation-x={Math.PI / 2} castShadow={false} />
-          <Part geo={cyl(0.03, 0.03, 0.03, 10)} m={K.brass} rotation-x={Math.PI / 2} castShadow={false} />
-        </group>
-      ))}
-      {[0.21, -0.21].map((z) => (
-        <group key={z} position={[0.39, 0.06, z]}>
-          <Part geo={cyl(0.06, 0.06, 0.03, 14)} m={K.soot} rotation-x={Math.PI / 2} castShadow={false} />
-          <Part geo={cyl(0.012, 0.012, 0.07, 6)} m={K.brass} p={[0, 0.06, 0]} castShadow={false} />
-        </group>
-      ))}
+      <Part geo={FRAME} m={lacquer} />
       {/* sur le plateau : la théière, la cloche à gâteau, deux tasses sur leurs soucoupes */}
       <group position={[-0.2, Y + 0.02, 0.02]}>
         <Part geo={TEAPOT} m={K.teal} />

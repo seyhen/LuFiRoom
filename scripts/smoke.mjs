@@ -18,7 +18,7 @@
 //
 // Variables : LOFI_CHROMIUM = chemin d'un Chromium à utiliser (sinon celui de Playwright) ; LOFI_SMOKE_ROOMS = identifiants
 // séparés par des virgules pour n'en tester que quelques-uns ; LOFI_SMOKE_WORKERS = nombre de navigateurs en parallèle ;
-// LOFI_SMOKE_HEADED=1 pour voir le navigateur ; LOFI_SMOKE_MAX_TRIANGLES = plafond de triangles par pièce (1 000 000 par défaut). En cas d'échec, une capture par pièce fautive est écrite dans test-results/.
+// LOFI_SMOKE_HEADED=1 pour voir le navigateur ; LOFI_SMOKE_MAX_TRIANGLES = plafond de triangles par pièce (1 000 000 par défaut), LOFI_SMOKE_MAX_TEXTURE_MB = plafond de mémoire des textures (48 Mo). En cas d'échec, une capture par pièce fautive est écrite dans test-results/.
 
 import { existsSync, mkdirSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -33,6 +33,10 @@ const OUT = 'test-results'
 const MAX_TRIANGLES = Number(process.env.LOFI_SMOKE_MAX_TRIANGLES) || 1_000_000
 const fmt = (n) => n.toLocaleString('fr-FR').replace(/\s/g, ' ')
 const triangles = new Map() // id de pièce -> plus grand nombre de triangles vu
+// Plafond de mémoire graphique des textures par pièce, en Mo (RGBA décompressé + mipmaps) : au-delà, un téléphone de milieu de gamme
+// (Safari surtout) peut perdre le contexte WebGL. Surchargeable : LOFI_SMOKE_MAX_TEXTURE_MB=64.
+const MAX_TEXTURE_MB = Number(process.env.LOFI_SMOKE_MAX_TEXTURE_MB) || 48
+const texMB = new Map() // id de pièce -> plus grande mémoire de textures vue (Mo)
 
 if (!existsSync(join('dist', 'index.html'))) {
   console.error("Pas de dist/index.html : lance d'abord npm run build.")
@@ -162,8 +166,10 @@ async function testRoom(page, vp, room, problems) {
     if (!info) errs.push("compteurs de rendu absents (window.__lofiStats : page ouverte sans ?stats ?)")
     else {
       triangles.set(room.id, Math.max(triangles.get(room.id) ?? 0, info.triangles))
-      stat = `${fmt(info.triangles)} triangles, ${info.calls} tracés`
+      texMB.set(room.id, Math.max(texMB.get(room.id) ?? 0, info.textureMB ?? 0))
+      stat = `${fmt(info.triangles)} triangles, ${info.calls} tracés, ${(info.textureMB ?? 0).toFixed(1)} Mo de textures`
       if (info.triangles > MAX_TRIANGLES) errs.push(`trop de triangles : ${fmt(info.triangles)} (plafond ${fmt(MAX_TRIANGLES)})`)
+      if (info.textureMB > MAX_TEXTURE_MB) errs.push(`trop de mémoire de textures : ${info.textureMB.toFixed(1)} Mo (plafond ${MAX_TEXTURE_MB} Mo)`)
     }
 
     // Les hotspots : de vrais boutons, aria-label = libellé de l'objet, aria-pressed présent.
@@ -282,6 +288,11 @@ console.log(`Triangles par image (plafond ${fmt(MAX_TRIANGLES)}) :`)
 for (const r of expected) {
   const n = triangles.get(r.id)
   console.log(`  ${r.id.padEnd(12)} ${n === undefined ? 'inconnu' : fmt(n).padStart(10)}${n > MAX_TRIANGLES ? '  > plafond' : ''}`)
+}
+console.log(`Textures en mémoire graphique (plafond ${MAX_TEXTURE_MB} Mo) :`)
+for (const r of expected) {
+  const n = texMB.get(r.id)
+  console.log(`  ${r.id.padEnd(12)} ${n === undefined ? 'inconnu' : `${n.toFixed(1).padStart(6)} Mo`}${n > MAX_TEXTURE_MB ? '  > plafond' : ''}`)
 }
 console.log(`Écran de chargement : ${timings.join(', ')}`)
 console.log(`Fini en ${since(t0)} s : ${failures.length ? `${failures.length} échec${failures.length > 1 ? 's' : ''}` : 'tout passe'}.`)

@@ -127,13 +127,13 @@ export function StreetGroundStatic() {
           <B key={x} s={[0.035, 0.012, 0.24]} p={[x, 0.05, 0]} m={K.soot} r={0.005} />
         ))}
       </group>
-      {/* un tampon d'égout sur la chaussée : disque de fonte, anneau et motif */}
+      {/* un tampon d'égout sur la chaussée : disque de fonte, anneau et motif (dessus écartés de 0,012 : ils clignotaient) */}
       <group position={[1.8, RD, 6.9]}>
         <Part geo={cyl(0.46, 0.46, 0.03, 28)} m={K.iron} p={[0, 0.012, 0]} castShadow={false} raycast={noRay} />
         <Part geo={cyl(0.4, 0.4, 0.012, 28)} m={K.soot} p={[0, 0.032, 0]} castShadow={false} raycast={noRay} />
-        <Part geo={cyl(0.36, 0.36, 0.012, 28)} m={K.iron} p={[0, 0.036, 0]} castShadow={false} raycast={noRay} />
+        <Part geo={cyl(0.36, 0.36, 0.012, 28)} m={K.iron} p={[0, 0.046, 0]} castShadow={false} raycast={noRay} />
         {[0, 1, 2].map((i) => (
-          <B key={i} s={[0.64, 0.012, 0.035]} p={[0, 0.045, 0]} m={K.soot} r={0.005} ry={(i * Math.PI) / 3} />
+          <B key={i} s={[0.64, 0.012, 0.035]} p={[0, 0.058, 0]} m={K.soot} r={0.005} ry={(i * Math.PI) / 3} />
         ))}
       </group>
     </>

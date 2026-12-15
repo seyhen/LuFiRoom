@@ -11,6 +11,7 @@ Nom : « LufiRoom » (le dossier et les clés de stockage gardent « chambre-lof
 - `docs/PROTOTYPE.md` : notes techniques du prototype (caméra, matériaux, moteur audio, valeurs exactes). À lire avant de porter une partie.
 - `docs/PLAN.md` : les phases du projet et ce qui est fait. Les phases 1 à 5 sont faites ; la suite se décide pièce par pièce.
 - `docs/ROOMS.md` : comment est faite une pièce, les outils de décor, le budget de dessin. À lire avant d'ajouter ou de refaire une pièce.
+- `docs/BLENDER.md` : les modèles faits dans Blender (essai sur le café, 2026-12-14) : chaîne, compression, couleurs.
 - `docs/RADIO.md` : les stations de la radio générative.
 - `docs/WEATHER.md` : la météo (sélecteur, son, ce qu'on voit dehors).
 - `docs/NOISE.md` : la carte « Bruit » (blanc, rose, brun, vert, bleu, violet ; worklet, tonalité, niveaux).
@@ -59,6 +60,7 @@ src/
     life.ts                 # les petits évènements rares (useEvery), la lueur des éclairs
     Hotspot.tsx             # bouton DOM projeté sur un objet 3D (drei <Html>)
     Lights.tsx, textures.ts # lumières jour / nuit et ombres ; `makeCanvas` et textures peintes
+    glb.ts                  # `useGlb` : les modèles Blender (public/models/<pièce>/*.glb, scripts dans scripts/blender/, voir docs/BLENDER.md)
     blob.ts                 # les créatures d'une seule peau (chats, manchots, poissons…)
     stats.ts                # compteurs de dessin, chargés seulement avec `?stats`
   audio/
@@ -154,6 +156,7 @@ Les défauts qui reviennent le plus, à traquer avant de dire « fini » (explic
 - **Des textures noires au retour sur l'onglet** : le navigateur peut vider le contexte WebGL ; `Stage.tsx` reconstruit le canvas (`ContextGuard`). Ne contourne jamais ce garde. Toute texture peinte passe par `makeCanvas` (`textures.ts`), qui crée un canvas en mémoire normale (`willReadFrequently`) : un canvas accéléré peut être vidé par le navigateur quand l'onglet dort, et sol et murs reviennent noirs (laverie, mobile, 2026-11-07).
 - **Une ressource GPU refaite à chaque rendu** : un `useMemo` (texture canvas, géométrie) dont la dépendance est un tableau ou un objet neuf à chaque rendu du parent refabrique la ressource sans jamais la libérer (`GlowPoints`, le néon `Blade` du marché : +1 géométrie ou +4 textures par visite, 2026-11-12). Clé sur le contenu (`points.flat().join(',')`, `lines.join('\n')`) et `useEffect(() => () => tex.dispose(), [tex])` ; vérifie avec le test de fuite par pièce de `release-check`.
 - **Des milliers de fenêtres en `rbox` à gros congé** : une `rbox` dont le congé dépasse 0,07 fait 588 triangles ; en série instanciée (`Batch` des fenêtres, volets et pots d'une ville du dehors) la salle de bain montait à 2,3 millions de triangles par image (2026-11-18). Une série de petites boîtes prend un `BoxGeometry` simple (12 triangles) ; le test de fumée échoue au-dessus d'un million.
+- **Des textures trop lourdes pour un téléphone** : sur le GPU une image prend 4 octets par pixel plus ses mipmaps, quelle que soit la taille du fichier (un WebP de 60 Ko devient 1,4 Mo en 512 px). Les modèles Blender du café à textures cuites montaient la pièce à 110 Mo (2026-12-14) ; 128 px pour un petit objet, 256 par défaut, 512 pour une ou deux pièces maîtresses (`docs/BLENDER.md`). Le test de fumée échoue au-dessus de 48 Mo.
 - **Un appui, un trait dessiné dans une texture au mauvais endroit** : l'appui de fenêtre de `farWall()` (atelier) était à y = 74 au milieu de la vitre (16 à 88) et barrait chaque fenêtre ; à vérifier sur une texture de façade en gros plan, de jour comme de nuit (2026-11-11).
 - **Un objet pas assez abouti** : lisible mais pauvre. Chaque objet a 5 formes au moins, deux matières, une trace d'usage et un accessoire voisin ; l'extérieur visible de la pièce est habillé (voir le skill `audit-room`, « Pas assez abouti »).
 - **Tout ce qui regarde la caméra est dans le noir** : une seule lampe au centre d'une pièce ouverte éclaire les faces tournées vers elle, et la caméra voit les autres (la tente, retirée le 2026-11-20 : caisse, bocal, bottes noirs de nuit). Ajoute un reflet doux venu de l'avant (une seconde lumière ponctuelle, `bounce` de `oasis/Lantern.tsx`), jamais plus de trois lumières. Et un objet minuscule posé sur une surface (une botte de 3 pièces, un ukulélé aux cordes épaisses) ne se lit pas : vérifie le gros plan, le contour d'abord (une botte est un contour extrudé, `outline`).
@@ -199,7 +202,7 @@ en 390 px tactile puis en 1440 px : la pièce se charge, le canvas dessine, un `
 une carte par son dans le mixeur (la carte « Bruit » dans la barre du haut), un clic sur une carte allume un son ; aucune erreur en console ni « Enregistrement indisponible ».
 Ce qu'il attend vient des fiches `src/rooms/*.ts` : une pièce ajoutée est testée d'office. Compte 3 à 6 minutes (4 navigateurs en parallèle).
 Il faut le Chromium de Playwright : `npx playwright install chromium` une fois (ou `LOFI_CHROMIUM` = chemin d'un Chromium).
-Il affiche les triangles par image de chaque pièce et échoue au-dessus de `LOFI_SMOKE_MAX_TRIANGLES` (1 000 000 par défaut) ; les compteurs viennent de `window.__lofiStats`, chargé seulement si l'adresse porte `?stats` (`src/scene/stats.ts`, absent du bundle normal ; `window.__lofi` reste réservé au dev).
+Il affiche les triangles par image et la mémoire des textures de chaque pièce, et échoue au-dessus de `LOFI_SMOKE_MAX_TRIANGLES` (1 000 000 par défaut) ou de `LOFI_SMOKE_MAX_TEXTURE_MB` (48 Mo : RGBA décompressé et mipmaps, `window.__lofiTextures()` liste les plus grosses) ; les compteurs viennent de `window.__lofiStats`, chargé seulement si l'adresse porte `?stats` (`src/scene/stats.ts`, absent du bundle normal ; `window.__lofi` reste réservé au dev).
 `LOFI_SMOKE_ROOMS=cafe,market` ne teste que ces pièces ; en échec, les captures sont dans `test-results/`.
 La CI (`.github/workflows/ci.yml`) lance à chaque push et pull request le build, les traductions, les crédits, les tests unitaires et les stations ; `audio:check` y tourne à part, avec ffmpeg installé par apt. Le test de fumée n'y est plus (demande du propriétaire, 2026-12-02) : lance-le à la main après un changement de pièce, de scène ou de moteur.
 

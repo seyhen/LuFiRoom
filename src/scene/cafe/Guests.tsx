@@ -3,7 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { approach } from '../../math'
-import { M } from '../materials'
+import { M, skin } from '../materials'
+import { preloadGlb, useGlbSkin } from '../glb'
+import { useMemo, } from 'react'
+import type { Texture } from 'three'
 import { Part, SPH, cyl, rbox } from '../parts'
 import { useParticles, useSquash } from '../anim'
 import { bubbleTex } from './textures'
@@ -26,77 +29,37 @@ function Chair({ x, dir }: { x: number; dir: 1 | -1 }) {
   )
 }
 
-type Mat = typeof K.skin
-interface GuestProps { x: number; dir: 1 | -1; skin: Mat; hair: Mat; body: Mat; legs: Mat; shoes: Mat; style: 'bun' | 'curls'; scarf?: boolean; head: React.RefObject<Group> }
+// Les corps et les têtes viennent de Blender (scripts/blender/cafe/guests.py) : jambes, chaussures, buste penché, bras, mains ; crâne, oreilles,
+// coiffure. Une seule peau à couleurs de sommets. Les yeux, les joues et le nez restent ici (petits, en matériaux propres).
+const guestSkin = (map: Texture | null, normalMap: Texture | null, o = {}) => skin({ map, normalMap, vertexColors: false, roughness: 0.78, clearcoat: 0.06, sheen: 0.5, sheenRoughness: 0.6, ...o })
+preloadGlb('cafe', ['guest_a', 'guest_b', 'guest_a_head', 'guest_b_head'])
+interface GuestProps { x: number; dir: 1 | -1; id: 'guest_a' | 'guest_b'; head: React.RefObject<Group> }
 
 /**
  * Un client assis : cuisses sur la chaise, jambes et chaussures sous la table, buste un peu penché vers l'autre, avant-bras
  * posés sur la table et mains autour de la tasse ; tête aux oreilles rondes, joues roses, une coiffure à soi (chignon roux,
  * boucles brunes). `dir` : le côté de la table (+x ou -x).
  */
-function Guest({ x, dir, skin, hair, body, legs, shoes, style, scarf, head }: GuestProps) {
+function Guest({ x, dir, id, head }: GuestProps) {
   const f = (v: number) => v * dir
+  const { geo: BODY, map: bm, normalMap: bn } = useGlbSkin('cafe', id)
+  const { geo: HEAD, map: hm, normalMap: hn } = useGlbSkin('cafe', `${id}_head`)
+  const bodyM = useMemo(() => guestSkin(bm, bn), [bm, bn])
+  const headM = useMemo(() => guestSkin(hm, hn, { roughness: 0.6, sheen: 0.2 }), [hm, hn])
   return (
     <group position={[x, 0, 0]}>
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          {/* cuisse, tibia, chaussure */}
-          <Part geo={rbox(0.36, 0.12, 0.12, 0.055)} m={legs} p={[f(0.14), 0.6, s * 0.085]} />
-          <Part geo={rbox(0.11, 0.46, 0.11, 0.05)} m={legs} p={[f(0.3), 0.36, s * 0.085]} />
-          <Part geo={rbox(0.18, 0.07, 0.1, 0.035)} m={shoes} p={[f(0.34), 0.035, s * 0.085]} />
-        </group>
-      ))}
-      {/* le buste, penché vers la table, son col roulé ou son écharpe */}
-      <group position={[f(0.02), 0.62, 0]} rotation-z={f(-0.12)}>
-        <Part geo={cyl(0.15, 0.19, 0.44, 20)} m={body} p={[0, 0.24, 0]} scale={[1, 1, 0.78]} />
-        <Part geo={SPH} m={body} scale={[0.17, 0.08, 0.15]} p={[0, 0.45, 0]} />
-        {scarf ? (
-          <>
-            <Part m={K.tartan} p={[0, 0.5, 0]} rotation-x={Math.PI / 2}>
-              <torusGeometry args={[0.085, 0.04, 10, 20]} />
-            </Part>
-            <Part geo={rbox(0.03, 0.2, 0.07, 0.015)} m={K.tartan} p={[f(0.13), 0.38, 0.05]} rotation-z={f(-0.1)} castShadow={false} />
-          </>
-        ) : (
-          <Part geo={cyl(0.075, 0.085, 0.07, 16)} m={body} p={[0, 0.5, 0]} />
-        )}
-        {/* les bras : du haut de l'épaule jusqu'au coude, puis l'avant-bras à plat sur la table, la main */}
-        {[-1, 1].map((s) => (
-          <group key={s}>
-            <Part geo={rbox(0.085, 0.27, 0.085, 0.04)} m={body} p={[f(0.07), 0.32, s * 0.17]} rotation-z={f(0.55)} />
-            <Part geo={rbox(0.24, 0.075, 0.075, 0.035)} m={body} p={[f(0.27), 0.22, s * 0.13]} rotation={[0, f(s * 0.25), f(0.12)]} />
-            <Part geo={SPH} m={skin} scale={[0.045, 0.035, 0.04]} p={[f(0.4), 0.235, s * 0.09]} castShadow={false} />
-          </group>
-        ))}
-      </group>
-      <group ref={head} userData={LIVE} position={[f(0.06), 1.27, 0]}>
+      <Part geo={BODY} m={bodyM} />
+      <group ref={head} userData={LIVE} position={[f(0.06), 1.3, 0]}>
         <Static>
-        <Part geo={cyl(0.04, 0.045, 0.08, 10)} m={skin} p={[0, -0.13, 0]} castShadow={false} />
-        <Part geo={SPH} m={skin} scale={[0.15, 0.145, 0.14]} />
+        <group scale={1.15}>
+        <Part geo={HEAD} m={headM} />
         {[-1, 1].map((s) => (
           <group key={s}>
-            <Part geo={SPH} m={skin} scale={[0.03, 0.04, 0.02]} p={[f(-0.01), -0.005, s * 0.14]} castShadow={false} />
             <Part geo={SPH} m={M.ink} scale={[0.012, 0.018, 0.012]} p={[f(0.13), 0.015, s * 0.05]} castShadow={false} />
             <Part geo={SPH} m={M.nose} scale={[0.006, 0.018, 0.026]} p={[f(0.125), -0.035, s * 0.075]} castShadow={false} />
           </group>
         ))}
-        <Part geo={SPH} m={skin} scale={[0.02, 0.018, 0.018]} p={[f(0.148), -0.015, 0]} castShadow={false} />
-        {style === 'bun' ? (
-          <>
-            <Part geo={SPH} m={hair} scale={[0.158, 0.11, 0.152]} p={[f(-0.012), 0.06, 0]} />
-            <Part geo={SPH} m={hair} scale={[0.15, 0.12, 0.15]} p={[f(-0.045), 0.0, 0]} />
-            <Part geo={SPH} m={hair} scale={0.065} p={[f(-0.08), 0.15, 0]} />
-            <Part geo={SPH} m={hair} scale={[0.04, 0.06, 0.03]} p={[f(0.08), 0.02, 0.12]} castShadow={false} />
-          </>
-        ) : (
-          <>
-            <Part geo={SPH} m={hair} scale={[0.16, 0.1, 0.155]} p={[f(-0.02), 0.07, 0]} />
-            {Array.from({ length: 11 }, (_, i) => {
-              const a = (i / 11) * Math.PI * 2
-              return <Part key={i} geo={SPH} m={hair} scale={0.055} p={[f(-0.03) + Math.cos(a) * 0.1 * (a > Math.PI ? 1 : 0.6), 0.1 + Math.sin(i * 1.7) * 0.03, Math.sin(a) * 0.12]} castShadow={false} />
-            })}
-          </>
-        )}
+        </group>
         </Static>
       </group>
     </group>
@@ -160,8 +123,8 @@ export function Guests() {
           <Candle position={[-0.12, 0.83, -0.22]} holder="jar" height={0.07} radius={0.03} />
           <Chair x={-0.95} dir={1} />
           <Chair x={0.95} dir={-1} />
-          <Guest x={-0.92} dir={1} skin={K.skin} hair={K.ginger} body={K.jumper} legs={K.navy} shoes={K.walnut} style="bun" head={a} />
-          <Guest x={0.92} dir={-1} skin={K.skinDark} hair={K.darkHair} body={K.burgundy} legs={K.tweed} shoes={K.darkHair} style="curls" scarf head={b} />
+          <Guest x={-0.92} dir={1} id="guest_a" head={a} />
+          <Guest x={0.92} dir={-1} id="guest_b" head={b} />
         </Static>
       </group>
       <group ref={bubbles.group} />

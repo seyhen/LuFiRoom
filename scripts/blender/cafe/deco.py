@@ -1,0 +1,135 @@
+"""Briques en plus pour les tables et la déco du café : tube le long d'une courbe, flaque irrégulière, helpers.
+S'appuie sur gummy.py (qu'on ne change pas). Repère de three.js comme partout."""
+import os, sys, math
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+import bpy
+import bmesh
+from mathutils import Vector
+from gummy import *
+import gummy as _g
+from gummy import _mesh_obj, _place, _keep, T2B
+
+# Le moteur du site n'a pas de gestion des couleurs (ColorManagement désactivé, sortie linéaire : les hex sont pris tels quels, voir
+# scene/materials.ts). Les couleurs de sommets doivent donc être les valeurs sRGB brutes, sans la conversion en linéaire de gummy.py.
+_g._rgb = lambda h: (((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255, 1.0)
+
+OUT = os.path.join(os.path.dirname(__file__), '../../../public/models/cafe')
+
+
+def tube(name, pts, r, color, seg=8, closed=False, r_end=None, caps=True, steps=6, kind=None):
+    """Tube de rayon `r` (puis `r_end` au bout) le long de points (x, y, z) en repère three, passant en douceur par chaque point."""
+    P = [Vector(p) for p in pts]
+    # Catmull-Rom : on densifie
+    dense = []
+    n = len(P)
+    rng = range(n) if closed else range(n - 1)
+    for i in rng:
+        p0 = P[(i - 1) % n] if (closed or i > 0) else P[0]
+        p1 = P[i]
+        p2 = P[(i + 1) % n]
+        p3 = P[(i + 2) % n] if (closed or i + 2 < n) else P[-1]
+        for s in range(steps):
+            t = s / steps
+            dense.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    if not closed:
+        dense.append(P[-1])
+    m = len(dense)
+    bm = bmesh.new()
+    rings = []
+    up = Vector((0, 1, 0))
+    prev_n = None
+    for i, c in enumerate(dense):
+        if closed:
+            tg = dense[(i + 1) % m] - dense[(i - 1) % m]
+        else:
+            tg = dense[min(i + 1, m - 1)] - dense[max(i - 1, 0)]
+        tg.normalize()
+        ref = up if abs(tg.dot(up)) < 0.95 else Vector((1, 0, 0))
+        nx = tg.cross(ref).normalized()
+        ny = tg.cross(nx).normalized()
+        k = i / max(1, m - 1)
+        rr = r if r_end is None else r + (r_end - r) * k
+        ring = []
+        for j in range(seg):
+            a = math.tau * j / seg
+            v = c + (nx * math.cos(a) + ny * math.sin(a)) * rr
+            ring.append(bm.verts.new(T2B @ v))
+        rings.append(ring)
+    last = m if closed else m - 1
+    for i in range(last):
+        a, b = rings[i], rings[(i + 1) % m]
+        for j in range(seg):
+            bm.faces.new((a[j], a[(j + 1) % seg], b[(j + 1) % seg], b[j]))
+    if not closed and caps:
+        bm.faces.new(rings[0][::-1])
+        bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = _mesh_obj(name, bm)
+    return _keep(obj, color, 0, 1, kind)
+
+
+def arc(c, R, a0, a1, plane='xy', n=10, off=(0, 0, 0)):
+    """Points d'un arc de cercle de rayon R autour de c, dans le plan 'xy', 'xz' ou 'yz' (repère three)."""
+    out = []
+    for i in range(n + 1):
+        a = a0 + (a1 - a0) * i / n
+        u, v = R * math.cos(a), R * math.sin(a)
+        if plane == 'xy':
+            out.append((c[0] + u, c[1] + v, c[2]))
+        elif plane == 'xz':
+            out.append((c[0] + u, c[1], c[2] + v))
+        else:
+            out.append((c[0], c[1] + u, c[2] + v))
+    return out
+
+
+def rot_y(p, a):
+    """Tourne un point (x, y, z) de `a` autour de y, comme rotation-y de three."""
+    c, s = math.cos(a), math.sin(a)
+    return (p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c)
+
+
+def puddle(name, rx, rz, pos, color, seed=0.0, thick=0.006, rot=(0, 0, 0)):
+    """Flaque au contour irrégulier, plate (dessus à pos.y + thick)."""
+    obj = lathe(name, [(0.0001, 0), (1.0, 0), (1.0, thick), (0.0001, thick)], pos, color, rot=rot, seg=40)
+    for v in obj.data.vertices:
+        # v.co : repère Blender (x, y = -z three, z = y three)
+        a = math.atan2(v.co.y, v.co.x)
+        k = 1 + 0.15 * math.sin(2 * a + seed) + 0.10 * math.sin(3 * a + 1.7 * seed + 1) + 0.05 * math.sin(5 * a + 0.5 * seed)
+        v.co.x *= rx * k
+        v.co.y *= rz * k
+    return obj
+
+
+def save(name, **kw):
+    if os.environ.get('NOBAKE'):
+        kw.pop('bake', None)
+    n = export(os.path.join(OUT, name + '.glb'), **kw)
+    print(name, n, 'faces')
+    return n
+
+
+def recolor(obj, fn):
+    """Recolore des faces d'une pièce tournée. fn(r, y, nr, ny) -> hex ou None ; r, y = position du centre de la face dans le profil,
+    nr = composante radiale de la normale (positive vers l'extérieur), ny = composante verticale."""
+    me = obj.data
+    attr = me.color_attributes['Col']
+    for p in me.polygons:
+        c, n = p.center, p.normal
+        r = math.hypot(c.x, c.y) or 1e-6
+        nr = (n.x * c.x + n.y * c.y) / r
+        col = fn(r, c.z, nr, n.z)
+        if col is None:
+            continue
+        rgba = _g._rgb(col)
+        for li in p.loop_indices:
+            attr.data[li].color = rgba
+
+
+def kinds(**rules):
+    """Marque la matière des pièces par préfixe de nom : kinds(plateau='wood', lisse='metal')."""
+    for o in _g._objs:
+        for pre, k in rules.items():
+            if o.name.startswith(pre):
+                _g.set_kind(o, k)
+                break

@@ -2,27 +2,24 @@ import { CatmullRomCurve3, LatheGeometry, TubeGeometry, Vector2, Vector3 } from 
 import { TAU } from '../../math'
 import { M } from '../materials'
 import { Part, SPH, cyl, rbox } from '../parts'
-import { Vessel } from '../igloo/Vessel'
+import { preloadGlb, useGlb } from '../glb'
+import { WOOD, puddleSkin, useBaked } from './decorMat'
 import { K } from './materials'
 
 // L'entrée est à droite, hors champ : on arrive trempé, on accroche son manteau, on laisse son parapluie s'égoutter.
 // Trois parapluies fermés dans le porte-parapluies : [x, inclinaison, matériau].
 // Ils descendent jusqu'au fond du porte-parapluies ouvert, assez droits pour ne pas traverser sa paroi (rayon intérieur 0,19).
+preloadGlb('cafe', ['coatstand', 'umbrellastand', 'puddle_stand', 'puddle_door'])
+
 const UMBRELLAS = [[-0.05, 0.12, K.stewartSmall], [0.03, -0.06, K.navy], [0.07, -0.14, K.burgundy]] as const
 
 /** Portemanteau de bois courbé : une écharpe en tartan, une casquette de tweed (le duffle-coat est dans DripCoat). */
 function CoatStand() {
+  // le pied croisé, le fût tourné à bagues, la tête à quatre crochets à boule : Blender (scripts/blender/cafe/coatstand.py)
+  const [STAND, lacquer] = useBaked('coatstand', WOOD)
   return (
     <group position={[2.9, 0, 0.98]}>
-      {[0, 1, 2, 3].map((i) => (
-        <Part key={i} geo={rbox(0.36, 0.04, 0.06, 0.02)} m={K.walnut} p={[0, 0.03, 0]} rotation-y={(i / 4) * Math.PI} />
-      ))}
-      <Part geo={cyl(0.03, 0.04, 2.0, 12)} m={K.walnut} p={[0, 1.0, 0]} />
-      <Part geo={SPH} m={K.walnut} scale={0.05} p={[0, 2.03, 0]} />
-      {[0, 1, 2, 3].map((i) => {
-        const a = (i / 4) * TAU + 0.4
-        return <Part key={i} geo={cyl(0.012, 0.012, 0.2, 6)} m={K.brass} p={[Math.cos(a) * 0.07, 1.88, Math.sin(a) * 0.07]} rotation={[Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9]} castShadow={false} />
-      })}
+      <Part geo={STAND} m={lacquer} />
       {/* le duffle-coat camel accroché devant est dans DripCoat : c'est lui qu'on touche pour l'entendre goutter */}
       {/* l'écharpe en tartan qui pend du crochet */}
       <group position={[0.1, 1.82, -0.06]} rotation-y={0.9}>
@@ -97,18 +94,13 @@ function OpenUmbrella() {
 
 /** Porte-parapluies et sa flaque, portemanteau, parapluie ouvert, paillasson. */
 export function Umbrellas() {
+  const [JAR, jarMat] = useBaked('umbrellastand', { roughness: 0.3, clearcoat: 0.9 }), P_STAND = useGlb('cafe', 'puddle_stand'), P_DOOR = useGlb('cafe', 'puddle_door')
   return (
     <>
       <CoatStand />
       <group position={[2.76, 0, 0.45]}>
         {/* le porte-parapluies est ouvert : on voit les parapluies entrer dedans, et son fond sombre */}
-        <Vessel p={[0, 0, 0]} rt={0.2} rb={0.17} h={0.55} m={K.green} inner={K.greenInner} rim={K.brass} t={0.014} />
-        <Part m={K.brass} p={[0, 0.53, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.2, 0.018, 8, 28]} />
-        </Part>
-        <Part m={K.brass} p={[0, 0.06, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.172, 0.014, 8, 28]} />
-        </Part>
+        <Part geo={JAR} m={jarMat} scale={1.15} />
         {UMBRELLAS.map(([x, tilt, m], i) => (
           <group key={i} position={[x, 0.02, 0]} rotation-z={tilt} rotation-x={i === 1 ? 0.06 : -0.04}>
             <Part geo={cyl(0.012, 0.012, 1.2, 8)} m={M.plum} p={[0, 0.6, 0]} />
@@ -124,8 +116,8 @@ export function Umbrellas() {
         ))}
       </group>
       {/* les flaques : sous le porte-parapluies, et devant la porte */}
-      <mesh geometry={cyl(0.4, 0.4, 0.008, 28)} material={K.puddle} position={[2.62, 0.006, 0.58]} scale={[1.1, 1, 0.75]} receiveShadow />
-      <mesh geometry={cyl(0.3, 0.3, 0.008, 24)} material={K.puddle} position={[1.71, 0.006, 2.67]} scale={[1.4, 1, 1.1]} rotation-y={1.25} receiveShadow />
+      <mesh geometry={P_STAND} material={puddleSkin} position={[2.62, 0, 0.58]} receiveShadow />
+      <mesh geometry={P_DOOR} material={puddleSkin} position={[1.71, 0, 2.67]} rotation-y={1.25} receiveShadow />
       <OpenUmbrella />
       {/* le paillasson, devant la porte (hors champ, à droite) */}
       <group position={[2.72, 0, 1.88]} rotation-y={Math.PI / 2}>

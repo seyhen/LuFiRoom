@@ -137,9 +137,9 @@ function Bookbinder() {
       </group>
       <Chimney at={[LC, rel(8.65), zF - 0.4]} w={0.9} h={1.0} d={0.55} pots={3} />
 
-      {/* le toit : le pan qui regarde le café, ardoise ; le faîtage ; une seconde souche */}
-      <B s={[4.1, 0.12, zF - L.zB]} p={[-5.6, rel(7.62), (zF + L.zB) / 2]} m={S.slate} uv={1.6} along="z" r={0.04} rz={-0.5} />
-      <B s={[0.22, 0.14, zF - L.zB]} p={[LC, rel(8.58), (zF + L.zB) / 2]} m={K.stone} r={0.05} />
+      {/* le toit : le pan qui regarde le café, ardoise (en retrait de 0,03 sur la façade, sinon il clignote) ; le faîtage, au-dessus du pan ; une seconde souche */}
+      <B s={[4.1, 0.12, zF - L.zB - 0.03]} p={[-5.6, rel(7.62), (zF - 0.03 + L.zB) / 2]} m={S.slate} uv={1.6} along="z" r={0.04} rz={-0.5} />
+      <B s={[0.22, 0.14, zF - L.zB]} p={[LC, rel(8.6), (zF + L.zB) / 2]} m={K.stone} r={0.05} />
       <Chimney at={[LC + 0.2, rel(8.5), -2.6]} w={0.8} h={1.1} d={0.5} />
 
       {/* le mur de brique côté café : fantôme de réclame, deux fenêtres, tuyau de descente */}
