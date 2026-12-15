@@ -1,14 +1,18 @@
 import { useEffect, useMemo } from 'react'
 import { NoColorSpace, type MeshPhysicalMaterialParameters } from 'three'
 import { skin } from '../materials'
-import { preloadGlb, useGlbSkin } from '../glb'
+import { preloadGlb, useGlbSkin, useNightGlow } from '../glb'
 
 // Les modèles Blender du phare (scripts/blender/lighthouse/*.py → public/models/lighthouse/*.glb, voir docs/BLENDER.md). Le modèle donne la
 // forme et la couleur (textures cuites : couleur + occlusion + normal map), le moteur le rendu gummy. Ce qui bouge ou qui s'allume (la flamme,
 // la vapeur, le mica du poêle, la lampe, les avirons) reste dans le TSX de chaque objet.
 preloadGlb('lighthouse', ['clubchair', 'stove', 'seachest', 'cargo', 'anchor', 'charttable', 'rowboat', 'tower'])
 
-/** Un modèle aux textures cuites : sa géométrie et sa matière gummy. `o` règle le vernis et le reflet. */
+/**
+ * Un modèle aux textures cuites : sa géométrie et sa matière gummy. `o` règle le vernis et le reflet.
+ * La nuit, la lampe de lecture n'éclaire que les faces tournées vers elle : le fauteuil et le coffre, vus de l'autre côté, sortaient
+ * presque noirs. Une lueur de leur propre couleur (la texture cuite) monte avec la nuit et les garde lisibles, sans toucher au jour.
+ */
 export function useBaked(name: string, o: MeshPhysicalMaterialParameters = {}) {
   const { geo, map, normalMap } = useGlbSkin('lighthouse', name)
   const m = useMemo(
@@ -19,12 +23,13 @@ export function useBaked(name: string, o: MeshPhysicalMaterialParameters = {}) {
         map.colorSpace = NoColorSpace
         map.needsUpdate = true
       }
-      return skin({ map, normalMap, vertexColors: !map, sheen: 0, ...o })
+      return skin({ map, normalMap, vertexColors: !map, sheen: 0, ...(map ? { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 } : {}), ...o })
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [map, normalMap],
   )
   useEffect(() => () => m.dispose(), [m])
+  useNightGlow(m)
   return { geo, m }
 }
 

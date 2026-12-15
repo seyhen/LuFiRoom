@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import type { MeshPhysicalMaterialParameters } from 'three'
-import { preloadGlb, useGlbSkin } from '../glb'
+import { preloadGlb, useGlbSkin, useNightGlow } from '../glb'
 import { skin } from '../materials'
 
 // Les modèles faits dans Blender pour l'atelier (scripts/blender/atelier/*.py → public/models/atelier/*.glb, voir docs/BLENDER.md).
@@ -29,7 +29,11 @@ export function useAtelierModel(name: AtelierModel) {
   const t = useGlbSkin('atelier', name)
   const m = useMemo(() => {
     const look: MeshPhysicalMaterialParameters = LOOK[name]
-    return skin({ map: t.map, normalMap: t.normalMap, vertexColors: false, sheen: 0, ...look, ...(look.emissiveIntensity ? { emissive: 0xffffff, emissiveMap: t.map } : {}) })
+    return skin({ map: t.map, normalMap: t.normalMap, vertexColors: false, sheen: 0, emissive: 0xffffff, emissiveMap: t.map, ...look })
   }, [t, name])
+  useEffect(() => () => m.dispose(), [m])
+  // de nuit la lampe de la table n'éclaire pas la face des meubles du devant (commode, coffre à plans) : ils gardent leur couleur
+  const base = (LOOK[name] as MeshPhysicalMaterialParameters).emissiveIntensity ?? 0.02
+  useNightGlow(m, base, 0.16)
   return { geo: t.geo, m }
 }

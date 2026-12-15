@@ -1,11 +1,15 @@
 import { useGLTF } from '@react-three/drei'
-import { type Texture, type MeshStandardMaterial, BufferAttribute, BufferGeometry, Float32BufferAttribute, type InterleavedBufferAttribute, type Mesh } from 'three'
+import { useFrame } from '@react-three/fiber'
+import { type Texture, type MeshStandardMaterial, type MeshPhysicalMaterial, BufferAttribute, BufferGeometry, Float32BufferAttribute, type InterleavedBufferAttribute, type Mesh } from 'three'
 
 // Les modèles faits dans Blender (scripts/blender/*.py → public/models/<pièce>/*.glb, voir docs/BLENDER.md) : une seule géométrie par
 // fichier, couleurs de sommets (COLOR_0), sans matériau. Le matériau, lui, vient du moteur (`skin`, `K.*`…) : le modèle donne la forme,
 // le moteur garde le rendu gummy. Le chargement passe par Suspense (le décor attend ses modèles) ; le résultat est partagé et en cache.
 // Les fichiers sont compressés (meshopt, positions quantifiées avec une transformation sur le nœud) : on les ramène en flottants et on
 // applique cette transformation, pour que la géométrie rendue soit celle du script.
+
+import { smooth } from '../math'
+import { mood } from './anim'
 
 const url = (room: string, name: string) => `${import.meta.env.BASE_URL}models/${room}/${name}.glb`
 
@@ -56,4 +60,13 @@ export function useGlbSkin(room: string, name: string) {
     texCache.set(u, t)
   }
   return t
+}
+
+/**
+ * La lueur de nuit d'un modèle cuit : sa propre couleur (la texture cuite en `emissiveMap`, `emissive` blanc) monte avec la nuit.
+ * De nuit une pièce n'a qu'une ou deux lampes, qui n'éclairent que les faces tournées vers elles ; la caméra voit souvent les autres, et
+ * un fauteuil ou un coffre vus de dos sortaient presque noirs (phare, 2026-12-15). `base` le jour, `base + night` en pleine nuit.
+ */
+export function useNightGlow(m: MeshPhysicalMaterial | MeshStandardMaterial, base = 0.03, night = 0.2) {
+  useFrame(() => void (m.emissiveIntensity = base + smooth(mood.night) * night))
 }

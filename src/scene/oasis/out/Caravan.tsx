@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Object3D, type InstancedMesh, type Mesh } from 'three'
-import { blob, cone, ell } from '../../blob'
+import { blob, cone, ell, pair } from '../../blob'
 import { reduceMotion } from '../../anim'
 import { LIVE } from '../../Static'
 import { noRay } from '../../parts'
@@ -13,32 +13,55 @@ import { O } from './materials'
 // de leur harnais), fabriquée une fois ; les cinq sont une seule série instanciée que l'on déplace à l'image (le balancement : une phase qu'on additionne
 // sans jamais changer la fréquence). Ils suivent le sable (`groundY`), le corps penché avec la pente. Immobiles avec `prefers-reduced-motion`.
 
+// Le dromadaire en marche, de profil : poitrail, ventre clair et croupe, la bosse, un cou en S qui porte la tête en avant (museau tombant et
+// lèvre), des pattes à genoux (cuisse épaisse, canon fin, sole large), la queue ; sur la bosse une couverture rayée, un tapis roulé et deux
+// sacoches qui pendent. Le pas du maillage `h` est petit (0,06) : un canon ou une queue plus fins que 1,2 × h se couperaient en morceaux.
 const CAMEL = () => {
-  const SAND = 0xb98a58, DARK = 0x86603c
+  const SAND = 0xc39462, DARK = 0x9a7048, BELLY = 0xdcbc8e, LIP = 0xa8705e, HOOF = 0x6e5236
+  const leg = (x: number, z: number, knee: number, thigh: number) => [
+    cone([x, 1.22, z], [x + knee, 0.66, z], thigh, 0.095, { color: SAND, k: 0.07 }),
+    cone([x + knee, 0.66, z], [x, 0.12, z], 0.09, 0.078, { color: DARK, k: 0.05 }),
+    ell([x + 0.04, 0.07, z], [0.13, 0.075, 0.11], { color: HOOF, k: 0.04 }),
+  ]
   return blob([
-    ell([0, 1.36, 0], [0.9, 0.44, 0.44], { color: SAND, k: 0.08 }),
-    ell([-0.05, 1.82, 0], [0.34, 0.4, 0.32], { color: SAND, k: 0.12 }),
-    ell([0.66, 1.46, 0], [0.4, 0.36, 0.38], { color: SAND, k: 0.1 }),
-    // le cou en S : monte puis se penche, la tête vers l'avant
-    cone([0.82, 1.5, 0], [1.08, 1.98, 0], 0.21, 0.14, { color: SAND, k: 0.1 }),
-    cone([1.08, 1.98, 0], [1.3, 2.2, 0], 0.14, 0.11, { color: SAND, k: 0.08 }),
-    ell([1.46, 2.22, 0], [0.26, 0.14, 0.13], { rot: [0, 0, -0.18], color: DARK, k: 0.06 }),
-    // quatre pattes qui s'effilent, la queue
-    cone([0.55, 1.2, 0.18], [0.58, 0.04, 0.2], 0.15, 0.07, { color: DARK, k: 0.06 }),
-    cone([0.55, 1.2, -0.18], [0.5, 0.04, -0.2], 0.15, 0.07, { color: DARK, k: 0.06 }),
-    cone([-0.55, 1.2, 0.18], [-0.5, 0.04, 0.2], 0.15, 0.07, { color: DARK, k: 0.06 }),
-    cone([-0.55, 1.2, -0.18], [-0.6, 0.04, -0.2], 0.15, 0.07, { color: DARK, k: 0.06 }),
-    cone([-0.85, 1.42, 0], [-0.98, 0.82, 0], 0.07, 0.04, { color: DARK, k: 0.05 }),
-    // le ballot sur la bosse : une couverture rouge et un sac crème
-    ell([-0.05, 2.05, 0], [0.34, 0.2, 0.36], { color: 0xb5532c, k: 0.05 }),
-    ell([-0.05, 2.25, 0.02], [0.22, 0.14, 0.26], { color: 0xe6d8b6, k: 0.05 }),
-  ], { h: 0.075, k: 0.07 })
+    ell([0, 1.38, 0], [0.84, 0.4, 0.4], { color: SAND, k: 0.1 }),
+    ell([0.58, 1.34, 0], [0.4, 0.44, 0.38], { color: SAND, k: 0.1 }),
+    ell([-0.6, 1.4, 0], [0.36, 0.4, 0.37], { color: SAND, k: 0.1 }),
+    ell([0, 1.12, 0], [0.66, 0.2, 0.33], { color: BELLY, k: 0.08 }),
+    ell([-0.05, 1.78, 0], [0.38, 0.34, 0.3], { color: SAND, k: 0.12 }),
+    // le cou en S et la tête portée en avant
+    cone([0.78, 1.48, 0], [1.08, 1.78, 0], 0.25, 0.17, { color: SAND, k: 0.1 }),
+    cone([1.08, 1.78, 0], [1.2, 2.08, 0], 0.17, 0.13, { color: SAND, k: 0.08 }),
+    cone([1.2, 2.08, 0], [1.36, 2.2, 0], 0.13, 0.12, { color: SAND, k: 0.06 }),
+    ell([1.5, 2.2, 0], [0.22, 0.13, 0.12], { rot: [0, 0, -0.2], color: SAND, k: 0.05 }),
+    ell([1.7, 2.11, 0], [0.14, 0.095, 0.09], { rot: [0, 0, -0.35], color: DARK, k: 0.04 }),
+    ell([1.78, 2.04, 0], [0.09, 0.075, 0.075], { color: LIP, k: 0.03 }),
+    ...pair(cone([1.38, 2.3, 0.08], [1.33, 2.42, 0.12], 0.075, 0.072, { color: DARK, k: 0.03 }), 'z'),
+    // les pattes : l'avant au genou vers l'avant, l'arrière au jarret vers l'arrière ; la queue
+    ...leg(0.5, 0.19, 0.04, 0.15), ...leg(0.5, -0.19, 0.04, 0.15),
+    ...leg(-0.56, 0.19, -0.07, 0.18), ...leg(-0.56, -0.19, -0.07, 0.18),
+    cone([-0.92, 1.48, 0], [-1.02, 0.96, 0], 0.085, 0.075, { color: DARK, k: 0.05 }),
+    // le bât : la couverture rouge qui retombe sur les flancs, le ballot de toile et le tapis roulé couchés dans la longueur,
+    // les sacoches qui pendent de chaque côté (vu de biais, un ballot en travers se lisait comme un sombrero)
+    ell([-0.05, 1.76, 0], [0.66, 0.2, 0.44], { color: 0xb5532c, k: 0.08 }),
+    ell([-0.1, 2.0, 0], [0.44, 0.12, 0.2], { color: 0xe6d8b6, k: 0.06 }),
+    ell([0.02, 2.12, 0], [0.34, 0.085, 0.085], { color: 0xd9a441, k: 0.04 }),
+    ...pair(ell([-0.12, 1.5, 0.44], [0.26, 0.2, 0.09], { color: 0x8a5a36, k: 0.05 }), 'z'),
+  ], { h: 0.06, k: 0.07 })
 }
+// Le guide à pied : une djellaba bleue, les épaules, une ceinture rouge, le visage hâlé sous un turban crème dont le pan retombe, un bras qui
+// tient la longe vers l'avant, l'autre un bâton.
 const GUIDE = () => blob([
-  cone([0, 0.05, 0], [0, 1.05, 0], 0.3, 0.17, { color: 0x2a417d, k: 0.08 }),
-  ell([0, 1.28, 0], 0.13, { color: 0xcfa07a, k: 0.05 }),
-  ell([0, 1.38, 0], [0.16, 0.1, 0.16], { color: 0xe9dcc0, k: 0.05 }),
-  cone([0.1, 0.9, 0.12], [0.34, 0.56, 0.2], 0.05, 0.04, { color: 0x2a417d, k: 0.04 }),
+  cone([0, 0.05, 0], [0, 0.98, 0], 0.3, 0.18, { color: 0x2a417d, k: 0.08 }),
+  ell([0, 1.0, 0], [0.19, 0.1, 0.17], { color: 0x2a417d, k: 0.06 }),
+  ell([0, 0.66, 0], [0.24, 0.06, 0.22], { color: 0xb5532c, k: 0.03 }),
+  ell([0.02, 1.2, 0], [0.11, 0.13, 0.11], { color: 0xb88358, k: 0.04 }),
+  ell([0, 1.31, 0], [0.15, 0.09, 0.15], { color: 0xe9dcc0, k: 0.04 }),
+  cone([-0.1, 1.28, 0], [-0.16, 1.02, 0.02], 0.06, 0.05, { color: 0xe9dcc0, k: 0.03 }),
+  cone([0.08, 0.96, 0.15], [0.3, 0.74, 0.2], 0.06, 0.05, { color: 0x2a417d, k: 0.04 }),
+  ell([0.33, 0.72, 0.2], 0.05, { color: 0xb88358, k: 0.02 }),
+  cone([0.06, 0.96, -0.15], [0.14, 0.76, -0.24], 0.06, 0.05, { color: 0x2a417d, k: 0.04 }),
+  cone([0.16, 0.05, -0.27], [0.16, 1.42, -0.27], 0.05, 0.05, { color: 0x6e5236, k: 0.02 }),
 ], { h: 0.04, k: 0.05 })
 
 /**

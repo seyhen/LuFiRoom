@@ -76,8 +76,11 @@ def bedding():
     rbox('plaid_pan', (0.064, 0.48, 2.54), (-0.07, 0.755, -0.7), A, r=0.03, seg=4, kind='knit')
     for k, z in enumerate((-1.0, -0.55, -0.1, 0.35, 0.8, 1.15)):
         ell('plaid_pan_pli', (0.035, 0.22, 0.1), (-0.045, 0.755, z - 0.7), Bc if k % 2 else A, seg=14, kind='knit')
-    for i in range(21):
-        cyl('plaid_frange', 0.009, 0.10, (-0.055, 0.47, -1.92 + i * 0.122), 0xfff1f5, r_top=0.016, seg=8, bevel=0.004, kind='knit')
+    # les franges : des glands tricotés (un brin court et un pompon rond), pas des fils fins qui se lisaient comme les dents d'un peigne
+    for i in range(11):
+        z = -1.9 + i * 0.24
+        cyl('plaid_frange', 0.017, 0.07, (-0.07, 0.49, z), Bc, r_top=0.022, seg=10, bevel=0.006, kind='knit')
+        ell('plaid_gland', (0.034, 0.036, 0.034), (-0.07, 0.44, z), 0xfbe0e8, seg=14, kind='knit')
     # le croissant de lune en peluche : un galet creusé par un autre, décalé ; une joue rose
     pos, rot = (-2.0, 1.0, -0.55), (0, PI / 4 + 0.25, 0.35)
     R = Euler(rot, 'XYZ').to_matrix()

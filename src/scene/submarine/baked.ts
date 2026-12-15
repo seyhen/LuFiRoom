@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { NoColorSpace, type MeshPhysicalMaterialParameters } from 'three'
-import { preloadGlb, useGlbSkin } from '../glb'
+import { preloadGlb, useGlbSkin, useNightGlow } from '../glb'
 import { skin } from '../materials'
 
 /**
@@ -16,12 +16,13 @@ export function useBaked(name: string, o: MeshPhysicalMaterialParameters = {}) {
         map.colorSpace = NoColorSpace
         map.needsUpdate = true
       }
-      return skin({ map, normalMap, vertexColors: !map, ...o })
+      return skin({ map, normalMap, vertexColors: !map, ...(map ? { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 } : {}), ...o })
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [map, normalMap],
   )
   useEffect(() => () => m.dispose(), [m])
+  useNightGlow(m, 0.02, 0.16)
   return { geo, m }
 }
 

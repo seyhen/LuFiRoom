@@ -111,15 +111,36 @@ def skin(name, sx, sy, base, light, dark, thick, lump, seed, fringe):
             c = c.lerp(cd, max(0.0, n2 - 0.5) * 1.1)
             # le dos plus sombre au milieu (reindeer) ; le bord clair en frange
             if fringe:
-                c = c.lerp(cl, max(0.0, 1 - d / 0.07) * 0.8)
+                c = c.lerp(cd, max(0.0, 1 - abs(p.y) / 0.16) * 0.6)
+                c = c.lerp(cl, max(0.0, 1 - d / 0.1) * 0.95)
             if poly_.normal.z < -0.5:
                 c = cd.copy()
             col.data[li].color = (c.x, c.y, c.z, 1.0)
+    if fringe:
+        set_kind(obj, 'fabric')
+        # des touffes de poil couchées vers l'arrière, en trois tons : sans elles la peau, lisse et brune, se lisait comme une flaque
+        # de café renversé sous le husky (revue du 2026-12-15)
+        rnd = random.Random(seed)
+        # la raie du dos : une bande sombre continue du cou à la croupe
+        x = -0.66
+        while x < 0.74:
+            ell('raie', (0.1, 0.016, 0.075), (x * sx, thick + 0.004, 0.0), dark, seg=10, kind='fabric')
+            x += 0.09
+        # les mèches : serrées, couchées dans le sens du poil (vers l'arrière), dans les tons du pelage (peu de contraste)
+        tones = (base, 0x94694a, 0x7a573c)
+        placed = 0
+        while placed < 150:
+            q = Vector((rnd.uniform(-0.8, 0.95) * sx, rnd.uniform(-0.45, 0.45) * sy))
+            if not inside(q, poly) or dist_edge(q, poly) < 0.08 or abs(q.y) < 0.09:
+                continue
+            ell('poil', (rnd.uniform(0.06, 0.09), 0.013, rnd.uniform(0.018, 0.028)), (q.x, thick + 0.004, -q.y), rnd.choice(tones),
+                rot=(0, rnd.uniform(-0.25, 0.25), 0), seg=10, kind='fabric')
+            placed += 1
     return obj
 
 
 reset()
-skin('renne', 1.0, 1.0, 0x8a6448, 0xc9a27e, 0x5a3e2c, 0.035, 0.012, 3.0, True)
+skin('renne', 1.0, 1.0, 0x8a6448, 0xd8bc98, 0x4e3424, 0.045, 0.014, 3.0, True)
 n = export(os.path.join(OUT, 'reindeer.glb'), bake=BAKE, bake_ao=0.2, normal=0.3, pattern=0.15)
 print('reindeer', n)
 reset()

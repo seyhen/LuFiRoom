@@ -56,3 +56,15 @@ Le café a ouvert la voie ; les dix-sept autres pièces ont reçu leurs modèles
 - **Surfaces ouvertes** : un volume fermé à l'envers sort gris (coussins de la plage) ; la `_lib.py` de la plage retourne les volumes à l'envers.
 - **Ce qui est resté en TSX partout** : tout ce qui bouge ou joue un son (`useBeat`, `useSquash`, flammes, vapeur, eau, aiguilles, animaux animés), les verres et surfaces transparentes, les textes et affiches peints.
 - **Pas encore refait** (idées pour une seconde passe) : sous-marin (vannes, manomètres, couchette, poissons, coffres), avion (hublots, valises, violoncelle), oasis (chameau, palmiers, narguilé), phare (rochers, goélands), igloo (radio, séchoir, blocs de glace), onsen (montagnes, bambou, érable), serre (papillons, fontaine), laverie (comptoir, table à plier).
+
+## Passe de revue (2026-12-15)
+
+- **La nuit** : un modèle cuit vu de dos par rapport à la seule lampe de la pièce sort presque noir (phare, atelier, sous-marin). Le hook de la pièce
+  donne au matériau `emissive: 0xffffff, emissiveMap: map` et appelle `useNightGlow(m, base, nuit)` de `scene/glb.ts` : une lueur de sa propre
+  couleur qui monte avec la nuit, sans toucher au jour. Les pièces dont le hook a déjà une lueur fixe (toit, serre, laverie, salle de bain…) n'en
+  ont pas besoin.
+- **Les franges fines** (le plaid du lit de la chambre) : des cônes blancs de 0,009 se lisaient comme les dents d'un peigne. Un gland tricoté
+  (brin court et pompon) dans la couleur du tissu.
+- **Une peau à plat** (la peau de renne de l'igloo) : lisse et d'une teinte, elle se lisait comme une flaque de café. Une raie sombre continue,
+  des mèches allongées couchées dans le sens du poil, peu contrastées (des taches contrastées font un cookie), un bord clair plus large.
+- `useAtelierModel` libère maintenant son matériau (`dispose`), comme les autres hooks.
