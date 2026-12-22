@@ -148,6 +148,7 @@ def softbox(name, size, pos, color, r, n=36, paint=None, rot=(0, 0, 0)):
         o = inner + (d.normalized() * r if d.length > 1e-9 else Vector((0, 0, 0)))
         v.co = Vector((o.x, -o.z, o.y))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _g.outward(bm)
     obj = _mesh_obj(name, bm)
     _place(obj, pos, rot)
     _keep(obj, color, 0, 1, None)

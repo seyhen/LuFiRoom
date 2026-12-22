@@ -103,7 +103,7 @@ export function WallDecor() {
   return (
     <group>
       {/* les tarifs, en émail bleu, et les consignes scotchées */}
-      <mesh material={L.price} position={[IN + 0.012, 2.35, -0.55]} rotation-y={Math.PI / 2} raycast={noRay}>
+      <mesh material={L.price} position={[IN + 0.017, 2.35, -0.55]} rotation-y={Math.PI / 2} raycast={noRay}>
         <planeGeometry args={[1.05, 0.7]} />
       </mesh>
       <mesh material={L.rules} position={[IN + 0.012, 2.3, 0.6]} rotation={[0, Math.PI / 2, 0.04]} raycast={noRay}>
@@ -123,7 +123,7 @@ export function WallDecor() {
         <Part geo={SPH} m={L.capBlue} scale={0.018} p={[0, 0, 0.05]} castShadow={false} />
       </group>
       {/* les petites annonces, punaisées au-dessus du distributeur */}
-      <mesh material={L.cork} position={[2.72, 2.35, IN + 0.012]} raycast={noRay}>
+      <mesh material={L.cork} position={[2.72, 2.35, IN + 0.017]} raycast={noRay}>
         <planeGeometry args={[0.66, 0.53]} />
       </mesh>
     </group>

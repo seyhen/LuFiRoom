@@ -6,7 +6,8 @@ import { Batch, cyl, type Item } from '../parts'
 // Des sapins gummy : des jupes de branches empilées (un tour de tour, au bord arrondi qui se relève à peine), un capuchon de neige
 // sur chaque étage, un bout de tronc. Une forêt entière tient en trois tracés (trois `Batch`), quel que soit le nombre d'arbres.
 
-const lathe = (pts: [number, number][], seg = 18) => new LatheGeometry(pts.map(([r, y]) => new Vector2(r, y)), seg)
+/** Les profils ci-dessous descendent du sommet au pied ; `LatheGeometry` les veut du bas vers le haut, sinon les faces regardent dedans (sapins creux). */
+const lathe = (pts: [number, number][], seg = 18) => new LatheGeometry([...pts].reverse().map(([r, y]) => new Vector2(r, y)), seg)
 
 /** Un étage de branches : haut arrondi, flanc légèrement creusé, bord épais et doux qui rentre dessous. Rayon 1, hauteur 1. */
 export const TIER = lathe([[0, 1], [0.08, 0.993], [0.16, 0.97], [0.24, 0.92], [0.42, 0.7], [0.66, 0.42], [0.88, 0.2], [0.99, 0.11], [1, 0.05], [0.94, 0], [0.7, 0.03], [0.3, 0.12], [0, 0.14]])

@@ -53,7 +53,8 @@ Mesure dans **ta** pièce : vérifie `window.__lofi.store.getState().room`. La c
 - **Trop sombre, trop saturé** : il manque `NoColorSpace` sur la texture (plage et atelier, trouvés des mois après). Compare toujours l'objet à ses voisins en code.
 - **Noir la nuit** : la lampe éclaire l'autre face. Lueur de nuit, sur tout modèle cuit.
 - **Un papier rouge allumé reste rouge** : lueur tirée vers l'or, `emissive.setRGB(1.15, 2.5, 1.7)` (lanternes de l'onsen).
-- **Une face grise ou sombre à la cuisson** : volume retourné ; vérifie les normales.
+- **Creux ou noir dans l'app, normal dans l'aperçu Blender** : volume retourné comme un gant (coussins de l'oasis, toit de la pagode). `lathe` et `softbox` s'en protègent (`outward` de `gummy.py`) ; pour une forme faite main, appelle `outward(bm)`. Un `LatheGeometry` de three veut son profil **du bas vers le haut** (les sapins étaient creux). `audit-room/zfight.mjs` les compte.
+- **Un plan peint posé sur un cadre du modèle** : 0,005 devant sa face, jamais à la même cote (les tarifs de la laverie clignotaient). Pareil pour deux tissus ou des rangs de tuiles qui se recouvrent.
 - **Un trait blanc au bord d'un toit** : une gouttière de zinc clair en plein soleil. Prends une teinte sourde.
 
 **Forme**

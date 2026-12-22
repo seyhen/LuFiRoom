@@ -4,7 +4,7 @@ posé dessus (TSX). Origine : centre au sol, tourné comme dans la scène (longu
 from _lib import *
 reset()
 rbox('corps', (1.1, 0.5, 0.62), (0, 0.27, 0), OAK_D, r=0.06, seg=5, kind='wood')
-cyl('couvercle', 0.31, 1.1, (0, 0.52, 0), OAK_D, rot=(0, 0, PI2), seg=28, kind='wood')
+cyl('couvercle', 0.31, 1.08, (0, 0.52, 0), OAK_D, rot=(0, 0, PI2), seg=28, kind='wood')
 # les planches du corps : joints clairs, un ton un peu différent par planche
 for i, y in enumerate((0.06, 0.185, 0.315, 0.44)):
     rbox('planche', (1.0, 0.12, 0.636), (0, y + 0.02, 0), (0x6e4a32, 0x7c5539, 0x65432d, 0x74502f)[i], r=0.012, seg=2, kind='wood')

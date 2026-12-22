@@ -105,7 +105,9 @@ Lis `.claude/skills/audit-room/overlaps.js`, colle-le dans `evaluate_script` (pi
    Après correction, relance le détecteur : les chiffres du haut de la liste doivent avoir disparu.
 9. **Triangles par image** (le budget des tracés ne les compte pas) : `__lofi.three().gl.info.render.triangles`, après 5 s. Les 18 pièces font aujourd'hui 110 000 à 540 000 ; au-delà de 600 000 on cherche la série coupable (`Batch` de centaines de copies, sphères `SPH` de 1 344 triangles sur des formes minuscules) ; le test de fumée (`npm run test:smoke`) les affiche par pièce et échoue au-dessus de 1 000 000. `Part` et `Batch` prennent déjà `SPH_MID` / `SPH_LO` pour les petites formes ; une sphère passée à la main (`<mesh geometry={SPH}>`) n'est pas réduite.
 
-10. **Modèles Blender** (chaque pièce en a) :
+10. **Le contrôle qui fait foi pour ce qui clignote** (2026-12-22) : `node .claude/skills/audit-room/zfight.mjs <dossier> <pièce>` (20 à 40 s par pièce, serveur Vite). Il rend l'image deux fois et peint en magenta les pixels où deux surfaces sont au même plan, l'intérieur des modèles et le dehors compris. Ouvre `<dossier>/<pièce>.png` : une **zone** magenta (affiche rayée, corniche) est un défaut ; une ligne d'un pixel est un simple croisement. `coplanar.js` ne compare que des boîtes : ses listes sont presque toutes de fausses alertes, il ne sert qu'à trouver les coordonnées.
+   Il compte aussi les **volumes retournés** (faces vers l'intérieur) : il en faut zéro. Un volume retourné sort creux ou noir dans l'app et normal dans l'aperçu Blender (les trois coussins de l'oasis étaient noirs, 2026-12-22).
+11. **Modèles Blender** (chaque pièce en a) :
    - **textures** : `__lofiTextures()` (adresse avec `?stats`) ; pièce sous 40 Mo, une ou deux images de 512 px au plus par zone ; le test de fumée échoue à 48 Mo ;
    - **couleur** : le hook de la pièce (`baked.ts`, `models.ts`) met `NoColorSpace`, sinon tout sort trop sombre et saturé ; il a une lueur de nuit et libère son matériau ;
    - **le compteur mesure la bonne pièce** : vérifie `__lofi.store.getState().room` (la chambre est la pièce par défaut) ;

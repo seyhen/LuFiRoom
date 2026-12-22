@@ -178,7 +178,7 @@ export function Block({ x0, x1, z0, z1, wall, top, s, shift = 0, dormers = [2, 2
       <Part geo={rbox(w, h, d, 0.05)} m={P.stone[s]} p={[cx, fy, cz]} castShadow={false} />
       <mesh geometry={front} material={P.facade[s]} position={[cx, fy, z1 + 0.006]} receiveShadow raycast={noRay} />
       <mesh geometry={side} material={P.facade[s]} position={[x1 + 0.006, fy, cz]} rotation-y={Math.PI / 2} receiveShadow raycast={noRay} />
-      <Part geo={rbox(w + 0.24, 0.2, d + 0.24, 0.06)} m={P.trim} p={[cx, wall - 0.1, cz]} castShadow={false} />
+      <Part geo={rbox(w + 0.24, 0.2, d + 0.24, 0.06)} m={P.trim} p={[cx, wall - 0.088, cz]} castShadow={false} />
       {topRail && <Balcony x0={x0} x1={x1} z0={z0} z1={z1} y={wall} s={s} slab={false} />}
       {lowBalcony && <Balcony x0={x0} x1={x1} z0={z0} z1={z1} y={wall - 3.2 * 2 + 0.3} s={s} />}
       {top !== undefined && (

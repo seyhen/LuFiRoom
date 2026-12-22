@@ -33,8 +33,8 @@ def towel(x, y, w, drop, color, hem, bar=0.014):
         ell('bouffant', (0.024, drop * 0.36, 0.014), (x + dx, y - drop * 0.52, LZ + t + 0.014), color, seg=14, kind='fabric')
 
 
-towel(LX, 1.8, 0.4, 0.66, CREAM, ROSE)
-towel(LX - 0.02, 1.16, 0.4, 0.5, SAGE, SAGE_L)
+towel(LX, 1.8, 0.4, 0.62, CREAM, ROSE)
+towel(LX - 0.02, 1.16, 0.4, 0.3, SAGE, SAGE_L)
 towel(LX, 0.84, 0.34, 0.3, PEACH, PEACH_L)
 
 # la robe de chambre (la patère au mur à RX, RY)

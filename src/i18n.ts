@@ -88,7 +88,6 @@ const EN: Record<string, string> = {
   'Ambiance en cours': 'Ambience playing',
   'Le son continue quand l’écran est éteint': 'Keeps the sound going with the screen off',
   'Mettre en pause': 'Pause',
-  'lofi · 28 morceaux': 'lofi · 28 tracks',
   nuit: 'night',
   'de nuit': 'at night',
   // pièces
@@ -574,10 +573,13 @@ const EN: Record<string, string> = {
 }
 
 /** Traduit un texte écrit en français dans la langue choisie. Hors composant : lit la langue du moment. */
-export const tr = (fr: string) => (useLang.getState().lang === 'en' ? EN[fr] ?? fr : fr)
+export const tr = (fr: string) => (useLang.getState().lang === 'en' ? en(fr) : fr)
+
+/** Le nombre de morceaux de la radio change avec la liste : traduit par sa forme, pas mot pour mot. */
+const en = (fr: string) => EN[fr] ?? fr.replace(/^(lofi · \d+) morceau(x?)$/, (_, n: string, x: string) => `${n} track${x && 's'}`)
 
 /** Dans un composant : se réabonne au changement de langue. */
 export function useT() {
   const lang = useLang((s) => s.lang)
-  return (fr: string) => (lang === 'en' ? EN[fr] ?? fr : fr)
+  return (fr: string) => (lang === 'en' ? en(fr) : fr)
 }

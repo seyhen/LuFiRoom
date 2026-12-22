@@ -103,6 +103,17 @@ def ell(name, radii, pos, color, rot=(0, 0, 0), seg=24, kind=None):
     return _keep(obj, color, 0, 1, kind)
 
 
+def outward(bm):
+    """Retourne un volume fermé dont les faces regardent dedans. `recalc_face_normals` se trompe parfois sur tout le volume, et Blender ne le montre
+    pas (il dessine les deux faces) : dans l'app on voyait l'intérieur, cuit dans le noir (coussins de l'oasis, lanterne et pagode de l'onsen)."""
+    area = sum(f.calc_area() for f in bm.faces)
+    if not area:
+        return
+    total = sum((f.normal * f.calc_area() for f in bm.faces), Vector())
+    if total.length < area * 0.02 and bm.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+
+
 def lathe(name, profile, pos, color, rot=(0, 0, 0), seg=24, bevel=0.0, kind=None):
     """Pièce tournée autour de y : `profile` = [(rayon, hauteur), ...] du bas vers le haut. Un rayon 0 ferme le bout."""
     bm = bmesh.new()
@@ -115,6 +126,7 @@ def lathe(name, profile, pos, color, rot=(0, 0, 0), seg=24, bevel=0.0, kind=None
     bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], axis=Vector((0, 0, 1)), cent=Vector((0, 0, 0)), angle=math.tau, steps=seg)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    outward(bm)
     obj = _mesh_obj(name, bm)
     _place(obj, pos, rot)
     # le profil est déjà dans le repère Blender (Z haut) : pas de conversion, seule la position/rotation en a besoin

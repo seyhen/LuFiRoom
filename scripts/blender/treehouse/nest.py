@@ -56,11 +56,11 @@ for row in range(rows):
     yy = Y + 1.625 + t * 0.85 + 0.02
     n = max(5, int(math.tau * rr / 0.2))
     L = slant / rows * 1.45
-    for j in range(n):
+    for j in range(n):  # 0,09 de relevé : chaque rang passe franchement sur le précédent (au même plan, ils clignotaient)
         a = (j + 0.5 * (row % 2)) / n * math.tau
         w = math.tau * rr / n * 1.02
-        M = Euler((0, -a, 0), 'XYZ').to_matrix() @ Euler((0, 0, -tilt), 'XYZ').to_matrix()
-        c = Vector((X, yy, Z)) + M @ Vector((-L / 2 + 0.03, 0.012, 0)) + Vector((math.cos(a) * rr, 0, math.sin(a) * rr)) - M @ Vector((0, 0, 0))
+        M = Euler((0, -a, 0), 'XYZ').to_matrix() @ Euler((0, 0, 0.09 - tilt), 'XYZ').to_matrix()
+        c = Vector((X, yy, Z)) + M @ Vector((-L / 2 + 0.03, 0.012 + 0.005 * (j % 2), 0)) + Vector((math.cos(a) * rr, 0, math.sin(a) * rr)) - M @ Vector((0, 0, 0))
         e = M.to_euler('XYZ')
         rbox('bardeau', (L, 0.028, w * 0.96), tuple(c), SH if (j * 7 + row) % 4 else SH_D, r=0.012, seg=2, rot=(e.x, e.y, e.z), kind='wood')
         # le bout arrondi de l'écaille

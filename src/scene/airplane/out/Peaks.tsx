@@ -88,7 +88,7 @@ function at(sx: number, dz: number) {
 
 /** Un chapeau de nuage lenticulaire : une soucoupe à bord arrondi, plus épaisse au milieu (le profil tourne autour de y). */
 function saucer(r: number, h: number): BufferGeometry {
-  const pts = [[0, h], [0.4, h * 0.95], [0.75, h * 0.7], [0.95, h * 0.3], [1, 0], [0.94, -h * 0.35], [0.7, -h * 0.7], [0.35, -h * 0.9], [0, -h]].map(([x, y]) => new Vector2(x * r, y))
+  const pts = [[0, h], [0.4, h * 0.95], [0.75, h * 0.7], [0.95, h * 0.3], [1, 0], [0.94, -h * 0.35], [0.7, -h * 0.7], [0.35, -h * 0.9], [0, -h]].map(([x, y]) => new Vector2(x * r, y)).reverse() // du bas vers le haut : sinon les faces regardent dedans
   return new LatheGeometry(pts, 36)
 }
 
