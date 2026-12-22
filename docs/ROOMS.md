@@ -161,6 +161,7 @@ La liste courte est dans `CLAUDE.md` (« Le soin des ambiances ») ; voici le d�
 1. `src/rooms/<nom>.ts` : exporte la pièce, sur le modèle de `bedroom.ts`.
 2. `src/rooms/index.ts` : ajoute-la à `rooms`. Le sélecteur apparaît dès qu'il y a deux pièces ; la première est celle d'une première visite.
 3. `src/scene/<nom>/<Nom>Scene.tsx` : le décor et les objets de la pièce (hors hotspots, que le moteur ajoute depuis `objects`).
+   Les meubles, objets, plantes, personnages et le dehors proche sont des **modèles Blender** (skill `blender-models`, `docs/BLENDER.md`) ; le TSX garde ce qui bouge, s'allume, est transparent ou peint. Une pièce neuve a son hook de chargement (`baked.ts`, sur le modèle de `onsen/baked.ts`).
    Le décor qui ne bouge jamais va dans `<Static>` (`src/scene/Static.tsx`) : ses maillages de même matériau sont regroupés en un seul, ce qui divise le nombre de tracés (la chambre est passée de 355 à 210). Ce qui bouge, rebondit ou s'anime reste dehors.
    Un objet interactif est un groupe avec `userData={{ id }}` qui appelle `useSquash(id, ref)`, comme `Cat.tsx` ; il lit son état avec `isActive(s, id)`.
 4. `src/scene/scenes.ts` : associe l'identifiant de la pièce à sa scène, chargée à la demande (un `import()` par pièce, un chunk à part). `store.goto` attend ce chunk pendant l'effacement de 350 ms, et la scène de la première pièce compte dans la barre de l'écran de chargement.

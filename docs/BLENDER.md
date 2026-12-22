@@ -1,6 +1,8 @@
 # Modèles Blender
 
-Essai commencé le 2026-12-14 sur le café : des objets modélisés avec Blender (script Python `bpy`, sans interface), exportés en `.glb`, chargés par le moteur. Le modèle donne la **forme**, le moteur garde le **rendu** gummy (matériaux `skin`, `K.*`, ombres, occlusion, flou lointain).
+**La méthode de travail (étapes, budgets, défauts, répartition entre agents) est dans le skill `blender-models`** ; ici, la référence technique.
+
+Essai commencé le 2026-12-14 sur le café, étendu aux dix-huit pièces : des objets modélisés avec Blender (script Python `bpy`, sans interface), exportés en `.glb`, chargés par le moteur. Le modèle donne la **forme**, le moteur garde le **rendu** gummy (matériaux `skin`, `K.*`, ombres, occlusion, flou lointain).
 
 ## Chaîne
 
@@ -97,10 +99,9 @@ Test de fumée des 18 pièces, desktop (une passe, sons coupés) :
 | Oasis du désert | 806 000 | 123 | 36,2 Mo |
 
 À savoir pour régénérer ou ajouter un modèle :
-- **`BAKE=1`** : dans plusieurs pièces (oasis, onsen, sous-marin, cabane perchée, train…) les scripts ne cuisent les textures que si `BAKE=1` est posé ;
-  un `build.py oasis` nu réécrirait les modèles **sans texture**. Un objet à la fois : `BAKE=1 python scripts/blender/build.py oasis frontcorner`.
-  Exception, l'avion : ses scripts cuisent toujours, et `BAKE` y est une **taille** (`BAKE=1` donnerait des textures d'un pixel) ; ne pose rien.
-  Regarde `save` ou `BK` dans la `_lib.py` de la pièce avant de lancer.
+- **`BAKE`, à ne pas poser** : c'est un interrupteur dans certaines pièces (chambre, oasis, onsen, sous-marin, cabane perchée, train : sans lui, pas de
+  texture) et une taille en pixels dans les autres (`BAKE=1` y donnerait une texture d'un pixel). `build.py` règle la bonne valeur pour chaque script,
+  et remet l'ancien modèle si sa texture a disparu. Pour un essai rapide, lance le script seul, sans `build.py`.
 - **Couleurs de sommets sans texture** (toit, îles de la plage, nuages de la chambre) : zéro Mo, un seul matériau pour toute une zone, et `<Static>`
   fusionne avec le reste. C'est le meilleur choix pour un dehors ou un petit objet. Le glTF donne des couleurs à 4 composantes : ramène-les à 3
   flottants (`usePlant` de `greenhouse/models.ts`), sinon `mergeGeometries` échoue (« itemSize »).

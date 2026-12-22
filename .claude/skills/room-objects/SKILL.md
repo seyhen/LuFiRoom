@@ -7,6 +7,8 @@ description: Choisir, concevoir et sonoriser les objets interactifs d'une pièce
 
 Un objet interactif de LufiRoom est une promesse : « touche-moi, je fais un son que tu as envie d'entendre pendant une heure ». Il doit donc être **juste** (il appartient à cette pièce), **unique** (son son n'existe nulle part ailleurs), **doux** (on peut travailler ou s'endormir dessus) et **vivant** (on voit qu'il joue).
 
+**L'ordre pour une pièce nouvelle** : les sons et les objets d'abord (ce skill), puis les formes (`blender-models`), puis les enregistrements (`source-sounds`), puis `audit-room`, puis `release-check`.
+
 Règles de la maison : `CLAUDE.md` (« Le soin des ambiances », « Sons », licences). Après construction : skill `audit-room`.
 
 ## Étape 1 — Inventaire (5 minutes, obligatoire)
@@ -83,7 +85,8 @@ Test d'écoute avant de proposer un objet : imagine le son 20 minutes de suite (
    - `sounds` : `{ id, name, chip, volume, sub }` — un nom court, un sous-titre vivant (« les aiguilles s'entrecroisent »), un volume par défaut bas (0,4 à 0,6). Ce volume est une **position de curseur** : le moteur joue à `volume² × base` (même courbe que le volume général, `docs/MIXES.md`, « Courbe des volumes »), donc 0,5 sonne à peu près à moitié aussi fort que 1. Une pièce nouvelle porte aussi, en dernière carte et éteinte, la carte commune `{ id: 'noise', name: 'Bruit', chip: 'var(--c-noise)', volume: 0.4 }` (bruit blanc, rose, brun, vert, bleu, violet généré en direct, sans objet 3D ni enregistrement : `docs/NOISE.md`) ; le test de fumée la vérifie dans chaque pièce.
    - `presets` : ajoute le son au préréglage où il a sa place (lire, dormir, travailler).
 2. **Types** : le nouvel identifiant dans `SoundId` (et `ObjectId` si l'objet est nouveau), `src/rooms/types.ts`.
-3. **Scène** : un fichier par objet dans `src/scene/<id>/`, posé avec `position` à son pied (rebond de clic), `userData={{ id }}` sur le groupe, `useSquash`. Ce qui ne bouge pas en `<Static>` imbriqué ; ce qui bouge quand le son joue lit `isActive(useStore.getState(), '<son>')` dans un `useFrame` (jamais de logique audio dans la scène).
+3. **Forme** : un modèle Blender (skill `blender-models`), pas un empilement de `Part`. Sépare dès le départ la forme fixe (le `.glb`) et ce qui bouge quand le son joue (dans le TSX, à la bonne place sur le modèle).
+   **Scène** : un fichier par objet dans `src/scene/<id>/`, posé avec `position` à son pied (rebond de clic), `userData={{ id }}` sur le groupe, `useSquash`. Ce qui ne bouge pas en `<Static>` imbriqué ; ce qui bouge quand le son joue lit `isActive(useStore.getState(), '<son>')` dans un `useFrame` (jamais de logique audio dans la scène).
 4. **Ce qu'il fait quand il joue** : une animation lente, liée au son (vitesse du geste ≈ rythme du son), qui respecte `reduceMotion`. Pour un geste ponctuel (verser, piquer, une bulle), synchronise-le sur ce qu'on entend : le canal appelle `pulse(ctx, '<son>', t)` (`src/audio/events.ts`) et l'objet lit `useStore.getState().pulses['<son>']` dans son `useFrame` (voir `igloo/Thermos.tsx`).
 5. **Fini, pas seulement lisible** : 5 formes au moins, deux matières, une trace d'usage et un accessoire voisin (voir `audit-room`, « Pas assez abouti »).
    Les pièges de construction qui ont déjà coûté un aller-retour (détail dans `audit-room`, étape 2) : une géométrie de `parts.tsx` se `.clone()` avant de la transformer (elle est partagée) ; une aile ou une oreille en `blob` reste plus épaisse que le pas `h` ; la caméra voit le dessus des objets (un masque de visage ne monte pas jusqu'au crâne) ; une haie est une rangée de buis, pas une boîte ; deux surfaces au même plan clignotent (décale de 0,012 au moins) ; un blanc pur éclairé aveugle (nuage, neige : 0xf0 à 0xf4).
@@ -111,6 +114,7 @@ Test d'écoute avant de proposer un objet : imagine le son 20 minutes de suite (
 - Inventaire relancé (étape 1) : l'identifiant est unique.
 - Fond et dehors (étape 1 ter) : capture plein écran, rien de vide derrière la pièce, dehors du même lieu.
 - Carte relancée (étape 1 bis) : les objets interactifs couvrent la pièce, aucune grappe sans raison écrite, les boutons ne se touchent pas.
+- `npm run test:smoke` (`LOFI_SMOKE_ROOMS=<id>`) : triangles, tracés et Mo de textures sous les budgets de `blender-models`.
 - Skill `audit-room` si la pièce est nouvelle ou beaucoup retouchée.
 
 ## Idées déjà retenues (à ne pas reprendre ailleurs)

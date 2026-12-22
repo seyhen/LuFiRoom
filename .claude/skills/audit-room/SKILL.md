@@ -11,6 +11,8 @@ Références de qualité : **la plage** (`src/scene/beach/`) et **le toit-terras
 
 Règles de la maison à garder en tête : `CLAUDE.md` (« Le soin des ambiances ») et `docs/ROOMS.md` (« Les défauts qui reviennent »). Ne commite rien sans demande.
 
+**Modèles Blender** : depuis le 2026-12-22, presque tous les objets d'une pièce sont des modèles (`docs/BLENDER.md`). Un objet nouveau construit en `Part` empilés à côté d'eux fait pauvre : il se refait avec le skill `blender-models`.
+
 ## Étape 0 — Préparer l'outillage (et aller vite)
 
 **Sans chrome-devtools (session cloud, conteneur)** : `preview_start`, `emulate`, `take_screenshot` et `evaluate_script` n'existent pas. Lance `npx vite --port 5173` en arrière-plan, puis le script Playwright du skill (Chromium est déjà installé, ne réinstalle rien) :
@@ -103,6 +105,14 @@ Lis `.claude/skills/audit-room/overlaps.js`, colle-le dans `evaluate_script` (pi
    Après correction, relance le détecteur : les chiffres du haut de la liste doivent avoir disparu.
 9. **Triangles par image** (le budget des tracés ne les compte pas) : `__lofi.three().gl.info.render.triangles`, après 5 s. Les 18 pièces font aujourd'hui 110 000 à 540 000 ; au-delà de 600 000 on cherche la série coupable (`Batch` de centaines de copies, sphères `SPH` de 1 344 triangles sur des formes minuscules) ; le test de fumée (`npm run test:smoke`) les affiche par pièce et échoue au-dessus de 1 000 000. `Part` et `Batch` prennent déjà `SPH_MID` / `SPH_LO` pour les petites formes ; une sphère passée à la main (`<mesh geometry={SPH}>`) n'est pas réduite.
 
+10. **Modèles Blender** (chaque pièce en a) :
+   - **textures** : `__lofiTextures()` (adresse avec `?stats`) ; pièce sous 40 Mo, une ou deux images de 512 px au plus par zone ; le test de fumée échoue à 48 Mo ;
+   - **couleur** : le hook de la pièce (`baked.ts`, `models.ts`) met `NoColorSpace`, sinon tout sort trop sombre et saturé ; il a une lueur de nuit et libère son matériau ;
+   - **le compteur mesure la bonne pièce** : vérifie `__lofi.store.getState().room` (la chambre est la pièce par défaut) ;
+   - **ce que les détecteurs ne voient pas** : `overlaps.js` et `coplanar.js` comparent des boîtes de composants, jamais l'intérieur d'un modèle. Une zone entière dans un seul `.glb` leur est invisible : regarde-la en gros plan ;
+   - **les pièces liées** : atelier → laverie (immeubles), plage → phare (goélands). Regarde les deux ;
+   - **fuite** : `node .claude/skills/release-check/leak.mjs <pièce>,bedroom`.
+
 ## Étape 2 — Scan du code (les pièges connus)
 
 Dans le dossier de la pièce, cherche et corrige :
@@ -148,7 +158,9 @@ Pour **chaque objet interactif** (liste dans `src/rooms/<id>.ts`) **et chaque am
 1. Capture plein cadre de la pièce (jour, puis nuit, tous les sons allumés, pluie incluse si la pièce en a).
 2. Recadre chaque objet avec `zoom.sh` (largeur 300 à 600 px de la capture, sortie 1100 px) et **regarde l'image**. Une capture par objet, pas une pour toute la pièce.
 3. Pour chaque recadrage, réponds par écrit à ces questions :
-   - Reconnaît-on ce que c'est sans l'étiquette ?
+   - Reconnaît-on ce que c'est sans l'étiquette, **et ne ressemble-t-il pas à autre chose** ? (un sac noué = tête d'ail, un rabat relevé = panneau, une parabole de face = horloge, un abat-jour ouvert vu d'en haut = tasse, des pilastres clairs = fenêtres)
+   - A-t-il la même clarté et la même saturation que ses voisins, de jour ? La nuit, sort-il presque noir ou garde-t-il sa couleur ?
+   - S'il a été refait : qu'avait l'ancien que le nouveau n'a plus (lettrage, lumière du soir, épaisseur) ? Compare avec une capture d'avant.
    - Grésille-t-il ? (deux surfaces coplanaires, arêtes en pointillés)
    - Une partie traverse-t-elle un volume plein (tige dans une planche, disque hors d'un bloc, plante dans un siège) ?
    - Est-il de face ou de dos ? posé au sol ou flottant ?

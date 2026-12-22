@@ -12,7 +12,7 @@ description: Revue graphique d'ensemble de LufiRoom (les dix-huit pièces, jour 
 ```bash
 npx vite --port 5173 &                                  # arrêter à la fin : pkill -f "vite --port"
 D=<scratchpad>/revue
-node .claude/skills/audit-room/capture.mjs $D           # 17 pièces, jour et nuit, 1440 × 900 : lance-le en arrière-plan
+node .claude/skills/audit-room/capture.mjs $D           # 18 pièces, jour et nuit, 1440 × 900 : lance-le en arrière-plan
 node .claude/skills/audit-room/capture.mjs $D/m bedroom,market,greenhouse,beach --mobile --once=d
 for r in bedroom cabin cafe beach train roof atelier onsen lighthouse submarine market igloo treehouse laundromat greenhouse bathroom airplane oasis; do bash .claude/skills/audit-room/pair.sh $D $r; done
 ```
@@ -21,7 +21,7 @@ Un seul navigateur à la fois (deux font expirer les captures). Pour comparer un
 
 ## 2. Lire les planches (une image jour | nuit par pièce)
 
-Pour chaque pièce, réponds aux sept questions, par écrit :
+Pour chaque pièce, réponds aux huit questions, par écrit :
 
 1. **Dehors de jour** : les volumes à 5-8 du centre gardent-ils leur teinte, ou sont-ils laiteux ? (`skyFade`, `r0` / `r1`.)
 2. **Dehors de nuit** : distingue-t-on les volumes du dehors, ou un bleu uni ? (gain de lune de `skyFade`, teintes de la pièce.)
@@ -29,13 +29,24 @@ Pour chaque pièce, réponds aux sept questions, par écrit :
 4. **Grands aplats** : sol, route, pelouse, toit sans motif ni objet ? Arbres en « sucettes » ?
 5. **Identité** : cette pièce pourrait-elle être confondue avec une autre (même immeuble, même palette) ?
 6. **Cadrage** : la pièce occupe-t-elle au moins la moitié de la largeur utile ? (`zoom` de la fiche.)
-7. **Intérieur de nuit** : une lumière chaude qui raconte la pièce, sans coin noir ?
+7. **Intérieur de nuit** : une lumière chaude qui raconte la pièce, sans coin noir, sans objet éteint à côté de voisins éclairés ?
+8. **Niveau des modèles** : un objet encore en formes simples au milieu des modèles Blender ? une pièce moins garnie que les autres ? (skill `blender-models`)
 
 Puis classe les pièces en trois groupes (abouties, un point faible, en retrait) et trie les défauts **par effet**, en séparant ce qui est un réglage de moteur (touche tout) de ce qui est propre à une pièce.
 
 ## 3. Mobile et interface (4 pièces, 390 px)
 
 La pièce tient-elle (bande vide au-dessus du mixeur) ? Les puces de pièces se lisent-elles (15 sur une ligne : seules 4 sont visibles) ? Les boutons de la barre du haut se distinguent-ils ? Rien ne passe sur les puces (étoiles de la chambre) ?
+
+## 3 bis. Avant / après
+
+Pour montrer un changement au propriétaire : garde les captures **avant** de toucher au code, puis une planche par pièce (avant à gauche, après à droite, jour en haut, nuit en bas) :
+
+```bash
+montage avant-d.png apres-d.png avant-n.png apres-n.png -tile 2x -geometry +4+4 <pièce>.jpg
+```
+
+Relis chaque planche toi-même avant de l'envoyer : c'est là qu'on voit ce qui s'est perdu (lanternes éteintes, étoile de mer amaigrie, lettrage disparu), et dis les défauts dans le message.
 
 ## 4. Rapport
 

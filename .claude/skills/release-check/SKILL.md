@@ -19,7 +19,7 @@ git status --short                                  # rien d'inattendu (audio-sr
 npm run audio:levels                                # si un canal audio, un `base` ou la chaîne de sortie a bougé : écarts de sonie à la médiane
 ```
 
-Pour une pièce retouchée, ajoute `npm run test:smoke` (ou `LOFI_SMOKE_ROOMS=<pièces> npm run test:smoke`) : il affiche les **triangles par image** de chaque pièce et échoue au-dessus de 1 000 000 ; les pièces tiennent aujourd'hui entre 110 000 et 540 000 (relevé du 2026-11-11 : phare 118 000 → onsen 537 000, sous-marin 505 000, train 434 000), une hausse nette est une régression. Note le tableau dans le rapport.
+Pour une pièce retouchée, ajoute `npm run test:smoke` (ou `LOFI_SMOKE_ROOMS=<pièces> npm run test:smoke`) : il affiche les **triangles par image** de chaque pièce et échoue au-dessus de 1 000 000 ; les pièces tiennent aujourd'hui entre 476 000 (phare) et 806 000 (oasis), tableau complet dans `docs/BLENDER.md` (2026-12-22), une hausse nette est une régression. Il échoue aussi au-dessus de 48 Mo de textures (le café, 39,8 Mo, est le plus lourd). Teste aussi les pièces liées : atelier → laverie, plage → phare. Un commit partiel (quelques pièces d'un gros lot) se construit seul dans un `git worktree` avant d'être poussé. Note le tableau dans le rapport.
 
 Tout doit sortir propre. `check-i18n` ne voit que les textes des pièces et des stations : un texte d'interface nouveau (`src/ui/`) se vérifie à la main dans `src/i18n.ts`.
 
@@ -32,6 +32,8 @@ Méthode et pont de test : skill `audit-room`, étape 0. **Sans chrome-devtools 
 3. **Fuite au changement de pièce** : **par pièce**, pas par tour. Un tour de toutes les pièces reste bruité (+4 à +6 sur certains passages sans pièce coupable) ; la méthode par pièce a trouvé les deux vraies fuites (2026-11-12). Pour chaque pièce R : `goto(R)`, attendre que `gl.info.memory` soit stable (rAF, 8 lectures identiques), `goto('bedroom')`, stable de nouveau ; trois paires. On ignore la première visite (elle remplit les caches : shaders, textures partagées). La liste des pièces vient de `rooms` dans `src/rooms/index.ts` (même ordre, ajoute toute pièce nouvelle).
 
    **Durée réelle (rendu logiciel, 2026-11-12) : compte 1 minute par pièce sur une machine libre (train 50 s, marché 65 s), 2 à 6 minutes quand d'autres navigateurs tournent en même temps (mesuré sur les 15 pièces : 80 s la chambre, 100 à 240 s la plupart, 340 à 370 s l'onsen et le marché)**, soit 15 à 20 minutes pour les 15 pièces sur machine libre, deux fois plus avec deux navigateurs qui se disputent le processeur. Un appel `evaluate` à la fois par pièce, dans un script Playwright lancé en arrière-plan (`nohup node … &`) ; ne l'enchaîne pas dans un seul appel d'outil de moins de 2 minutes. **Le serveur de développement recharge la page à chaque fichier modifié** (et au tout premier chargement, pendant l'optimisation des dépendances) : l'`evaluate` meurt alors (« Execution context was destroyed »). Lance le script quand personne ne touche au code, et enveloppe chaque pièce d'un `try / catch` qui recharge la page et recommence.
+
+   **Le plus court** : `node .claude/skills/release-check/leak.mjs <pièce>,bedroom` (1 à 3 minutes, toutes les étapes ci-dessus dans un script). La version à coller dans le navigateur :
 
 ```js
 async (ids) => {
