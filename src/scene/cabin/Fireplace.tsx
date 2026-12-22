@@ -2,13 +2,12 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, LatheGeometry, Vector2, type Group, type PointLight, type Sprite } from 'three'
 import { isActive, useStore } from '../../state/store'
-import { approach, rand } from '../../math'
-import { Batch, Part, cyl, noRay, type Item } from '../parts'
-import { useParticles, useSquash } from '../anim'
+import { approach, rand, smooth } from '../../math'
+import { Part, cyl, noRay } from '../parts'
+import { mood, useParticles, useSquash } from '../anim'
 import { glowTex, mistTex } from '../textures'
 import { C } from './materials'
 import { emberTex } from './textures'
-import { Stockings } from './Stockings'
 import { MantelDecor } from './MantelDecor'
 import { STONE_M, useBaked } from './models'
 
@@ -20,11 +19,6 @@ const DROP = new LatheGeometry(
   18,
 )
 const POS = [-1.9, 0, -2.69] as const
-// Les bûches de l'âtre, couchées : hauteur, profondeur, rayon. Leur bout côté pièce (x > 0) est en bois clair.
-const LOGS = [{ y: 0.2, z: -0.06, r: 0.1 }, { y: 0.2, z: 0.2, r: 0.1 }, { y: 0.36, z: 0.07, r: 0.09 }]
-const tilt = (i: number) => Math.PI / 2 + (i === 2 ? 0.08 : 0)
-const ENDS: Item[] = LOGS.map(({ y, z, r }, i) => ({ p: [0.45 * Math.sin(tilt(i)), y - 0.45 * Math.cos(tilt(i)), z], s: [r * 0.92, 0.012, r * 0.92], r: [0, 0, tilt(i)] }))
-
 /**
  * Cheminée en pierre, manteau en bois habillé pour Noël : le feu s'allume et crépite quand son son joue, la bûche du dessus
  * rougeoie, la pièce s'éclaire de orange, des braises montent.
@@ -44,8 +38,10 @@ export function Fireplace() {
       f.scale.set(1 + w * 0.5, k * h * (1 + w), 1 + w * 0.5)
       f.rotation.z = Math.sin(t * 5 + p) * 0.1
     })
-    light.current.intensity = k * (1.5 + Math.sin(t * 11) * 0.12 + Math.sin(t * 17.3) * 0.1) * Math.PI // × π : voir materials.ts
-    glow.current.material.opacity = k * (0.62 + Math.sin(t * 9) * 0.06)
+    // la nuit, la lampe et le halo s'ajoutent : le feu baisse, sinon la pierre claire et les flammes brûlent
+    const calm = 1 - smooth(mood.night) * 0.6
+    light.current.intensity = k * calm * (1.3 + Math.sin(t * 11) * 0.12 + Math.sin(t * 17.3) * 0.1) * Math.PI // × π : voir materials.ts
+    glow.current.material.opacity = k * calm * (0.62 + Math.sin(t * 9) * 0.06)
     C.charred.emissiveIntensity = k * (0.55 + Math.sin(t * 7.3) * 0.12)
     since.current += dt
     puff.current += dt
@@ -64,12 +60,8 @@ export function Fireplace() {
       <group ref={g} userData={{ id: 'fireplace' }} position={POS as unknown as [number, number, number]}>
         {/* âtre, piliers, conduit de pierres, linteau, manteau sur corbeaux, fond de suie, chenets : le modèle de Blender (scripts/blender/cabin/fireplace.py) */}
         <Part geo={stone} m={stoneSkin} />
-        {/* bûches, le bout en bois clair */}
-        {LOGS.map(({ y, z, r }, i) => (
-          <Part key={i} geo={cyl(r, r, 0.9, 14)} m={i === 2 ? C.charred : C.bark} p={[0, y, z]} rotation-z={tilt(i)} />
-        ))}
-        <Batch geo={cyl(1, 1, 1, 14)} m={C.cut} items={ENDS} />
-        <Stockings />
+        {/* la bûche du dessus rougeoie ; les deux autres, les bouts coupés et la cendre sont dans le modèle du manteau (mantel.py) */}
+        <Part geo={cyl(0.09, 0.09, 0.9, 14)} m={C.charred} p={[0, 0.36, 0.07]} rotation-z={Math.PI / 2 + 0.08} />
         <MantelDecor />
         {/* le feu : flammes (pied commun, chaque flamme grandit vers le haut), lumière, halo */}
         <group ref={fire} position={[0, 0.43, 0.07]}>

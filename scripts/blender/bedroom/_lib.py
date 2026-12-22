@@ -135,3 +135,207 @@ def flat_shape(name, outline, holes, thick, color, fn=None, pos=(0, 0, 0), rot=(
             c = paint(v.x, v.z, -v.y)
             attr.data[li].color = gummy._rgb(c)
     return o
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Seconde passe (2026-12-22) : volumes fondus, tissus drapés, oreillers, étoiles et cœurs bombés, modèles en couleurs de sommets.
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+def mix(a, b, t):
+    """Mélange de deux couleurs hex."""
+    t = max(0.0, min(1.0, t))
+    return sum(int(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t + 0.5) << s for s in (16, 8, 0))
+
+
+def finish_v(name, **kw):
+    """Écrit un modèle en couleurs de sommets (sans texture) : l'ombre entre les volumes est cuite dans les sommets. Côté moteur, ils
+    partagent B.plush ou B.vinyl et se fondent en un seul tracé dans <Static>."""
+    o = dict(polish=True, ao=0.32, ao_rays=20, ao_dist=0.12, edge=0.12, vary=0.03, maxlen=0, foot=0.0, smooth_angle=50)
+    o.update(kw)
+    n = gummy.export(OUT + name + '.glb', bake=0, **o)
+    import bpy
+    print(name, sum(len(p.vertices) - 2 for p in bpy.context.view_layer.objects.active.data.polygons), 'triangles')
+    return n
+
+
+def paint(obj, fn):
+    """Recolore un volume par sommet : fn(x, y, z) -> hex, dans le repère du monde (three)."""
+    import bpy
+    bpy.context.view_layer.update()
+    me, M = obj.data, obj.matrix_world
+    for m in list(obj.modifiers):
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    cs = [gummy._rgb(fn(w.x, w.z, -w.y)) for w in (M @ v.co for v in me.vertices)]
+    at = me.color_attributes['Col']
+    for li, lp in enumerate(me.loops):
+        at.data[li].color = cs[lp.vertex_index]
+    return obj
+
+
+def meld(objs, size, smooth=2, decimate=None, kind=None):
+    """Fond plusieurs volumes en une seule peau lisse (remaillage voxel de pas `size`) et rend le volume fondu ; `decimate` allège ensuite."""
+    import bpy
+    bpy.context.view_layer.update()
+    for o in objs:
+        bpy.context.view_layer.objects.active = o
+        for m in list(o.modifiers):
+            bpy.ops.object.modifier_apply(modifier=m.name)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:
+        o.select_set(True)
+        gummy._objs.remove(o)
+    bpy.context.view_layer.objects.active = objs[0]
+    if len(objs) > 1:
+        bpy.ops.object.join()
+    o = bpy.context.active_object
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    gummy._blend(o, size, smooth)
+    if decimate:
+        m = o.modifiers.new('dec', 'DECIMATE')
+        m.ratio = decimate
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    o['gummy_kind'] = gummy.KINDS[kind]
+    gummy._objs.append(o)
+    return o
+
+
+def sheet(name, fn, nu, nv, color=None, colorfn=None, kind=None, close_u=False):
+    """Une nappe : fn(u, v) -> point (repère three) pour u, v dans [0, 1] ; `colorfn(u, v) -> hex`. Face visible : du + dv direct."""
+    import bmesh
+    from mathutils import Vector
+    bm = bmesh.new()
+    cols = nu if close_u else nu + 1
+    G = [[bm.verts.new(T2B @ Vector(fn(i / nu, j / nv))) for j in range(nv + 1)] for i in range(cols)]
+    uv = [(i / nu, j / nv) for i in range(cols) for j in range(nv + 1)]
+    for i in range(nu):
+        for j in range(nv):
+            a, b = G[i], G[(i + 1) % cols]
+            bm.faces.new((a[j], b[j], b[j + 1], a[j + 1]))
+    bm.verts.index_update()
+    o = gummy._mesh_obj(name, bm)
+    gummy._keep(o, color if color is not None else 0xffffff, 0, 1, kind)
+    if colorfn:
+        cs = [gummy._rgb(colorfn(u, v)) for u, v in uv]
+        at = o.data.color_attributes['Col']
+        for li, lp in enumerate(o.data.loops):
+            at.data[li].color = cs[lp.vertex_index]
+    return o
+
+
+def pillow(name, w, h, t, g, color, piping=None, puff=0.42, n=18, kind='fabric', colorfn=None):
+    """Un oreiller gonflé dans le repère de `g` (un Grp) : large (x) × haut (y), épais (z) de `t` ; coins pincés, plis qui rayonnent
+    vers eux, passepoil au bord."""
+    def edge(a, b):
+        # les côtés se creusent un peu entre les coins
+        return a * w / 2 * (1 - 0.07 * (1 - b * b)), b * h / 2 * (1 - 0.07 * (1 - a * a))
+
+    def side(s):
+        def f(u, v):
+            a, b = math.sin((u - 0.5) * PI), math.sin((v - 0.5) * PI) * s
+            x, y = edge(a, b)
+            k = (max(0.0, 1 - a ** 4) * max(0.0, 1 - b ** 4)) ** puff
+            cr = 0.05 * t * math.sin(9 * math.atan2(b, a)) * (abs(a * b)) ** 0.7 * k
+            return g.p((x, y, s * (t / 2 * k + cr)))
+        return f
+    for s in (1, -1):
+        sheet(name, side(s), n, n, color, colorfn=colorfn, kind=kind)
+    if piping is not None:
+        pts = []
+        for i in range(48):
+            q, r = divmod(i, 12)
+            c = -1 + 2 * r / 12
+            a, b = ((c, -1), (1, c), (-c, 1), (-1, -c))[q]
+            x, y = edge(a, b)
+            pts.append(g.p((x, y, 0)))
+        tube(name + '_passepoil', pts + pts[:2], 0.014 if w > 0.3 else 0.008, piping, seg=6, cap=False, kind=kind)
+
+
+def star_pts(R, r, n=5, a0=PI2, round_=3):
+    """Contour d'une étoile à bouts ronds (lissé par des coupes de coin)."""
+    P = [((R if k % 2 == 0 else r) * math.cos(a0 + k * PI / n), (R if k % 2 == 0 else r) * math.sin(a0 + k * PI / n)) for k in range(2 * n)]
+    for _ in range(round_):
+        Q = []
+        for i in range(len(P)):
+            a, b = P[i], P[(i + 1) % len(P)]
+            Q += [(a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25), (a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75)]
+        P = Q
+    return P
+
+
+def heart_pts(R, n=28):
+    return [(R * 16 * math.sin(t) ** 3 / 17, R * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t) + 2.5) / 17) for t in (-i / n * math.tau for i in range(n))]
+
+
+def dome(name, outline, h, g, color, kind=None, back=True, rings=4):
+    """Un contour bombé comme un coussin (étoile, cœur) dans le plan xy de `g`, bombé vers +z (et -z si `back`)."""
+    n = len(outline)
+    for s in ((1, -1) if back else (1,)):
+        verts, faces = [], []
+        for k in range(rings):
+            f = math.cos(k / rings * PI2)          # rayon relatif
+            z = math.sin(k / rings * PI2) * h * s
+            verts += [g.p((x * f, y * f, z)) for x, y in outline]
+        verts.append(g.p((0, 0, h * s)))
+        for k in range(rings - 1):
+            for i in range(n):
+                j = (i + 1) % n
+                q = [k * n + i, k * n + j, (k + 1) * n + j, (k + 1) * n + i]
+                faces.append(q if s > 0 else q[::-1])
+        for i in range(n):
+            t = [(rings - 1) * n + i, (rings - 1) * n + (i + 1) % n, rings * n]
+            faces.append(t if s > 0 else t[::-1])
+        fixed(name, verts, faces, color, kind)
+
+
+def fixed(name, verts, faces, color, kind=None):
+    """Maillage libre dont l'orientation des faces est déjà bonne (pas de recalcul)."""
+    import bmesh
+    from mathutils import Vector
+    bm = bmesh.new()
+    vs = [bm.verts.new(T2B @ Vector(v)) for v in verts]
+    for f in faces:
+        bm.faces.new([vs[i] for i in f])
+    return gummy._keep(gummy._mesh_obj(name, bm), color, 0, 1, kind)
+
+
+def crescent(name, g, R, color, a0=0.40 * PI, a1=1.60 * PI, fat=0.36, flat=0.92, seg=14, n=28, open_=0.68, colorfn=None, kind='fabric'):
+    """Un croissant dodu aux cornes rondes, dans le plan xy de `g` (creux vers +x) : un boudin qui enfle au milieu, lisse d'un bout à l'autre."""
+    c = R * open_
+
+    def f(u, v):
+        s = math.sin((v - 0.5) * PI) * 0.5 + 0.5
+        a = a0 + (a1 - a0) * s
+        k = max(0.0, 1 - (2 * s - 1) ** 2) ** 0.5
+        r = R * fat * (0.10 * k + 0.90 * k ** 2.1) + 0.0008
+        t = u * math.tau
+        q = c + r * math.cos(t)
+        return g.p((q * math.cos(a), q * math.sin(a), -r * flat * math.sin(t)))
+    return sheet(name, f, seg, n, color, colorfn=colorfn, kind=kind, close_u=True)
+
+
+def cord(name, pts, rad, color, normal=(0, 0, 1), seg=6, kind=None):
+    """Un boudin fermé le long d'un contour à peu près plat, de normale `normal` (le `tube` du café vrille quand le contour monte)."""
+    from mathutils import Vector
+    P, nz, m = [Vector(p) for p in pts], Vector(normal).normalized(), len(pts)
+
+    def f(u, v):
+        i = round(v * m) % m
+        t = (P[(i + 1) % m] - P[i - 1]).normalized()
+        s = t.cross(nz).normalized()
+        a = -u * math.tau
+        return P[i] + s * (rad * math.cos(a)) + nz * (rad * math.sin(a))
+    return sheet(name, f, seg, m, color, kind=kind, close_u=True)
+
+
+def plush_moon(g, R=0.29, face=True, color=BUTTER):
+    """Le croissant de lune en peluche (repère de `g`, il regarde +z, le creux vers +x) : une seule peau, joues, paupières closes."""
+    crescent('lune', g, R, color)
+    if face:
+        cx = -R * 0.68
+        for s in (1, -1):
+            y = s * R * 0.17 + R * 0.03
+            pts = [g.p((cx + R * 0.10 + R * 0.085 * math.cos(t), y + R * 0.065 * math.sin(t), R * 0.345)) for t in [PI + PI * i / 8 for i in range(9)]]
+            tube('lune_oeil', pts, R * 0.02, PLUM, seg=6)
+        ell('lune_joue', (R * 0.075, R * 0.055, R * 0.03), g.p((cx - R * 0.02, -R * 0.2, R * 0.315)), 0xf3a6bd, rot=g.r(), seg=12)
+        ell('lune_joue', (R * 0.06, R * 0.05, R * 0.03), g.p((cx + R * 0.28, -R * 0.12, R * 0.27)), 0xf3a6bd, rot=g.r((0, 0.6, 0)), seg=12)

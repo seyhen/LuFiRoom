@@ -1,7 +1,5 @@
 import { Part } from '../parts'
-import { WICKER, preloadBeach, useBeachModel } from './models'
-
-preloadBeach(['egg'])
+import { WICKER, useBeachModel } from './models'
 
 /**
  * Fauteuil-œuf en rotin suspendu à son pied courbe, un gros coussin et un plaid : on s'y love face à la mer. Le modèle vient de Blender

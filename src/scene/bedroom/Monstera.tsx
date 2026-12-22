@@ -9,6 +9,6 @@ preloadGlb('bedroom', ['monstera'])
 
 /** Monstera dans un pot crème galbé à bande rose, sur sa soucoupe, dans le coin. */
 export function Monstera({ position = [-2.5, 0, 2.45] }: { position?: V3 }) {
-  const { geo, m } = useBaked('monstera', LEAFY)
+  const { geo, m } = useBaked('monstera', LEAFY, true)
   return <Part geo={geo} m={m} p={position} />
 }

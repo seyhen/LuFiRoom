@@ -15,7 +15,7 @@ lathe('bassin', [(0.001, 0.1), (0.98, 0.1), (0.95, 0.42), (0.82, 0.44), (0.8, 0.
 torus('margelle', 0.85, 0.13, (0, 0.44, 0), STONE_L, seg=48, minor=12)
 for k in range(12):
     a = k * math.tau / 12
-    rbox('pilastre', (0.1, 0.24, 0.06), (math.cos(a) * 0.975, 0.24, math.sin(a) * 0.975), STONE_L, r=0.025, seg=3, rot=(0, -a + PI / 2, 0))
+    rbox('pilastre', (0.2, 0.26, 0.07), (math.cos(a) * 0.965, 0.24, math.sin(a) * 0.965), STONE, r=0.034, seg=3, rot=(0, -a + PI / 2, 0))
 for a in (3.5, 3.9, 4.4):
     ell('mousse', (0.2, 0.05, 0.12), (math.cos(a) * 0.86, 0.56, math.sin(a) * 0.86), MOSS, rot=(0, -a, 0), seg=12)
     ell('mousse_p', (0.18, 0.06, 0.08), (math.cos(a) * 1.0, 0.13, math.sin(a) * 1.0), MOSS, rot=(0, -a, 0), seg=12)

@@ -97,7 +97,7 @@ const KINDS: Kind[] = ['duck', 'monstera', 'candle', 'towels', 'soap', 'starfish
 preloadGlb('bathroom', KINDS.map((k) => `bub_${k}`))
 const THINGS: Record<Kind, { s: number; lift: number; rot: V3 }> = {
   duck: { s: 6.0, lift: -0.72, rot: [0, -Math.PI / 4, 0] },
-  monstera: { s: 2.5, lift: -1.15, rot: [0, 0.5, 0] },
+  monstera: { s: 1.9, lift: -1.05, rot: [0, 0.5, 0] },
   candle: { s: 2.1, lift: -0.95, rot: [0, 0.4, 0] },
   towels: { s: 1.55, lift: -0.05, rot: [0, -0.62, 0] },
   soap: { s: 1.85, lift: -0.58, rot: [0, -0.5, 0] },

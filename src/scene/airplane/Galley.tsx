@@ -42,6 +42,10 @@ function Galley() {
     <>
       <Static>
         <Part geo={geo} m={m} />
+        {/* le nom de la compagnie sur la porte du chariot, sous la poignée */}
+        <mesh material={A.trolleyName} position={[TROLLEY[0], 0.44, TROLLEY[2] + 0.236]}>
+          <planeGeometry args={[0.72, 0.18]} />
+        </mesh>
       </Static>
       <Steam at={[IN + 0.36, 1.5, -1.62 - 0.85]} every={1.4} />
       <Steam at={[TROLLEY[0] - 0.36, 1.4, TROLLEY[2] - 0.04]} every={1.6} />

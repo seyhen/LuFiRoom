@@ -6,13 +6,13 @@ import { SkyFadeClock } from '../../outdoor'
 import { OutdoorPrecip } from '../../objects/OutdoorPrecip'
 import { atelier } from '../../../rooms/atelier'
 import { P } from './materials'
-import { Antenna, Block, Chimney, INSET, type BlockProps } from './Haussmann'
+import { Antenna, Block, Chimney, INSET, WindowFrames, type BlockProps } from './Haussmann'
 import { Steam } from '../../objects/Steam'
 import { Accordionist } from './Accordionist'
 import { Clouds, type CloudSpec } from './Clouds'
 import { Flock } from './Life'
-import { Balloon, Evening as LandmarksEvening } from './Landmarks'
-import { Dish, FarBlock, Laundry, Pigeon, RoofEvening, RoofGarden, Skylight, StairCage, Terrasson, WaterTower, type FarProps } from './RoofDress'
+import { Balloon } from './Landmarks'
+import { FarBlock, RoofEvening, RoofProp, Skylight, StairCage, Terrasson, type FarProps } from './RoofDress'
 
 /** Les voisins : à droite (le faîte juste sous notre plancher), à gauche devant, devant à droite (plus bas). */
 const RIGHT: BlockProps = { x0: 3.62, x1: 9.8, z0: -4.4, z1: 0.95, wall: -1.95, top: -0.15, s: 1, shift: 0.3, dormers: [2, 3] }
@@ -26,6 +26,10 @@ const BACK_C: BlockProps = { x0: -3.6, x1: 3.4, z0: -10.4, z1: -4.5, wall: 1.0, 
 const FAR_L: BlockProps = { x0: -10.8, x1: -3.9, z0: -14.5, z1: -7.5, wall: 1.6, top: 3.6, s: 2, shift: 0.5, dormers: [3, 3] }
 const FAR_C: BlockProps = { x0: -3.4, x1: 4.2, z0: -16.5, z1: -10.8, wall: 2.4, top: 4.4, s: 1, shift: 0.7, dormers: [4, 3] }
 const FAR_R: BlockProps = { x0: 4.4, x1: 11.5, z0: -17, z1: -11, wall: 2.8, top: 4.8, s: 0, shift: 0.1, dormers: [3, 3] }
+/** Notre immeuble, sous l'atelier. */
+const HOME: BlockProps = { x0: -3.5, x1: 3.36, z0: -3.5, z1: 3.36, wall: -0.72, s: 0, topRail: false }
+/** Les fenêtres en relief : les façades qu'on voit de près. */
+const FRAMED = [{ b: HOME, floors: 2 }, { b: LEFT, floors: 1 }, { b: FRONT, floors: 1 }, { b: RIGHT, floors: 1 }, { b: BACK_L, floors: 1 }, { b: BACK_R, floors: 1 }, { b: BACK_C, floors: 1 }]
 const BLOCKS = [RIGHT, LEFT, FRONT, BACK_L, BACK_R, BACK_C, FAR_L, FAR_C, FAR_R]
 
 /** Plus loin encore (13 à 17 m du centre), pour les coins du grand écran : des toits bas et pâles qui se perdent dans la brume. */
@@ -42,11 +46,11 @@ const FARTHER: FarProps[] = [
 const at = (u: number, back: number, y: number): [number, number, number] => [(u - back) * Math.SQRT1_2, y, (-u - back) * Math.SQRT1_2]
 /** Les cumulus de Paris, loin derrière les toits : ils comblent le haut des écrans étroits et passent lentement vers la droite. */
 const CLOUDS: CloudSpec[] = [
-  { p: at(-7, 14, 3), s: 2.4, seed: 21, speed: 0.09 },
-  { p: at(5, 17, 4.5), s: 2.2, seed: 22, speed: 0.07 },
-  { p: at(10, 13, 2), s: 1.8, seed: 23, speed: 0.11 },
-  { p: at(-2, 20, 6.5), s: 2.6, seed: 24, speed: 0.06 },
-  { p: at(-12, 10, 1), s: 1.7, seed: 25, speed: 0.1 },
+  { p: at(-7, 14, 3), s: 2.4, shape: 'cloud_a', speed: 0.09 },
+  { p: at(5, 17, 4.5), s: 2.2, shape: 'cloud_b', speed: 0.07 },
+  { p: at(10, 13, 2), s: 1.8, shape: 'cloud_c', speed: 0.11 },
+  { p: at(-2, 20, 6.5), s: 2.6, shape: 'cloud_a', speed: 0.06 },
+  { p: at(-12, 12, 3.4), s: 1.7, shape: 'cloud_c', speed: 0.1 },
 ]
 
 const rainGround = (x: number, z: number) => {
@@ -76,7 +80,7 @@ export function Surroundings() {
       <Evening />
       <RoofEvening />
       <Static>
-        <Block x0={-3.5} x1={3.36} z0={-3.5} z1={3.36} wall={-0.72} s={0} topRail={false} />
+        <Block {...HOME} />
         {BLOCKS.map((b, i) => <Block key={i} {...b} />)}
         <Chimney p={[6.2, RIGHT.top!, -2.4]} pots={5} />
         <Chimney p={[8.6, RIGHT.top!, -1.2]} pots={3} ry={Math.PI / 2} />
@@ -100,17 +104,17 @@ export function Surroundings() {
         {/* de la vie sur les toits : verrière d'artiste, cage d'escalier, château d'eau, linge, potager, parabole, pigeons */}
         <Skylight p={[-7.2, LEFT.top! + 0.075, 5.9]} />
         <StairCage p={[-7.5, BACK_L.top! + 0.075, -5.4]} />
-        <WaterTower p={[2.1, BACK_C.top! + 0.075, -5.3]} />
-        <Laundry p={[4.5, BACK_R.top! + 0.075, -5.9]} len={3} />
-        <RoofGarden p={[-8.0, LEFT.top! + 0.075, 3.25]} />
-        <Dish p={[-1.9, BACK_C.top! + 0.075, -6.0]} ry={Math.PI / 2 - 0.1 + Math.PI} />
-        <Pigeon p={[7.6, RIGHT.top! + 0.075, -3.0]} ry={0.9} />
-        <Pigeon p={[8.5, RIGHT.top! + 0.075, -3.3]} ry={-0.6} />
-        <Pigeon p={[8.0, RIGHT.top! + 0.075, -3.9]} ry={2.2} />
-        <Pigeon p={[-7.0, LEFT.top! + 0.075, 2.7]} ry={0.5} />
-        <Pigeon p={[-6.9, LEFT.top! + 1.16, 2.4]} ry={1.2} s={1.1} />
+        <RoofProp name="watertower" p={[2.1, BACK_C.top! + 0.075, -5.3]} />
+        <RoofProp name="laundry" p={[4.5, BACK_R.top! + 0.075, -5.9]} />
+        <RoofProp name="roofgarden" p={[-8.0, LEFT.top! + 0.075, 3.25]} />
+        <RoofProp name="dish" p={[-1.9, BACK_C.top! + 0.075, -6.0]} ry={1.25} s={1.3} />
+        <RoofProp name="pigeon" p={[7.6, RIGHT.top! + 0.075, -3.0]} ry={0.9} s={1.6} />
+        <RoofProp name="pigeon" p={[8.5, RIGHT.top! + 0.075, -3.3]} ry={-0.6} s={1.6} />
+        <RoofProp name="pigeon" p={[8.0, RIGHT.top! + 0.075, -3.9]} ry={2.2} s={1.6} />
+        <RoofProp name="pigeon" p={[-6.1, LEFT.top! + 0.075, 3.5]} ry={0.5} s={1.6} />
+        <RoofProp name="pigeon" p={[-6.9, LEFT.top! + 1.225, 2.44]} ry={1.2} s={1.1} />
       </Static>
-      <LandmarksEvening />
+      <WindowFrames blocks={FRAMED} />
       <Clouds list={CLOUDS} />
       <Balloon p={[-8.2, 4.2, -5.8]} s={1.2} />
       <Flock center={[-6.2, 3.0]} radius={2.2} y={1.8} />

@@ -15,4 +15,4 @@ for i in range(30):
 for i in range(16):
     a = i / 16 * TAU + 0.2
     ell('boucle', (0.08, 0.045, 0.08), (math.cos(a) * RX * 0.78, 0.075, math.sin(a) * RZ * 0.78), 0xfff4e4, seg=10)
-save('sheepskin', blend=0.025, polish=True, disp=0.008, disp_freq=26, ao=0.35, edge=0.2, vary=0.05, maxlen=0.06, cap=14000)
+save('sheepskin', blend=0.025, polish=True, disp=0.008, disp_freq=26, ao=0.35, edge=0.2, vary=0.05, maxlen=0.06, cap=8500)

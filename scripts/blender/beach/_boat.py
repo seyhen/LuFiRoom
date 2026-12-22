@@ -126,4 +126,4 @@ def build(hull_color, stripe_color, name):
     for k in range(3):
         torus('cordage', 0.065 - k * 0.006, 0.012, (0.72, 0.06 + k * 0.02, -0.1), ROPE, seg=18, minor=6, rot=(0, 0, 0))
     tube('bout', [(0.72 + 0.06, 0.1, -0.1), (0.9, 0.14, -0.08), (0.95, 0.2, 0.0)], 0.011, ROPE, seg=6, steps=3)
-    save(name, bake=256, normal=0.5, pattern=0.25, bake_ao=0.45)
+    save(name, bake=256, normal=0.5, pattern=0.25, bake_ao=0.45, decimate=0.6)

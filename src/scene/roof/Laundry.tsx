@@ -1,70 +1,67 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CatmullRomCurve3, PlaneGeometry, TubeGeometry, Vector3, type Group, type Material } from 'three'
+import { CatmullRomCurve3, TubeGeometry, Vector3, type Group } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { approach } from '../../math'
-import { Part, cyl, noRay, rbox } from '../parts'
+import { Part, noRay } from '../parts'
 import { reduceMotion, useSquash } from '../anim'
 import { R } from './materials'
+import { useToy } from './models'
 
-const X = 2.85, Z0 = -1.75, Z1 = 2.1, TOP = 2.0, SAG = 0.12
-const lineY = (z: number) => TOP - SAG * Math.sin((Math.PI * (z - Z0)) / (Z1 - Z0))
-const rope = new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 21 }, (_, i) => { const z = Z0 + ((Z1 - Z0) * i) / 20; return new Vector3(X, lineY(z), z) })), 40, 0.011, 5, false)
-// Le linge : [début, largeur, hauteur, matériau].
-const CLOTHES: [number, number, number, Material][] = [[-1.5, 1.0, 1.1, R.sheet], [-0.4, 0.5, 0.42, R.sheetBlue], [0.2, 0.9, 0.95, R.sheetStripe], [1.2, 0.36, 0.5, R.sheet], [1.65, 0.3, 0.32, R.sheetBlue]]
+// Le fil : de z = -1,925 à 1,925 dans le repère de l'objet (les mêmes nombres que scripts/blender/roof/laundry.py).
+const AT: [number, number, number] = [2.85, 0, 0.175], H = 1.925, TOP = 2.0, SAG = 0.12
+const lineY = (z: number) => TOP - SAG * Math.sin((Math.PI * (z + H)) / (2 * H))
+const rope = new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 21 }, (_, i) => { const z = -H + (2 * H * i) / 20; return new Vector3(0, lineY(z), z) })), 40, 0.012, 5, false)
+/** Où s'arrête chaque pièce de linge le long du fil (drap, tee-shirt, serviette, jean, chaussettes) : chacune a sa phase, son ampleur, sa hauteur. */
+const ITEMS: [number, number, number, number][] = [[-0.8, 0, 1, 0.98], [0.05, 1.7, 0.85, 0.6], [0.8, 3.1, 0.9, 0.74], [1.26, 4.4, 0.5, 0.74], [1.385, 5.6, 0.45, 0.28], [1.5, 6.9, 0.45, 0.28], [1.615, 8.3, 0.45, 0.28], [9, 9.6, 0.45, 0.28]]
 
-/** Une pièce de linge pincée sur le fil : elle ondule, plus fort en bas, et claque au vent quand il souffle. */
-function Cloth({ z, w, h, m, wind, i }: { z: number; w: number; h: number; m: Material; wind: { current: number }; i: number }) {
-  const geo = useMemo(() => new PlaneGeometry(w, h, 8, 8), [w, h])
-  const rest = useMemo(() => Float32Array.from(geo.attributes.position.array), [geo])
-  // La phase s'additionne image après image : multiplier le temps par une fréquence qui change ferait sauter le tissu.
-  const phase = useRef(i * 1.7)
-  useFrame(({ clock }, delta) => {
-    if (reduceMotion) return
-    const t = clock.elapsedTime, p = geo.attributes.position, k = wind.current
-    phase.current += Math.min(delta, 0.05) * (1.5 + k * 3)
-    for (let j = 0; j < p.count; j++) {
-      const u = rest[j * 3] / w + 0.5, v = 0.5 - rest[j * 3 + 1] / h
-      const flap = v * (0.03 + k * 0.32) * Math.sin(phase.current + u * 3 + i) + v * v * k * 0.12
-      p.setZ(j, flap)
-      p.setY(j, rest[j * 3 + 1] + v * k * 0.08 * Math.sin(t * 4 + u * 5))
+/** Le linge (un seul modèle, `wash`) : chaque pièce ondule depuis le fil, plus fort en bas, et claque au vent quand il souffle. */
+function Wash({ wind }: { wind: { current: number } }) {
+  const src = useToy('wash')
+  const { geo, rest, info } = useMemo(() => {
+    const geo = src.clone(), p = geo.attributes.position, n = geo.attributes.normal
+    const info = new Float32Array(p.count * 5)
+    for (let i = 0; i < p.count; i++) {
+      const z = p.getZ(i), [, ph, amp, h] = ITEMS.find(([z1]) => z < z1)!
+      info.set([Math.min(1.1, Math.max(0, (lineY(z) - 0.03 - p.getY(i)) / h)), z * 3.4 + ph, amp, h, n.getX(i) < 0 ? -1 : 1], i * 5)
     }
-    p.needsUpdate = true
-    geo.computeVertexNormals()
+    return { geo, info, rest: { p: Float32Array.from(p.array), n: Float32Array.from(n.array) } }
+  }, [src])
+  // La phase s'additionne image après image : multiplier le temps par une fréquence qui change ferait sauter le tissu.
+  const phase = useRef(0), t = useRef(0)
+  useFrame((_, delta) => {
+    if (reduceMotion) return
+    const dt = Math.min(delta, 0.05), k = wind.current, p = geo.attributes.position, n = geo.attributes.normal
+    phase.current += dt * (1.5 + k * 3)
+    t.current += dt * 4
+    const A = 0.03 + k * 0.27
+    for (let i = 0; i < p.count; i++) {
+      const v = info[i * 5], a = info[i * 5 + 2], h = info[i * 5 + 3], w = phase.current + info[i * 5 + 1] - v * 1.4, s = Math.sin(w), c = Math.cos(w)
+      p.setX(i, rest.p[i * 3] + a * (v * A * s + v * v * k * 0.13))
+      p.setY(i, rest.p[i * 3 + 1] + a * v * k * 0.06 * (0.6 + Math.sin(t.current + info[i * 5 + 1] * 1.5)))
+      // la normale suit la pente de l'onde (dérivée de x le long du fil et vers le bas) ; les pinces et les chants gardent la leur
+      const nx = rest.n[i * 3], dz = a * v * A * c * 3.4, dv = (a * (A * s - v * A * c * 1.4 + 2 * v * k * 0.13)) / h
+      const side = Math.abs(nx) > 0.6 ? info[i * 5 + 4] : 0
+      if (side) { const l = 1 / Math.hypot(1, dz, dv); n.setXYZ(i, side * l, side * dv * l, -side * dz * l) }
+    }
+    p.needsUpdate = n.needsUpdate = true
   })
-  const y = lineY(z + w / 2)
-  return (
-    <>
-      <mesh geometry={geo} material={m} position={[X, y - h / 2, z + w / 2]} rotation-y={Math.PI / 2} castShadow raycast={noRay} />
-      {[z + 0.06, z + w - 0.06].map((pz) => (
-        <Part key={pz} geo={rbox(0.03, 0.08, 0.02, 0.008)} m={R.teak} p={[X, lineY(pz) + 0.01, pz]} castShadow={false} />
-      ))}
-    </>
-  )
+  return <mesh geometry={geo} material={R.toy} castShadow receiveShadow raycast={noRay} />
 }
 
-/** La corde à linge entre deux poteaux : des draps, des taies, une chemise. Touchée, elle fait souffler le vent. */
+/** La corde à linge entre deux poteaux en T, sa corbeille d'osier (modèle `linerack`) et le linge du jour. Touchée, elle fait souffler le vent. */
 export function Laundry() {
-  const g = useRef<Group>(null!), wind = useRef(0)
+  const g = useRef<Group>(null!), wind = useRef(0), rack = useToy('linerack')
   useSquash('laundry', g)
   useFrame((_, delta) => {
     wind.current = approach(wind.current, isActive(useStore.getState(), 'laundry') ? 1 : 0, Math.min(delta, 0.05) * 0.7)
   })
   return (
     // Le rebond du clic agrandit le groupe autour de son origine : au pied du fil, pas à l'origine du monde (le linge glissait de 0,3).
-    <group ref={g} userData={{ id: 'laundry' }} position={[X, 0, (Z0 + Z1) / 2]}>
-      <group position={[-X, 0, -(Z0 + Z1) / 2]}>
-        {[Z0, Z1].map((z) => (
-          <group key={z}>
-            <Part geo={cyl(0.04, 0.05, TOP + 0.1, 10)} m={R.teak} p={[X, (TOP + 0.1) / 2, z]} />
-            <Part geo={rbox(0.06, 0.06, 0.24, 0.02)} m={R.teak} p={[X, TOP, z]} castShadow={false} />
-          </group>
-        ))}
-        <mesh geometry={rope} material={R.rope} raycast={noRay} />
-        {CLOTHES.map(([z, w, h, m], i) => (
-          <Cloth key={i} z={z} w={w} h={h} m={m} wind={wind} i={i} />
-        ))}
-      </group>
+    <group ref={g} userData={{ id: 'laundry' }} position={AT}>
+      <Part geo={rack} m={R.toy} />
+      <mesh geometry={rope} material={R.rope} raycast={noRay} />
+      <Wash wind={wind} />
     </group>
   )
 }

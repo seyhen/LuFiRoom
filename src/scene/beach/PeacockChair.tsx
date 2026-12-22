@@ -1,7 +1,5 @@
 import { Part } from '../parts'
-import { WICKER, preloadBeach, useBeachModel } from './models'
-
-preloadBeach(['peacock'])
+import { WICKER, useBeachModel } from './models'
 
 /**
  * Fauteuil « paon » en rotin dans le coin : pied en sablier tressé, assise de lin, bandeau d'accoudoirs, grand dossier en éventail

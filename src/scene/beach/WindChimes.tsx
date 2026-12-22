@@ -3,16 +3,17 @@ import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { approach } from '../../math'
-import { Part, SPH, cyl } from '../parts'
+import { Part } from '../parts'
 import { reduceMotion, useSquash } from '../anim'
-import { B } from './materials'
+import { V, useBeachGeo } from './models'
 
-// Cinq tubes et un coquillage au bout de chaque fil : [x, longueur].
+// Cinq tubes et une coquille au bout de chaque fil : [x, longueur du tube] ; le modèle fait 0,73 du fil à la coquille.
 const TUBES = [[-0.18, 0.42], [-0.09, 0.52], [0, 0.6], [0.09, 0.5], [0.18, 0.4]] as const
 
-/** Carillon de bois flotté et de tubes, pendu au linteau de la grande porte : il se balance dans la brise et tinte. */
+/** Carillon de bois flotté et de tubes, pendu au linteau de la grande porte : il se balance dans la brise et tinte (modèles : chimes_top.py, _chime.py). */
 export function WindChimes() {
   const g = useRef<Group>(null!), tubes = useRef<Group[]>([]), gust = useRef(0)
+  const top = useBeachGeo('chimes_top'), a = useBeachGeo('chime_a'), b = useBeachGeo('chime_b')
   useSquash('chimes', g)
   useFrame(({ clock }, delta) => {
     gust.current = approach(gust.current, isActive(useStore.getState(), 'chimes') ? 1 : 0.15, Math.min(delta, 0.05) * 1.5)
@@ -29,14 +30,11 @@ export function WindChimes() {
   })
   return (
     <group position={[1.85, 3.52, -2.95]}>
-      <Part geo={cyl(0.006, 0.006, 0.18, 4)} m={B.rope} p={[0, -0.09, 0]} castShadow={false} />
       <group ref={g} userData={{ id: 'chimes' }} position={[0, -0.18, 0]}>
-        <Part geo={cyl(0.03, 0.03, 0.46, 10)} m={B.driftwood} rotation-z={Math.PI / 2} />
+        <Part geo={top} m={V.deco} castShadow={false} />
         {TUBES.map(([x, len], i) => (
           <group key={x} ref={(el) => void (el && (tubes.current[i] = el))} position={[x, -0.02, 0]}>
-            <Part geo={cyl(0.003, 0.003, 0.12, 4)} m={B.rope} p={[0, -0.06, 0]} castShadow={false} />
-            <Part geo={cyl(0.017, 0.017, len, 10)} m={i % 2 ? B.seaglass : B.shell} p={[0, -0.12 - len / 2, 0]} />
-            <Part geo={SPH} m={B.shellPink} scale={[0.025, 0.035, 0.012]} p={[0, -0.16 - len, 0]} castShadow={false} />
+            <Part geo={i % 2 ? b : a} m={V.deco} castShadow={false} scale={(len + 0.18) / 0.73} />
           </group>
         ))}
       </group>

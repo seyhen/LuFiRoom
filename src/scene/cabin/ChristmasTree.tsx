@@ -1,62 +1,31 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, CatmullRomCurve3, Color, ExtrudeGeometry, LatheGeometry, Shape, TubeGeometry, Vector2, Vector3, type InstancedMesh, type Sprite } from 'three'
+import { AdditiveBlending, CatmullRomCurve3, Color, ExtrudeGeometry, Shape, SphereGeometry, TubeGeometry, Vector2, Vector3, type InstancedMesh, type Sprite } from 'three'
 import { TAU, smooth } from '../../math'
-import { Batch, Part, SPH, noRay, type Item } from '../parts'
+import { Batch, Part, noRay, type Item, type V3 } from '../parts'
 import { mood, reduceMotion } from '../anim'
 import { glowTex } from '../textures'
+import { M } from '../materials'
 import { C } from './materials'
 import { useBaked } from './models'
 
 const POS = [-2.0, 0, 2.0] as const
 
-interface Tier {
-  /** Bas de l'étage. */
-  y: number
-  /** Rayon du bord. */
-  r: number
-  h: number
-  /** Rayon du haut (0 : la cime). */
-  top: number
-}
-// Quatre étages, chacun posé dans celui du dessous.
-const TIERS: Tier[] = [
-  // l'étage du bas est assez haut pour que les paquets (24 cm, nœud compris) glissent dessous sans le traverser
-  { y: 0.52, r: 0.98, h: 0.8, top: 0.3 },
-  { y: 0.86, r: 0.8, h: 0.74, top: 0.24 },
-  { y: 1.28, r: 0.62, h: 0.66, top: 0.18 },
-  { y: 1.66, r: 0.44, h: 0.66, top: 0 },
-]
-const LIP = 0.09
+// Les cinq jupes du sapin (hauteur, rayon, étendue), leurs festons et leur phase : les mêmes que dans scripts/blender/cabin/tree.py, pour
+// poser les ampoules sur la vraie surface du modèle.
+const TIERS: [number, number, number][] = [[0.58, 0.98, 0.5], [0.92, 0.83, 0.5], [1.25, 0.67, 0.48], [1.56, 0.5, 0.44], [1.83, 0.33, 0.46]]
+const LOBES = [11, 10, 9, 8, 6]
+const STAR_Y = 2.45
 
-const bez = (a: number, b: number, c: number, d: number, u: number) => {
-  const v = 1 - u
-  return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d
+/** Un point du flanc d'une jupe (`skirt_at` de scripts/blender/cabin/_lib.py), `out` au-dessus de la surface. `a` : angle depuis un creux ; `t` : 0 au centre, 1 au bord. */
+export function skirtAt([y, R, h]: [number, number, number], lobes: number, ph: number, a: number, t: number, out: number): V3 {
+  const l = Math.abs(Math.sin((a * lobes) / 2)) ** 0.55
+  const r = R * (0.04 + 0.96 * t ** 0.95) * (1 - 0.2 * (1 - l) * t ** 1.5) + out
+  return [Math.cos(a + ph) * r, y + h * (1 - t) ** 1.45 - h * 0.2 * l * t ** 3 + out * 0.5, Math.sin(a + ph) * r]
 }
-/** Un point du flanc (rayon, hauteur), de u = 0 (le bord) à 1 (le haut). */
-const flank = ({ r, h, top }: Tier, u: number) =>
-  [bez(r, r * 0.92, top + (r - top) * 0.35, top, u), bez(LIP, LIP + (h - LIP) * 0.35, h * 0.85, h, u)] as const
 
-/** Un étage : une jupe ronde au bord arrondi, sans pointe (le haut de la cime est bombé). */
-function tierGeo(t: Tier) {
-  const pts = [new Vector2(0.001, 0), new Vector2(t.r * 0.7, 0.005)]
-  for (let i = 1; i <= 5; i++) {
-    const a = -Math.PI / 2 + (i / 5) * (Math.PI / 2)
-    pts.push(new Vector2(t.r - LIP + Math.cos(a) * LIP, LIP + Math.sin(a) * LIP))
-  }
-  for (let i = 1; i <= 14; i++) {
-    const [x, y] = flank(t, i / 14)
-    pts.push(new Vector2(Math.max(x, 0.001), y))
-  }
-  if (t.top > 0) pts.push(new Vector2(0.001, t.h))
-  return new LatheGeometry(pts, 32)
-}
-const tiers = TIERS.map(tierGeo)
-/** La cime seule : petits sapins du manteau. */
-export const treeTop = tiers[3]
-
-/** Étoile à cinq branches aux bouts arrondis (la cime du sapin, les biscuits). `depth` : épaisseur. */
-export function starGeo(R: number, r: number, depth = 0.05) {
+/** Étoile à cinq branches aux bouts arrondis. `depth` : épaisseur. */
+function starGeo(R: number, r: number, depth = 0.05) {
   const pts = Array.from({ length: 10 }, (_, i) => {
     const a = Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? r : R
     return new Vector2(Math.cos(a) * d, Math.sin(a) * d)
@@ -78,58 +47,32 @@ export function starGeo(R: number, r: number, depth = 0.05) {
   g.center()
   return g
 }
-const STAR = starGeo(0.2, 0.095)
-const STAR_Y = TIERS[3].y + TIERS[3].h + 0.15
+const STAR = starGeo(0.2, 0.095, 0.06)
 
 // Tirage fixe, pour que le sapin soit le même à chaque visite.
 const hash = (i: number) => {
   const v = Math.sin(i * 12.9898) * 43758.5453
   return v - Math.floor(v)
 }
-// Chaque étage est une jupe lisse dont le bord bas forme des lobes qui retombent (style gummy : rien de pointu, pas d'écailles). Le modèle de Blender reprend ces lobes.
-const LOBES = 7, DROP = 0.14
-/** La déformation des lobes en un point du profil (rayon x, hauteur y dans l'étage) à l'angle `a` : le rayon et la hauteur. */
-const lobe = (t: Tier, phase: number, x: number, y: number, a: number) => {
-  if (x < t.r * 0.8) return [x, y] as const
-  const l = 0.5 + 0.5 * Math.cos(a * LOBES + phase), f = Math.max(0, 1 - y / (t.h * 0.5))
-  return [x * (1 + 0.1 * l * f), y - DROP * l * l * f] as const
-}
-/**
- * Rayon du sapin à la hauteur y dans la direction `a` (le plus large des étages à cette hauteur), lobes compris : la guirlande
- * suit la vraie surface, posée sur les bosses comme dans les creux (avec le profil lisse, elle flottait devant les lobes).
- */
-const envelope = (y: number, a: number) => {
-  let r = 0
-  TIERS.forEach((t, k) => {
-    const yy = y - t.y
-    if (yy < -DROP || yy > t.h) return
-    const ph = k * 0.55
-    for (let i = 0; i < 24; i++) {
-      const [x0, y0] = lobe(t, ph, ...flank(t, i / 24), a), [x1, y1] = lobe(t, ph, ...flank(t, (i + 1) / 24), a)
-      if (yy >= Math.min(y0, y1) && yy <= Math.max(y0, y1)) r = Math.max(r, x0 + ((x1 - x0) * (yy - y0)) / (y1 - y0 || 1))
-    }
-  })
-  return r
-}
-/** Un point de la spirale : s de 0 (le bas) à 1 (la cime). */
-const spiral = (s: number, out: number): [number, number, number] => {
-  const y = 0.62 + s * 1.63, a = s * TAU * 4.2, r = envelope(y, a) + out
-  return [POS[0] + Math.cos(a) * r, y, POS[2] + Math.sin(a) * r]
-}
-const garland = new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 220 }, (_, i) => new Vector3(...spiral(i / 219, 0.028)))), 320, 0.03, 6, false)
 
-// Boules : rouge canneberge, or, crème, rose, bleu canard. Elles pendent aux lobes des étages.
-const BAUBLE = [0xd9506a, 0xf3c14e, 0xfff4e6, 0xf3a3b8, 0x4fb0bf]
-const baubles: Item[] = TIERS.flatMap((t, k) =>
-  Array.from({ length: 4 }, (_, i): Item => {
-    const j = (i * 2 + k) % LOBES, a = (j * TAU - k * 0.55) / LOBES + 0.05
-    return { p: [POS[0] + Math.cos(a) * t.r * 1.08, t.y - 0.19, POS[2] + Math.sin(a) * t.r * 1.08], s: 0.07 + hash(k * 10 + i) * 0.02, c: BAUBLE[(i + k) % BAUBLE.length] }
+// Les ampoules, en un seul tracé : une par feston du sapin (au milieu, juste au-dessus du bord), et les vingt de la guirlande du mur de
+// gauche. Or et blanc chaud surtout, un peu de rose et de menthe.
+export const BULB = [0xffd36b, 0xfff0c8, 0xff9fb0, 0xffd36b, 0xfff0c8, 0x9ff0d4]
+export const BULB_GEO = new SphereGeometry(1, 12, 8)
+const onTree: Item[] = TIERS.flatMap((tier, k) =>
+  Array.from({ length: LOBES[k] }, (_, j): Item => {
+    const [x, y, z] = skirtAt(tier, LOBES[k], k * 1.1, ((j + 0.5) / LOBES[k]) * TAU, 0.7 + (j % 2) * 0.12, 0.03)
+    return { p: [POS[0] + x, y, POS[2] + z], s: 0.036, c: BULB[(j + k * 2) % BULB.length] }
   }),
 )
-
-// Ampoules : sur la spirale, entre les anneaux de la guirlande. Or et blanc chaud surtout, un peu de rose et de menthe.
-const BULB = [0xffd36b, 0xfff0c8, 0xffd36b, 0xff9fb0, 0xfff0c8, 0x9ff0d4]
-const bulbs: Item[] = Array.from({ length: 44 }, (_, i): Item => ({ p: spiral((i + 0.5) / 44, 0.06), s: 0.038, c: BULB[i % BULB.length] }))
+const fy = (f: number) => 4.1 - 0.3 * Math.sin(Math.PI * ((f * 2) % 1))
+const onWall: Item[] = Array.from({ length: 20 }, (_, i): Item => {
+  const f = (i + 0.5) / 20
+  return { p: [-2.9, fy(f) - 0.075, 2.95 - f * 5.85], s: [0.052, 0.07, 0.052], c: BULB[i % 3] }
+})
+const SOCKETS: Item[] = onWall.map((b) => ({ p: [b.p[0], b.p[1] + 0.072, b.p[2]], s: [0.03, 0.03, 0.03] }))
+const WIRE = new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 41 }, (_, i) => new Vector3(-2.92, fy(i / 40), 2.95 - (i / 40) * 5.85))), 80, 0.013, 5, false)
+const bulbs = [...onTree, ...onWall]
 const bulbBase = bulbs.map((b) => new Color(b.c))
 
 const lit = new Color()
@@ -138,12 +81,15 @@ export function twinkle(mesh: InstancedMesh, base: Color[], t: number) {
   const n = smooth(mood.night)
   base.forEach((c, i) => {
     const tw = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * 1.9 + hash(i + 200) * TAU)
-    mesh.setColorAt(i, lit.copy(c).multiplyScalar(0.62 + n * 0.2 + tw * (0.12 + n * 0.25)))
+    mesh.setColorAt(i, lit.copy(c).multiplyScalar(0.72 + n * 0.2 + tw * (0.12 + n * 0.25)))
   })
   mesh.instanceColor!.needsUpdate = true
 }
 
-/** Le sapin : étages arrondis, boules, guirlande qui scintille (plus vive la nuit), étoile dorée, jupe de sapin. */
+/**
+ * Le sapin (scripts/blender/cabin/tree.py) : cinq jupes à festons, guirlande de perles, boules, nœuds, sucres d'orge, bonshommes de pain
+ * d'épice, jupe de feutre à pompons. Ici, ce qui brille : les ampoules (avec la guirlande du mur), l'étoile et les halos.
+ */
 export function ChristmasTree() {
   const [body, needles] = useBaked('tree', { roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.3 })
   const lights = useRef<InstancedMesh>(null!), glow = useRef<Sprite>(null!), starGlow = useRef<Sprite>(null!)
@@ -156,11 +102,10 @@ export function ChristmasTree() {
   })
   return (
     <group>
-      {/* les étages, le tronc et la jupe de feutre viennent de Blender (scripts/blender/cabin/tree.py) ; mêmes lobes que `envelope` */}
       <Part geo={body} m={needles} p={[POS[0], 0, POS[2]]} />
-      <Part geo={garland} m={C.gold} castShadow={false} />
-      <Batch geo={SPH} m={C.tint} items={baubles} />
-      <Batch ref={lights} geo={SPH} m={C.bulb} items={bulbs} />
+      <Batch ref={lights} geo={BULB_GEO} m={C.bulb} items={bulbs} />
+      <Batch geo={BULB_GEO} m={M.plum} items={SOCKETS} />
+      <Part geo={WIRE} m={M.plum} castShadow={false} />
       <Part geo={STAR} m={C.gold} p={[POS[0], STAR_Y, POS[2]]} rotation-y={Math.PI / 4} castShadow={false} />
       <sprite ref={starGlow} scale={0.85} position={[POS[0] + 0.05, STAR_Y, POS[2] + 0.05]} raycast={noRay}>
         <spriteMaterial map={glowTex} blending={AdditiveBlending} transparent depthWrite={false} opacity={0} />

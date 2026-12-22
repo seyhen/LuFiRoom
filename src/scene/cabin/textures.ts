@@ -2,7 +2,7 @@ import { CanvasTexture, RepeatWrapping } from 'three'
 import { TAU } from '../../math'
 import { makeCanvas } from '../textures'
 
-// Textures de la cabane, dessinées en canvas : rondins des murs, lames du sol, pierre, tapis tressé, tartan, tricot, osier, braise.
+// Textures de la cabane, dessinées en canvas : rondins des murs, lames du sol, tartan, braise, disque et son étiquette, estampe.
 
 // Tirage fixe : le décor est le même à chaque visite.
 let seed = 7
@@ -83,69 +83,6 @@ function floorTexture() {
   return tiled(c)
 }
 
-/** Pierres rondes couleur sable, joints crème. Se répète sans couture (à poser avec `worldUV`). */
-function stoneTexture() {
-  const S = 256
-  const [c, x] = makeCanvas(S, S)
-  const tones = ['#dccab7', '#d3bea9', '#e6d6c4', '#cbb4a0', '#d9c2ac', '#e2cbb4']
-  x.fillStyle = '#f1e6d8'
-  x.fillRect(0, 0, S, S)
-  let y = 0
-  for (const h of [60, 46, 56, 44, 50]) {
-    // largeurs qui font exactement le tour de la tuile
-    const ws: number[] = []
-    let left = S
-    while (left > 0) {
-      const w = left < 110 ? left : 52 + rnd() * 48
-      ws.push(w)
-      left -= w
-    }
-    let px = rnd() * 50
-    for (const w of ws) {
-      const tone = tones[(rnd() * tones.length) | 0]
-      for (const X of [px, px - S]) {
-        x.fillStyle = tone
-        x.beginPath(); x.roundRect(X + 3, y + 3, w - 6, h - 6, 16); x.fill()
-        const g = x.createLinearGradient(0, y, 0, y + h)
-        g.addColorStop(0, 'rgba(255,250,240,.32)'); g.addColorStop(0.5, 'rgba(255,250,240,0)'); g.addColorStop(1, 'rgba(120,80,55,.16)')
-        x.fillStyle = g
-        x.beginPath(); x.roundRect(X + 3, y + 3, w - 6, h - 6, 16); x.fill()
-      }
-      px += w
-    }
-    y += h
-  }
-  return tiled(c)
-}
-
-/** Tapis rond tressé : anneaux canneberge, sauge et rose séparés par de la laine crème, mailles en chevrons. Pour le dessus d'un cylindre. */
-function braidTexture() {
-  const S = 512, o = S / 2, W = 22
-  const [c, x] = makeCanvas(S, S)
-  const cols = ['#c95a6e', '#f4e4cf', '#86b294', '#f4e4cf', '#dc8593', '#f4e4cf']
-  x.fillStyle = '#b84f63'
-  x.fillRect(0, 0, S, S)
-  for (let i = 0, r = o - 2; r > 4; i++, r -= W) {
-    x.fillStyle = i === 0 ? '#b84f63' : cols[i % cols.length]
-    x.beginPath(); x.arc(o, o, r, 0, TAU); x.fill()
-    const mid = r - W / 2, n = Math.max(6, Math.round((TAU * mid) / 13)), tilt = i % 2 ? 0.7 : -0.7
-    for (let k = 0; k < n; k++) {
-      const a = (k / n) * TAU
-      x.save()
-      x.translate(o + Math.cos(a) * mid, o + Math.sin(a) * mid)
-      x.rotate(a + Math.PI / 2 + tilt)
-      x.fillStyle = 'rgba(255,255,255,.17)'
-      x.beginPath(); x.ellipse(0, -1.5, 6.5, 3.2, 0, 0, TAU); x.fill()
-      x.fillStyle = 'rgba(90,40,40,.14)'
-      x.beginPath(); x.ellipse(0, 3, 6.5, 1.6, 0, 0, TAU); x.fill()
-      x.restore()
-    }
-    x.strokeStyle = 'rgba(90,40,40,.16)'; x.lineWidth = 2
-    x.beginPath(); x.arc(o, o, r, 0, TAU); x.stroke()
-  }
-  return new CanvasTexture(c)
-}
-
 /** Tartan rouge et vert, filets crème et beurre (plaid du fauteuil). Une tuile par demi-unité, avec `worldUV`. */
 function tartanTexture() {
   const S = 128
@@ -163,20 +100,6 @@ function tartanTexture() {
   band(102, 3, 'rgba(246,208,113,.8)')
   band(118, 6, 'rgba(90,30,45,.3)')
   return tiled(c)
-}
-
-/** Osier tressé (panier à bûches). */
-function wickerTexture() {
-  const [c, x] = makeCanvas(128, 64)
-  x.fillStyle = '#9b6a3f'
-  x.fillRect(0, 0, 128, 64)
-  for (let row = 0; row < 8; row++) {
-    for (let col = -1; col < 8; col++) {
-      x.fillStyle = (row + col) % 2 ? '#dcae74' : '#cf9f66'
-      x.beginPath(); x.roundRect(col * 16 + (row % 2) * 8 + 1, row * 8 + 1, 14, 6, 3); x.fill()
-    }
-  }
-  return tiled(c, 7, 2)
 }
 
 /** Braise qui s'envole : un point orange à cœur clair. */
@@ -237,58 +160,6 @@ function labelTexture() {
   return new CanvasTexture(c)
 }
 
-/** Intérieur du couvercle : toile crème, haut-parleur à petits trous cerclé d'or, médaillon. */
-function lidTexture() {
-  const W = 512, H = 340
-  const [c, x] = makeCanvas(W, H)
-  x.fillStyle = '#efe0c8'
-  x.fillRect(0, 0, W, H)
-  // trame de la toile
-  for (let i = 0; i < W; i += 4) { x.fillStyle = 'rgba(120,80,50,.07)'; x.fillRect(i, 0, 1, H) }
-  for (let j = 0; j < H; j += 4) { x.fillStyle = 'rgba(120,80,50,.06)'; x.fillRect(0, j, W, 1) }
-  const cx = W / 2, cy = H * 0.5
-  x.fillStyle = '#c9b08c'
-  x.beginPath(); x.arc(cx, cy, 128, 0, TAU); x.fill()
-  x.fillStyle = '#4b3a3f'
-  for (let r = 14; r <= 118; r += 13) {
-    const n = Math.max(1, Math.round((TAU * r) / 13))
-    for (let k = 0; k < n; k++) {
-      const a = (k / n) * TAU + r
-      x.beginPath(); x.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3.2, 0, TAU); x.fill()
-    }
-  }
-  x.beginPath(); x.arc(cx, cy, 4, 0, TAU); x.fill()
-  x.strokeStyle = '#d9a93d'; x.lineWidth = 7
-  x.beginPath(); x.arc(cx, cy, 130, 0, TAU); x.stroke()
-  x.strokeStyle = '#f4d98a'; x.lineWidth = 2
-  x.beginPath(); x.arc(cx, cy, 124, 0, TAU); x.stroke()
-  // médaillon en bas à droite
-  x.fillStyle = '#d9a93d'
-  x.beginPath(); x.roundRect(W - 168, H - 66, 124, 38, 19); x.fill()
-  x.fillStyle = '#4b2f20'
-  x.font = 'italic 700 19px Georgia, serif'
-  x.textAlign = 'center'
-  x.fillText('Hi-Fi · Noël', W - 106, H - 40)
-  return new CanvasTexture(c)
-}
-
-/** Rayures de sucre d'orge (autour d'un tube : le sens des rayures suit l'enroulement). */
-function candyTexture() {
-  const [c, x] = makeCanvas(64, 32)
-  x.fillStyle = '#fff6ee'
-  x.fillRect(0, 0, 64, 32)
-  x.fillStyle = '#d9394f'
-  for (let i = -1; i < 3; i++) {
-    x.beginPath()
-    x.moveTo(i * 32 + 4, 0); x.lineTo(i * 32 + 20, 0); x.lineTo(i * 32 + 4, 32); x.lineTo(i * 32 - 12, 32)
-    x.closePath(); x.fill()
-  }
-  const t = new CanvasTexture(c)
-  t.wrapS = t.wrapT = RepeatWrapping
-  t.repeat.set(7, 1)
-  return t
-}
-
 /** Une estampe de la forêt sous la neige : ciel de nuit, sapins blancs, une étoile. */
 function snowPrintTexture() {
   const [c, x] = makeCanvas(256, 320)
@@ -324,88 +195,7 @@ function snowPrintTexture() {
 export const snowPrintTex = snowPrintTexture()
 export const vinylTex = vinylTexture()
 export const labelTex = labelTexture()
-export const lidTex = lidTexture()
-export const candyTex = candyTexture()
 export const wallTex = wallTexture()
 export const floorTex = floorTexture()
-export const stoneTex = stoneTexture()
-export const braidTex = braidTexture()
 export const tartanTex = tartanTexture()
-export const wickerTex = wickerTexture()
 export const emberTex = emberTexture()
-
-/** Rameaux de sapin : rangées de petits chevrons d'aiguilles, pointes plus claires, creux plus sombres. Clair, teinté par le matériau. */
-function firTexture() {
-  const S = 256, [c, x] = makeCanvas(S, S)
-  let seed = 3
-  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-  x.fillStyle = '#c6d8cc'; x.fillRect(0, 0, S, S)
-  x.lineCap = 'round'
-  for (let row = 0; row < 18; row++) {
-    const y = row * 15 + 4
-    for (let k = 0; k < 15; k++) {
-      const cx = k * 18 + (row % 2) * 9 + (r() - 0.5) * 4, w = 7 + r() * 3
-      for (const dx of [-S, 0, S]) {
-        x.strokeStyle = 'rgba(20,52,36,.38)'; x.lineWidth = 2.6
-        x.beginPath(); x.moveTo(cx + dx - w, y); x.lineTo(cx + dx, y + 9); x.lineTo(cx + dx + w, y); x.stroke()
-        x.strokeStyle = 'rgba(255,255,240,.42)'; x.lineWidth = 1.3
-        x.beginPath(); x.moveTo(cx + dx - w * 0.6, y + 3); x.lineTo(cx + dx, y + 10); x.lineTo(cx + dx + w * 0.6, y + 3); x.stroke()
-      }
-    }
-  }
-  const t = new CanvasTexture(c)
-  t.wrapS = t.wrapT = RepeatWrapping
-  t.repeat.set(3, 1.1)
-  return t
-}
-export const firTex = firTexture()
-
-/** Écorce des bûches : stries brunes qui courent le long du bois, quelques nœuds (u fait le tour de la bûche, v sa longueur). */
-function barkTexture() {
-  const W = 256, H = 256
-  const [c, x] = makeCanvas(W, H)
-  x.fillStyle = '#9a6244'
-  x.fillRect(0, 0, W, H)
-  for (let i = 0; i < 46; i++) {
-    const X = rnd() * W, w = 3 + rnd() * 7
-    x.fillStyle = rnd() < 0.5 ? 'rgba(92,52,34,0.55)' : 'rgba(190,132,92,0.4)'
-    x.beginPath()
-    let y = -10, xx = X
-    x.moveTo(xx, y)
-    while (y < H + 10) {
-      y += 18 + rnd() * 20
-      xx += (rnd() - 0.5) * 6
-      x.lineTo(xx, y)
-    }
-    x.lineTo(xx + w, H + 10)
-    x.lineTo(X + w, -10)
-    x.fill()
-  }
-  for (let i = 0; i < 4; i++) {
-    const X = 30 + rnd() * (W - 60), Y = 30 + rnd() * (H - 60)
-    x.fillStyle = 'rgba(80,44,30,0.7)'
-    x.beginPath(); x.ellipse(X, Y, 7, 11, 0, 0, TAU); x.fill()
-    x.strokeStyle = 'rgba(200,146,104,0.6)'; x.lineWidth = 2
-    x.beginPath(); x.ellipse(X, Y, 11, 16, 0, 0, TAU); x.stroke()
-  }
-  return tiled(c, 1, 1)
-}
-/** Le bout coupé d'une bûche : cernes concentriques, l'écorce au bord, une fente (la face du dessus d'un cylindre). */
-function ringsTexture() {
-  const S = 256
-  const [c, x] = makeCanvas(S, S)
-  x.fillStyle = '#7a4a34'
-  x.fillRect(0, 0, S, S)
-  x.fillStyle = '#f0c897'
-  x.beginPath(); x.arc(S / 2, S / 2, S * 0.44, 0, TAU); x.fill()
-  for (let r = 10; r < S * 0.43; r += 9 + rnd() * 5) {
-    x.strokeStyle = `rgba(196,140,92,${(0.35 + rnd() * 0.3).toFixed(2)})`
-    x.lineWidth = 2 + rnd() * 2
-    x.beginPath(); x.ellipse(S / 2 + (rnd() - 0.5) * 4, S / 2 + (rnd() - 0.5) * 4, r, r * (0.94 + rnd() * 0.08), 0, 0, TAU); x.stroke()
-  }
-  x.strokeStyle = 'rgba(120,76,50,0.7)'; x.lineWidth = 3
-  x.beginPath(); x.moveTo(S / 2, S / 2); x.lineTo(S / 2 + 70, S / 2 - 30); x.stroke()
-  return tiled(c, 1, 1)
-}
-export const barkTex = barkTexture()
-export const ringsTex = ringsTexture()

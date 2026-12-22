@@ -1,18 +1,12 @@
 import { useMemo } from 'react'
-import { ExtrudeGeometry, RingGeometry, Shape } from 'three'
-import { SphereGeometry } from 'three'
-const SPH_TINY = new SphereGeometry(1, 7, 5)
-import { Rock } from '../nature/Rock'
-import { Batch, cyl, type Item, type V3 } from '../parts'
+import { RingGeometry } from 'three'
+import { Batch, type Item } from '../parts'
 import { Part } from './deco'
 import { seeded } from '../paint'
-import { B } from './materials'
 import { C, LAND, WATER, groundY, inland, onGround } from './isle'
-import { tube, tuftGeo } from './shapes'
+import { tuftGeo } from './shapes'
 import { S } from './surroundMaterials'
-import { WICKER, preloadBeach, useBeachModel } from './models'
-
-preloadBeach(['parasol', 'sandcastle'])
+import { V, WICKER, useBeachGeo, useBeachModel, type PlainName } from './models'
 
 const hullClear = (x: number, z: number, m = 1.2) => Math.max(-3.5 - x, x - 3.36, -3.5 - z, z - 3.36) > m
 
@@ -22,32 +16,27 @@ const KEEP_OUT: [number, number, number][] = [
   [1.4, 7.0, 0.95], // le château de sable
   [-5.2, 1.0, 1.3], [2.4, 6.1, 1.1], // le bois flotté
   [4.4, 5.3, 1.3], // la barque échouée
-  [-7.2, 2.4, 0.45], [-5.6, 5.9, 0.45], [-7.6, -2.0, 0.45], [7.6, -4.7, 0.45], // les pieds des palmiers
+  [-7.2, 2.4, 0.45], [-5.6, 5.9, 0.45], [-7.6, -2.0, 0.45], [7.7, -3.5, 0.45], // les pieds des palmiers
   [-8.4, 3.8, 1.0], // le rocher moussu
 ]
 const clearOfProps = (x: number, z: number) => KEEP_OUT.every(([cx, cz, r]) => Math.hypot(x - cx, z - cz) > r)
 
-/** Les rochers du rivage : à gauche en tas moussu, à droite des chicots dans l'eau (avec leur écume, voir `FoamRings`). */
-export const ROCKS: { p: [number, number]; s: V3; v: number; ry: number; dark?: boolean; moss?: boolean }[] = [
-  { p: [-8.4, 3.8], s: [0.7, 0.55, 0.6], v: 1, ry: 0.4, moss: true },
-  // en mer
-  { p: [8.9, -4.4], s: [0.9, 1.25, 0.8], v: 2, ry: 0.7 },
-  { p: [9.9, -3.2], s: [0.5, 0.6, 0.45], v: 5, ry: 2.2, dark: true },
-  { p: [-9.8, 1.2], s: [0.7, 0.9, 0.65], v: 2, ry: 3 },
+/** Les rochers du rivage (modèles Blender, scripts/blender/beach/_rocks.py) : le tas moussu de la plage ; en mer, le grand chicot au crabe et l'arche. */
+const ROCKS: { name: PlainName; p: [number, number]; s: number; ry: number; sea: boolean }[] = [
+  { name: 'rocks_moss', p: [-8.4, 3.8], s: 0.95, ry: 0.2, sea: false },
+  { name: 'rocks', p: [9.15, -4.4], s: 0.95, ry: 0, sea: true },
+  { name: 'rocks_sea', p: [-9.8, 1.2], s: 0.95, ry: 0.5, sea: true },
 ]
-/** Les ronds d'écume qui entourent ce qui sort de l'eau (rochers, poteaux du ponton). */
-export const RING_AT: [number, number, number][] = [
-  ...ROCKS.filter((r) => inland(r.p[0], r.p[1]) < 0.3).map((r): [number, number, number] => [r.p[0], r.p[1], Math.max(r.s[0], r.s[2]) * 1.5]),
-]
+/** Les ronds d'écume autour de ce qui sort de l'eau : les deux jambes de l'arche, les rochers de droite. */
+const RING_AT: [number, number, number][] = [[9.15, -4.4, 1.25], [10.15, -3.25, 0.75], [-10.3, 1.5, 0.62], [-9.35, 1.05, 0.62]]
+
+function Rock({ name, p, s, ry, sea }: (typeof ROCKS)[number]) {
+  const geo = useBeachGeo(name)
+  return <Part geo={geo} m={V.rock} p={sea ? [p[0], WATER, p[1]] : onGround(p[0], p[1], -0.05)} rotation-y={ry} scale={s} />
+}
 
 export function Rocks() {
-  return (
-    <>
-      {ROCKS.map((r, i) => (
-        <Rock key={i} v={r.v} p={onGround(r.p[0], r.p[1], -0.04)} s={r.s} ry={r.ry} m={S.rock} moss={r.moss ? S.algaeMoss : undefined} shadow={false} />
-      ))}
-    </>
-  )
+  return <>{ROCKS.map((r) => <Rock key={r.name} {...r} />)}</>
 }
 
 const RING = new RingGeometry(0.62, 0.95, 20)
@@ -56,21 +45,11 @@ export function FoamRings({ extra = [] as [number, number, number][] }) {
   return <Batch geo={RING} m={S.foamRing} items={items} />
 }
 
-const star = (() => {
-  const sh = new Shape(), n = 5
-  for (let i = 0; i < n * 2; i++) {
-    const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 0.34 : 1
-    i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r)
-  }
-  const g = new ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.16, bevelSegments: 1 })
-  g.rotateX(-Math.PI / 2)
-  return g
-})()
-
-/** Des coquillages, des dollars des sables et des étoiles de mer, semés le long de la laisse de mer (là où la vague s'arrête). */
+/** Des coquilles Saint-Jacques et des étoiles de mer dodues, semées le long de la laisse de mer (là où la vague s'arrête). */
 export function Shells() {
-  const { shells, stars, dollars } = useMemo(() => {
-    const r = seeded(8), sh: Item[] = [], st: Item[] = [], dl: Item[] = []
+  const shell = useBeachGeo('shell'), starfish = useBeachGeo('starfish')
+  const { shells, stars } = useMemo(() => {
+    const r = seeded(8), sh: Item[] = [], st: Item[] = []
     const cols = [0xfde7da, 0xf7c3b4, 0xfff4e6, 0xe9b6a0, 0xf9d6c4]
     let tries = 0
     while (sh.length < 24 && tries++ < 900) {
@@ -80,22 +59,21 @@ export function Shells() {
       if (Math.abs(inland(x, z) - d) > 0.35 || inland(x, z) < 0.25) continue
       const s = 0.05 + r() * 0.05, y = groundY(x, z)
       if (a > 0.1 && a < 3.0 && r() < 0.8 || r() < 0.4) {
-        if (r() < 0.8) sh.push({ p: [x, y + s * 0.3, z], s: [s * 1.3, s * 0.7, s], r: [0, r() * 6, 0.1], c: cols[(r() * cols.length) | 0] })
-        else dl.push({ p: [x, y + 0.012, z], s: [0.09, 0.025, 0.09], r: [0, 0, 0], c: 0xfaf3e6 })
+        sh.push({ p: [x, y - 0.004, z], s: s * 0.95, r: [0, r() * 6, 0.08], c: cols[(r() * cols.length) | 0] })
       }
     }
     for (const [a, d] of [[0.9, 0.8], [2.2, 1.2], [-0.4, 0.9], [1.7, 0.6]]) {
       for (let k = 0; k < 40; k++) {
         const rad = 7.5 + k * 0.05, x = C.x + Math.cos(a) * rad, z = C.z + Math.sin(a) * rad
-        if (inland(x, z) > d - 0.1 && inland(x, z) < d + 0.1) { st.push({ p: [x, groundY(x, z) + 0.02, z], s: 0.17, r: [0, r() * 6, 0], c: k % 2 ? 0xf08a76 : 0xf5a98e }); break }
+        if (inland(x, z) > d - 0.1 && inland(x, z) < d + 0.1) { st.push({ p: [x, groundY(x, z) + 0.004, z], s: 0.17, r: [0, r() * 6, 0], c: k % 2 ? 0xf08a76 : 0xf5a98e }); break }
       }
     }
-    return { shells: sh, stars: st, dollars: dl }
+    return { shells: sh, stars: st }
   }, [])
   return (
     <>
-      <Batch geo={SPH_TINY} m={B.shell} items={[...shells, ...dollars]} />
-      <Batch geo={star} m={S.star} items={stars} />
+      <Batch geo={shell} m={V.sand} items={shells} />
+      <Batch geo={starfish} m={V.sand} items={stars} />
     </>
   )
 }
@@ -119,16 +97,10 @@ export function DuneGrass() {
   return <Batch geo={tuftGeo()} m={S.grass} items={items} />
 }
 
-/** Une branche de bois flotté échouée, blanchie par le sel : un tronc qui se courbe, deux moignons, une extrémité cassée. */
+/** Un tronc de bois flotté échoué, ses racines, une étoile, un flotteur de verre (modèle Blender : scripts/blender/beach/driftwood.py). */
 export function Driftwood({ at, ry = 0, s = 1 }: { at: [number, number]; ry?: number; s?: number }) {
-  const geo = useMemo(() => tube([[-0.9, 0.02, 0.1], [-0.3, 0.07, -0.05], [0.3, 0.1, 0.06], [0.95, 0.04, -0.1]], (u) => 0.1 - u * 0.045, 10, 8, 0.5), [])
-  return (
-    <group position={onGround(at[0], at[1], 0.03)} rotation-y={ry} scale={s}>
-      <Part geo={geo} m={S.driftwood} castShadow={false} />
-      <Part geo={cyl(0.03, 0.045, 0.3, 7)} m={S.driftwood} p={[0.1, 0.22, 0.04]} rotation={[0.4, 0, -0.3]} castShadow={false} />
-      <Part geo={cyl(0.025, 0.035, 0.22, 7)} m={S.driftwood} p={[-0.45, 0.17, -0.03]} rotation={[-0.5, 0, 0.3]} castShadow={false} />
-    </group>
-  )
+  const geo = useBeachGeo('driftwood')
+  return <Part geo={geo} m={V.sand} p={onGround(at[0], at[1], -0.02)} rotation-y={ry} scale={s} />
 }
 
 /** Le coin du baigneur : parasol rayé, serviette, tongs, noix de coco et son bouquin (modèle Blender : scripts/blender/beach/parasol.py). */

@@ -4,13 +4,11 @@ import { Part, cyl, type V3 } from '../parts'
 import { reduceMotion } from '../anim'
 import { useBeat } from '../objects/useBeat'
 import { B } from './materials'
-import { WOODY, preloadBeach, useBeachModel } from './models'
+import { WOODY, useBeachModel } from './models'
 
 const STRINGS = [-0.016, -0.005, 0.005, 0.016] as const
 // du chevalet (y 0,17, z 0,064) au sillet (y 1,02, z 0,036)
 const STRING_LEN = 0.85, STRING_TILT = Math.atan2(0.064 - 0.036, 0.85)
-
-preloadBeach(['ukulele'])
 
 /**
  * Un ukulélé debout sur un petit support de bois flotté, sur la caisse : corps de bois miel en huit, rosace, quatre cordes qui

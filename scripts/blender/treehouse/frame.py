@@ -129,7 +129,7 @@ for x in (-0.8, 1.4):
 rbox('rive_toit', (RX1 - RX0 + 0.06, 0.16, 0.05), ((RX0 + RX1) / 2, YF + 0.05, RZ1 + 0.02), RIDGE, r=0.022, seg=3, kind='wood')
 rbox('rive_cote', (0.05, 0.16, along + 0.06), (RX1 + 0.02, (YB + YF) / 2 + 0.05, (RZ0 + RZ1) / 2), RIDGE, r=0.022, seg=3, rot=(slope, 0, 0), kind='wood')
 # une gouttière de zinc le long de la rive de devant, et sa chaîne de pluie au coin
-cyl('gouttiere', 0.045, RX1 - RX0, ((RX0 + RX1) / 2, YF - 0.04, RZ1 + 0.08), 0x8f9894, rot=(0, 0, PI2), seg=12, kind='metal')
+cyl('gouttiere', 0.045, RX1 - RX0, ((RX0 + RX1) / 2, YF - 0.04, RZ1 + 0.08), 0x7a4a34, rot=(0, 0, PI2), seg=12, kind='wood')
 for k in range(14):
     torus('chaine', 0.02, 0.005, (RX1 - 0.1, YF - 0.1 - k * 0.035, RZ1 + 0.08), 0xb8883a, rot=(0, (k % 2) * PI2, PI2), seg=10, minor=4)
 ty = roofY(TZ) + 0.06

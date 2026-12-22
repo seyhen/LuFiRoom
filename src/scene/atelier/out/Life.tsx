@@ -1,20 +1,32 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { InstancedMesh, Matrix4, Object3D, SphereGeometry } from 'three'
+import { InstancedMesh, Matrix4, Object3D, type BufferGeometry } from 'three'
 import { TAU, seeded } from '../../../math'
 import { mood, reduceMotion } from '../../anim'
-import { far } from '../../materials'
 import { noRay } from '../../parts'
-import { skyFade } from '../../outdoor'
+import { useShape } from '../shape'
+import { O } from './props'
 
 // La volée de pigeons : sept pigeons qui tournent au-dessus des toits de Paris, ailes qui battent. Trois séries (corps, aile gauche, aile
-// droite), un tracé chacune. Les phases s'additionnent image après image (jamais sin(t × fréquence qui change)).
-const M = skyFade(far(0x70768a, { roughness: 0.75 }), { c: [0, 0], r0: 10, r1: 18 })
-const BODY = new SphereGeometry(1, 10, 7), WING = new SphereGeometry(1, 10, 5)
+// droite : modèles de Blender, beings.py), un tracé chacune. Les phases s'additionnent image après image (jamais sin(t × fréquence qui change)).
+
+const mirrored = new Map<BufferGeometry, BufferGeometry>()
+/** L'aile gauche : la droite en miroir, faces remises dans le bon sens (une échelle négative ne marche pas dans une série instanciée). */
+function mirror(src: BufferGeometry) {
+  let g = mirrored.get(src)
+  if (!g) {
+    g = src.clone().scale(-1, 1, 1)
+    const ix = g.index!
+    for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, a) }
+    mirrored.set(src, g)
+  }
+  return g
+}
 const N = 7
-const TMP = new Matrix4(), BODY_S = new Matrix4().makeScale(0.05, 0.045, 0.1)
+const TMP = new Matrix4(), BODY_S = new Matrix4().makeScale(0.8, 0.8, 0.8).setPosition(0, -0.08, 0)
 
 export function Flock({ center, radius, y }: { center: [number, number]; radius: number; y: number }) {
+  const bodyGeo = useShape('bird_body'), wing = useShape('bird_wing')
   const body = useRef<InstancedMesh>(null!), wl = useRef<InstancedMesh>(null!), wr = useRef<InstancedMesh>(null!)
   const st = useMemo(() => {
     const r = seeded(9)
@@ -34,10 +46,10 @@ export function Flock({ center, radius, y }: { center: [number, number]; radius:
       root.rotation.set(0, Math.atan2(-Math.sin(b.a) * b.rad, Math.cos(b.a) * b.rad * 0.8), 0.18)
       root.scale.setScalar(1.7)
       const f = Math.sin(b.flap) * 0.75
-      left.position.set(-0.05, 0.01, 0); left.rotation.set(0, 0, f); left.scale.set(0.15, 0.014, 0.08)
-      right.position.set(0.05, 0.01, 0); right.rotation.set(0, 0, -f); right.scale.set(0.15, 0.014, 0.08)
+      left.position.set(-0.035, 0.02, 0.02); left.rotation.set(0, 0, f); left.scale.setScalar(0.95)
+      right.position.set(0.035, 0.02, 0.02); right.rotation.set(0, 0, -f); right.scale.setScalar(0.95)
       left.updateMatrix(); right.updateMatrix(); root.updateMatrix(); root.updateMatrixWorld(true)
-      // le corps : l'objet racine, aplati le long de son axe de vol
+      // le corps : le modèle, centré sur l'axe de vol
       body.current.setMatrixAt(i, TMP.copy(root.matrixWorld).multiply(BODY_S))
       // les ailes : s'écartent de part et d'autre, battent autour de l'axe de vol
       wl.current.setMatrixAt(i, left.matrixWorld)
@@ -47,9 +59,9 @@ export function Flock({ center, radius, y }: { center: [number, number]; radius:
   })
   return (
     <>
-      <instancedMesh ref={body} args={[BODY, M, N]} raycast={noRay} frustumCulled={false} />
-      <instancedMesh ref={wl} args={[WING, M, N]} raycast={noRay} frustumCulled={false} />
-      <instancedMesh ref={wr} args={[WING, M, N]} raycast={noRay} frustumCulled={false} />
+      <instancedMesh ref={body} args={[bodyGeo, O.bird, N]} raycast={noRay} frustumCulled={false} />
+      <instancedMesh ref={wl} args={[mirror(wing), O.bird, N]} raycast={noRay} frustumCulled={false} />
+      <instancedMesh ref={wr} args={[wing, O.bird, N]} raycast={noRay} frustumCulled={false} />
     </>
   )
 }

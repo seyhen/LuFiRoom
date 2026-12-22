@@ -11,7 +11,7 @@ import { skyFade } from '../../outdoor'
 // Les nuages du soir derrière les tours : de gros cumulus au ventre plat et bleuté, dessus clair, faits de quelques grosses masses qui
 // se chevauchent (jamais une boule lisse ni mille bulles). Ils glissent lentement vers la droite de l'écran et reviennent hors cadre.
 
-const M = skyFade(far(0xffffff, { roughness: 1, vertexColors: true }), { c: [0, 0], r0: 16, r1: 34 })
+const M = skyFade(far(0xffffff, { roughness: 1, vertexColors: true }), { c: [0, 0], r0: 8, r1: 25 })
 const TOP = new Color(0xf0eef2), UNDER = new Color(0xc2c8dc)
 const R2 = Math.SQRT1_2
 

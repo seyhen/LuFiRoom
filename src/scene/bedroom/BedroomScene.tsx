@@ -1,10 +1,11 @@
 // La scène de la chambre : décor, mobilier et objets interactifs (hors hotspots, que la pièce ajoute).
+import { useNightGlow } from '../glb'
 import { Static } from '../Static'
 import { Motes } from '../Floaters'
 import { Window } from '../objects/Window'
-import { Lamp } from '../objects/Lamp'
+import { MushroomLamp } from './MushroomLamp'
 import { FairyLights } from '../objects/FairyLights'
-import { Radio } from '../objects/Radio'
+import { Radio } from './Radio'
 import { Cat } from '../objects/Cat'
 import { BedroomShell } from './BedroomShell'
 import { WindowView } from './WindowView'
@@ -33,6 +34,9 @@ import { Surroundings } from './sky/Surroundings'
 import { B } from './materials'
 
 export function BedroomScene() {
+  // les objets en couleurs de sommets luisent un peu plus la nuit, comme les modèles cuits (baked.ts)
+  useNightGlow(B.plush, 0.12, 0.1)
+  useNightGlow(B.vinyl, 0.08, 0.14)
   return (
     <>
       {/* le décor immobile, regroupé en quelques tracés (voir Static) */}
@@ -60,7 +64,7 @@ export function BedroomScene() {
       <Window glass={B.rainGlass} />
       <Curtains />
       <WindowLight />
-      <Lamp position={[-2.68, 0.73, -2.72]} />
+      <MushroomLamp position={[-2.68, 0.73, -2.72]} />
       <MoonGarland />
       {/* la nuit, des poussières dorées dans la lumière de la lampe (pas des lucioles bleues : la chambre est un soir chaud) */}
       <Motes colors={[0xfffaf0, 0xffe2c4]} opacity={[0.3, 0.42]} />

@@ -5,35 +5,27 @@ import { snowY } from './out/ground'
 import { Window } from '../objects/Window'
 import { Lamp } from '../objects/Lamp'
 import { Cat } from '../objects/Cat'
-import { Dog } from './Dog'
-import { FairyLights } from '../objects/FairyLights'
+import { Candles, type Candle } from '../objects/Candles'
 import { WIN } from '../parts'
+import { Dog } from './Dog'
 import { CabinShell } from './CabinShell'
+import { BackWall, LeftWall } from './Walls'
+import { FloorThings } from './FloorThings'
+import { BootBench } from './BootBench'
 import { SnowView } from './SnowView'
 import { Fireplace } from './Fireplace'
 import { Chest } from './Chest'
 import { Armchair } from './Armchair'
-import { SideTable } from './SideTable'
 import { Sheepskin } from './Sheepskin'
 import { BraidedRug } from './BraidedRug'
 import { ChristmasTree } from './ChristmasTree'
 import { Gifts } from './Gifts'
-import { Wreath } from './Wreath'
 import { LogBasket } from './LogBasket'
 import { KnittingBasket } from './KnittingBasket'
 import { Pouf } from './Pouf'
-import { Cocoa } from './Cocoa'
-import { Lantern } from './Lantern'
+import { CocoaSteam, SideTable } from './Cocoa'
 import { Turntable } from './Turntable'
-import { RecordCrate } from './RecordCrate'
-import { WallDecor } from './WallDecor'
-import { Poinsettia } from './Poinsettia'
-import { CoatPegs } from './CoatPegs'
-import { Candles, type Candle } from '../objects/Candles'
-import { warmFairy } from './materials'
 import { Surroundings } from './out/Surroundings'
-import { CabinTrim } from './CabinTrim'
-import { AdventCalendar, BootBench, CuckooClock, Snowshoes, StumpTable } from './CabinExtras'
 
 // Sur l'appui de la fenêtre, de part et d'autre.
 const SILL = WIN.y0 + 0.02
@@ -54,29 +46,20 @@ export function CabinScene() {
       {/* le décor immobile, regroupé en quelques tracés (voir Static) */}
       <Static>
         <CabinShell />
-        <CabinTrim />
-        <AdventCalendar />
-        <Snowshoes />
-        <CuckooClock />
+        <LeftWall />
+        <BackWall />
+        <FloorThings />
         <BootBench />
-        <StumpTable />
-        <FairyLights mats={warmFairy} />
-        <Wreath />
-        <CoatPegs />
-        <WallDecor />
         <BraidedRug />
         <Sheepskin />
         <LogBasket />
         <Chest />
-        <Poinsettia />
         <Armchair />
         <Pouf />
         <KnittingBasket />
         <SideTable />
-        <Lantern />
         <ChristmasTree />
         <Gifts />
-        <RecordCrate />
       </Static>
       <Surroundings />
       <SnowView />
@@ -88,7 +71,7 @@ export function CabinScene() {
       <Fireplace />
       <Turntable position={[1.9, 0.71, -2.64]} />
       <Lamp position={[1.55, 0.62, -0.73]} />
-      <Cocoa />
+      <CocoaSteam />
       <Cat position={[-1.55, 0.085, -1.22]} rotation={0.1} />
       <Dog />
     </>

@@ -68,3 +68,45 @@ Le café a ouvert la voie ; les dix-sept autres pièces ont reçu leurs modèles
 - **Une peau à plat** (la peau de renne de l'igloo) : lisse et d'une teinte, elle se lisait comme une flaque de café. Une raie sombre continue,
   des mèches allongées couchées dans le sens du poil, peu contrastées (des taches contrastées font un cookie), un bord clair plus large.
 - `useAtelierModel` libère maintenant son matériau (`dispose`), comme les autres hooks.
+
+## Seconde passe : tout au niveau du café (2026-12-22)
+
+Les dix-sept autres pièces ont été reprises, un agent par pièce : presque tout ce qui était construit en code (meubles, accessoires, plantes,
+personnages, dehors proche) est maintenant un modèle. Restent en TSX ce qui bouge, s'allume ou est transparent, et les plans peints.
+Test de fumée des 18 pièces, desktop (une passe, sons coupés) :
+
+| Pièce | Triangles | Tracés | Textures |
+|---|---|---|---|
+| Chambre | 519 000 | 112 | 29,1 Mo |
+| Cabane | 617 000 | 134 | 22,0 Mo |
+| Café (inchangé) | 656 000 | 263 | 39,8 Mo |
+| Plage | 671 000 | 173 | 25,4 Mo |
+| Train de nuit | 617 000 | 201 | 23,1 Mo |
+| Toit-terrasse | 507 000 | 108 | 16,5 Mo |
+| Atelier | 643 000 | 108 | 20,6 Mo |
+| Onsen | 742 000 | 142 | 18,3 Mo |
+| Phare | 476 000 | 138 | 20,9 Mo |
+| Sous-marin | 635 000 | 197 | 22,2 Mo |
+| Marché de nuit | 556 000 | 233 | 30,8 Mo |
+| Igloo | 573 000 | 186 | 22,6 Mo |
+| Cabane perchée | 682 000 | 143 | 26,0 Mo |
+| Laverie de nuit | 512 000 | 241 | 36,1 Mo |
+| Serre | 625 000 | 116 | 17,4 Mo |
+| Salle de bain | 722 000 | 135 | 17,5 Mo |
+| Avion de nuit | 607 000 | 120 | 28,9 Mo |
+| Oasis du désert | 806 000 | 123 | 36,2 Mo |
+
+À savoir pour régénérer ou ajouter un modèle :
+- **`BAKE=1`** : dans plusieurs pièces (oasis, onsen, sous-marin, cabane perchée, train…) les scripts ne cuisent les textures que si `BAKE=1` est posé ;
+  un `build.py oasis` nu réécrirait les modèles **sans texture**. Un objet à la fois : `BAKE=1 python scripts/blender/build.py oasis frontcorner`.
+  Exception, l'avion : ses scripts cuisent toujours, et `BAKE` y est une **taille** (`BAKE=1` donnerait des textures d'un pixel) ; ne pose rien.
+  Regarde `save` ou `BK` dans la `_lib.py` de la pièce avant de lancer.
+- **Couleurs de sommets sans texture** (toit, îles de la plage, nuages de la chambre) : zéro Mo, un seul matériau pour toute une zone, et `<Static>`
+  fusionne avec le reste. C'est le meilleur choix pour un dehors ou un petit objet. Le glTF donne des couleurs à 4 composantes : ramène-les à 3
+  flottants (`usePlant` de `greenhouse/models.ts`), sinon `mergeGeometries` échoue (« itemSize »).
+- **Pièces liées** : la laverie prend ses immeubles à l'atelier (`Block`, `Chimney`, `Antenna`), le phare ses goélands à la plage (`Soarers`) :
+  teste les deux quand tu touches à l'une.
+- **Lueur de nuit d'une matière très colorée** (lanternes rouges de l'onsen) : `emissive` blanc la laisse rouge ; pousse le vert et le bleu au-dessus
+  de 1 (`setRGB(1.15, 2.5, 1.7)`) pour tirer vers l'or.
+- **Formes qui se lisent mal** : un sac de toile noué d'une houppe fait tête d'ail (ouvre-le, plein), un rabat relevé fait panneau, des pilastres
+  étroits et clairs sur un bassin font fenêtres, une étoile de mer aux bras fins perd son côté gummy.

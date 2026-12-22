@@ -1,11 +1,12 @@
 import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, SphereGeometry } from 'three'
+import { Color } from 'three'
 import { smooth } from '../../../math'
 import { mood } from '../../anim'
-import { Batch, Part } from '../../parts'
+import { preloadGlb } from '../../glb'
+import { Part } from '../../parts'
 import { Static } from '../../Static'
-import { cloudBumps, cloudItems } from './clouds'
+import { useVerts } from '../baked'
 import { CLOUD, CLOUD_LOOK, K } from './materials'
 import { Rainbow } from './Rainbow'
 import { Plushies, Balloons, garland } from './Toys'
@@ -13,12 +14,11 @@ import { Islet } from './Islet'
 import { Precip } from './Precip'
 import { Drifters } from './Drifters'
 
-// Une boule de nuage lisse (22 × 15 pans : à 10 × 7, les facettes se voyaient sur les plus grosses, au premier plan).
-const LUMP = new SphereGeometry(1, 22, 15)
-// les petites bosses du chou-fleur : moins de pans (elles sont petites et nombreuses)
-const BUMP = new SphereGeometry(1, 16, 11)
+// Les nuages (le banc qui porte la chambre, les bancs de côté, ceux du fond et la guirlande) sont un seul modèle Blender, fondu en peaux
+// lisses (scripts/blender/bedroom/sky.py) : trois fois moins de triangles que les boules d'avant, et plus d'intersections visibles.
+preloadGlb('bedroom', ['clouds'])
 const RIM_DAY = new Color(0xfff2e2), RIM_NIGHT = new Color(0xb7b2ff), UNDER_DAY = new Color(0xdcd2f2), UNDER_NIGHT = new Color(0xc4bcec)
-const GLOW = [K.hill, K.under, K.wall, K.roofRose, K.roofMint, K.leaf, K.door, K.balloonPink, K.balloonMint, K.balloonButter]
+const GLOW = [K.balloonPink, K.balloonMint, K.balloonButter]
 for (const m of GLOW) m.emissive.copy(m.color)
 
 /**
@@ -27,10 +27,7 @@ for (const m of GLOW) m.emissive.copy(m.color)
  * La pluie et la neige tombent autour (jamais dans la chambre) ; la nuit, tout se teinte d'indigo et de petites lueurs scintillent.
  */
 export function Surroundings() {
-  const { items, bumps, geos } = useMemo(() => {
-    const g = garland(), base = cloudItems()
-    return { items: [...base, ...g.flags], bumps: cloudBumps([...base, ...g.flags]), geos: g.geos }
-  }, [])
+  const clouds = useVerts('clouds'), geos = useMemo(garland, [])
   useFrame(() => {
     const n = smooth(mood.night), r = Math.max(mood.rain, mood.snow * 0.5)
     const c = K.cloud.color
@@ -45,13 +42,13 @@ export function Surroundings() {
     K.rainbow.opacity = 0.9 * (1 - n * 0.65) * (1 - mood.storm) * (1 - Math.min(1, mood.snow * 1.3)) * (1 - r * 0.15)
     K.win.emissiveIntensity = n * 0.95
     // la nuit, ce qui est loin garde un peu de sa couleur (la lune l'éclaire) : un léger éclat propre
+    K.toy.emissiveIntensity = 0.05 + n * 0.24
     for (const m of GLOW) m.emissiveIntensity = 0.04 + n * 0.22
   })
   return (
     <>
       <Static>
-        <Batch geo={LUMP} m={K.cloud} items={items} />
-        <Batch geo={BUMP} m={K.cloud} items={bumps} />
+        <Part geo={clouds} m={K.cloud} castShadow={false} />
         {geos.map((g, i) => <Part key={i} geo={g} m={K.thread} castShadow={false} receiveShadow={false} />)}
         <Islet />
       </Static>

@@ -10,10 +10,11 @@ import { Laundry } from './Laundry'
 import { WateringCan } from './WateringCan'
 import { Pigeons } from './Pigeons'
 import { FlyBy } from '../objects/FlyBy'
-import { Herbs, OliveTree, Planter } from './Planters'
-import { FireEscape, NeonSign, Vent } from './Neon'
+import { Garden } from './Planters'
+import { NeonSign, Vent } from './Neon'
 import { BackNook } from './BackNook'
-import { DoorStep, ParapetTrim, ShedFace } from './Extras'
+import { Extras } from './Extras'
+import { ToyGlow } from './models'
 import { Surroundings } from './out/Surroundings'
 
 /**
@@ -24,17 +25,14 @@ export function RoofScene() {
   return (
     <>
     <Surroundings />
+    <ToyGlow />
     <Static>
       <RoofShell />
-      <ParapetTrim />
-      <ShedFace />
-      <DoorStep />
+      <Extras />
       <Skyline />
       <WaterTower />
       <StringLights />
-      <Planter />
-      <OliveTree />
-      <Herbs />
+      <Garden />
       <Pigeons />
       {/* un pigeon qui passe le jour, au-dessus des tours du fond : à 2,4 il filait derrière elles et seul un bout d’aile violet dépassait, comme un arc à droite de la flèche (la nuit, les tours cacheraient un avion : rien) */}
       <FlyBy color={0x6a6680} wing={0x585470} height={5.0} />
@@ -48,7 +46,6 @@ export function RoofScene() {
       <WateringCan />
       <Laundry />
       <NeonSign />
-      <FireEscape />
       <Vent />
       <BackNook />
     </Static>

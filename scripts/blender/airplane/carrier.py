@@ -1,6 +1,6 @@
 """Le sac de transport du chaton (repère de PetCarrier.tsx : le dessous du sac à l'origine, sur l'assise ; 0,66 × 0,42 × 0,24) : un fond
 rembourré, quatre parois de toile bleu pétrole aux bords roulés, le flanc de devant plus bas (on voit le chaton), des panneaux de filet
-sombre sur les côtés, le rabat ouvert replié en arrière avec sa fermeture éclair et la tirette, deux poignées de sangle, une bandoulière
+sombre sur les côtés, le rabat ouvert qui pend derrière le dos avec sa fermeture éclair et la tirette, deux poignées de sangle, une bandoulière
 roulée, la polaire crème au fond et la souris de feutre lilas dans un coin. Le chaton (le `Cat` partagé) reste dans le TSX."""
 import math, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -27,11 +27,11 @@ for sx in (-1, 1):
 rbox('polaire', (L - 0.1, 0.035, W - 0.1), (0, 0.075, 0), FLEECE, r=0.016, seg=3, kind='knit')
 for x, z in ((-0.15, 0.06), (0.12, -0.08), (0.2, 0.09)):
     ell('pli', (0.07, 0.016, 0.04), (x, 0.094, z), FLEECE, seg=12, kind='knit')
-# le rabat ouvert, replié en arrière contre le dos : un panneau, sa fermeture, la tirette
+# le rabat ouvert, qui pend derrière le dos (relevé, il faisait un grand panneau debout) : un panneau, sa fermeture, la tirette
 k = mark()
-rbox('rabat', (L - 0.02, 0.025, W * 0.9), (0, 0, -W * 0.45), TEAL, r=0.012, seg=3, kind='fabric')
-rbox('rabat_z', (L - 0.06, 0.03, 0.014), (0, 0.003, -W * 0.88), ZIP, r=0.005, seg=2, kind='metal')
-group(k, T(0, H, -W / 2) @ Rx(1.2))
+rbox('rabat', (L - 0.04, 0.025, W * 0.48), (0, 0, -W * 0.24), TEAL, r=0.012, seg=3, kind='fabric')
+rbox('rabat_z', (L - 0.06, 0.03, 0.014), (0, 0.003, -W * 0.46), ZIP, r=0.005, seg=2, kind='metal')
+group(k, T(0, H, -W / 2 - 0.012) @ Rx(-1.42))
 rbox('tirette', (0.03, 0.06, 0.014), (L / 2 - 0.08, HF - 0.035, W / 2 + 0.016), ZIP, r=0.006, seg=2, kind='metal')
 # les poignées de sangle et la bandoulière roulée sur le dos
 for sx in (-1, 1):

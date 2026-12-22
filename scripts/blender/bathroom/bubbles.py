@@ -81,14 +81,14 @@ out('bub_soap')
 
 # ---- une étoile de mer corail à gros bras ronds, pustules claires, cœur (regarde +z, centrée)
 reset()
-ell('coeur', (0.15, 0.15, 0.085), (0, 0, 0), 0xf08a6a, seg=24)
+ell('coeur', (0.25, 0.25, 0.12), (0, 0, 0), 0xf08a6a, seg=24)
 for k in range(5):
     th = math.pi / 2 + k * 0.4 * math.pi
     d = (math.cos(th), math.sin(th), 0)
-    place(ell('bras', (0.1, 0.27, 0.075), (0, 0, 0), 0xf08a6a, seg=20), (math.cos(th) * 0.27, math.sin(th) * 0.27, 0), frame_of(d, (0, 0, 1)))
+    place(ell('bras', (0.165, 0.29, 0.11), (0, 0, 0), 0xf08a6a, seg=24), (math.cos(th) * 0.29, math.sin(th) * 0.29, 0), frame_of(d, (0, 0, 1)))
     for j in range(5):
-        dd = 0.12 + j * 0.085
-        w = 0.034 - j * 0.0035
-        ball('pustule', w, (math.cos(th) * dd, math.sin(th) * dd, 0.075 - j * 0.008), 0xffcfb0 if j % 2 else 0xffb897, seg=10, sy=0.8)
-ell('centre', (0.07, 0.07, 0.05), (0, 0, 0.07), 0xffe0c8, seg=14)
+        dd = 0.13 + j * 0.09
+        w = 0.042 - j * 0.004
+        ball('pustule', w, (math.cos(th) * dd, math.sin(th) * dd, (0.118, 0.114, 0.108, 0.094, 0.068)[j]), 0xffcfb0 if j % 2 else 0xffb897, seg=10, sy=0.8)
+ell('centre', (0.08, 0.08, 0.05), (0, 0, 0.105), 0xffe0c8, seg=14)
 out('bub_starfish')

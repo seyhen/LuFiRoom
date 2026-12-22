@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, PlaneGeometry, type Group, type Points, type PointsMaterial } from 'three'
 import { TAU, smooth } from '../../math'
@@ -59,6 +59,8 @@ export function Chochin() {
   const g = useRef<Group[]>([])
   // le papier rouge s'allume le soir : la lueur de sa propre texture monte avec la nuit
   const lantern = useBaked('chochin', { roughness: 0.8, clearcoat: 0.1, sheen: 0 }, undefined, [0.12, 0.95])
+  // le rouge seul restait rouge la nuit : la lueur tire sa texture vers l'or, comme une bougie derrière le papier
+  useLayoutEffect(() => void lantern.m.emissive.setRGB(1.15, 2.5, 1.7), [lantern.m])
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
     if (!reduceMotion) g.current.forEach((l, i) => (l.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.05))

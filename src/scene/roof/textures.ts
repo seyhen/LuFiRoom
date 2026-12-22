@@ -1,7 +1,7 @@
 import { TAU } from '../../math'
 import { canvasTex, seeded } from '../paint'
 
-// Textures du toit-terrasse : brique, lattes de teck, façades de la ville (et leurs fenêtres allumées), douelles du château d'eau.
+// Textures du toit-terrasse : brique, lattes de teck, façades de la ville (et leurs fenêtres allumées).
 
 /** Brique rouge de Brooklyn, joints clairs. Tuile : 1 × 1 unité (8 rangs). */
 export const brickTex = canvasTex(256, 256, (x) => {
@@ -60,17 +60,3 @@ export const facadeGlowTex = canvasTex(COLS * WW, ROWS * WH, (x) => {
     x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(i * WW + 14 + (WW - 28) / 2 - 1, j * WH + 12, 2, WH - 22)
   })
 }, [1, 1])
-
-/** Douelles de bois du château d'eau, cerclées d'acier. */
-export const staveTex = canvasTex(256, 256, (x) => {
-  const r = seeded(37)
-  for (let i = 0; i < 16; i++) { const t = r(); x.fillStyle = `rgb(${120 + t * 30},${88 + t * 20},${62 + t * 14})`; x.fillRect(i * 16, 0, 16, 256); x.fillStyle = 'rgba(40,25,15,.35)'; x.fillRect(i * 16, 0, 1.5, 256) }
-  for (const y of [30, 100, 170, 230]) { x.fillStyle = '#3a3a42'; x.fillRect(0, y, 256, 6); x.fillStyle = 'rgba(255,255,255,.15)'; x.fillRect(0, y, 256, 1.5) }
-}, [3, 1])
-
-/** Tapis d'extérieur à larges rayures. */
-export const rugTex = canvasTex(256, 256, (x) => {
-  const cols = ['#e9dcc4', '#2f6b6b', '#e9dcc4', '#d9a441', '#e9dcc4', '#c7563e', '#e9dcc4', '#2f6b6b']
-  cols.forEach((c, i) => { x.fillStyle = c; x.fillRect(0, i * 32, 256, 32) })
-  x.fillStyle = 'rgba(0,0,0,.06)'; for (let i = 0; i < 256; i += 4) x.fillRect(i, 0, 1, 256)
-})

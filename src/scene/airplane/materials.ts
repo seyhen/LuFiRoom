@@ -1,6 +1,6 @@
 import { AdditiveBlending, DoubleSide, MeshBasicMaterial, PlaneGeometry, RepeatWrapping } from 'three'
 import { gummy } from '../materials'
-import { carpetTex, curtainTex, doorTex, binTex, fadeTex, lavTex, mapTex, posterTex, runnerTex, signTex, wallTex } from './textures'
+import { carpetTex, curtainTex, doorTex, binTex, fadeTex, lavTex, mapTex, posterTex, runnerTex, signTex, trolleyNameTex, wallTex } from './textures'
 
 const wall = wallTex.clone()
 wall.repeat.set(1 / 2.4, 1 / 4.35)
@@ -55,6 +55,7 @@ export const A = {
   door: gummy(0xffffff, { map: doorTex, roughness: 0.5, clearcoat: 0.4 }),
   rubber: gummy(0x2b2d36, { roughness: 0.8, clearcoat: 0.05 }),
   poster: gummy(0xffffff, { map: posterTex, roughness: 0.6, clearcoat: 0.3 }),
+  trolleyName: gummy(0xffffff, { map: trolleyNameTex, roughness: 0.5, transparent: true, depthWrite: false }),
   frame: gummy(0x31407c, { roughness: 0.45, clearcoat: 0.5 }),
   // le hublot
   glass: gummy(0xcfe4ff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.14, depthWrite: false, side: DoubleSide }),

@@ -2,11 +2,11 @@ import { useLayoutEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Object3D, TubeGeometry, Vector3, type Group, type InstancedMesh, type PointLight, type PointsMaterial } from 'three'
 import { smooth } from '../../math'
-import { Part, SPH, cyl, noRay } from '../parts'
+import { Part, noRay } from '../parts'
 import { mood, useSquash, useWorldPointSize } from '../anim'
 import { bulbGlowTex } from '../textures'
 import { R } from './materials'
-import { useFlat } from './models'
+import { useFlat, useToy } from './models'
 import { useGlb } from '../glb'
 
 // La guirlande guinguette part du coin de la cage d'escalier vers trois poteaux, et pend entre eux. Le poteau de devant est au
@@ -28,6 +28,7 @@ const dummy = new Object3D()
 export function StringLights() {
   // l'ampoule de verre à col et sa douille viennent de Blender (scripts/blender/roof/festoon.py)
   const bulbGeo = useGlb('roof', 'bulb'), [socketGeo, socketM] = useFlat('socket', { roughness: 0.35, clearcoat: 0.4 })
+  const poleGeo = useToy('pole'), lamppost = useToy('lamppost')
   const sockets = useRef<InstancedMesh>(null!)
   const bulbs = useRef<InstancedMesh>(null!), glow = useRef<PointsMaterial>(null!), light = useRef<PointLight>(null!), pole = useRef<Group>(null!)
   useWorldPointSize(glow, 0.5)
@@ -59,19 +60,10 @@ export function StringLights() {
         <pointsMaterial ref={glow} map={bulbGlowTex} sizeAttenuation={false} blending={AdditiveBlending} transparent depthWrite={false} />
       </points>
       <pointLight ref={light} color={0xffbe7a} intensity={0} distance={11} decay={1.3} position={[0.4, 2.3, 0.4]} />
-      {/* les poteaux : celui de devant à droite est l'objet « lampe » */}
+      {/* les poteaux tournés (props.py) : celui de devant à droite, planté dans son pot de géraniums, est l'objet « lampe » */}
       {POLES.map((p, i) => (
         <group key={i} ref={i === 1 ? pole : undefined} userData={i === 1 ? { id: 'lamp' } : undefined} position={[p.x, 0, p.z]}>
-          <Part geo={cyl(0.04, 0.05, p.y + 0.12, 10)} m={R.teak} p={[0, (p.y + 0.12) / 2, 0]} />
-          <Part geo={SPH} m={R.steel} scale={0.05} p={[0, p.y + 0.14, 0]} castShadow={false} />
-          {i === 1 && (
-            <>
-              {/* le poteau est calé dans un seau de terre cuite rempli de béton, avec un collier de métal à sa base */}
-              <Part geo={cyl(0.22, 0.24, 0.3, 18)} m={R.terracotta} p={[0, 0.15, 0]} />
-              <Part geo={cyl(0.2, 0.2, 0.02, 18)} m={R.tar} p={[0, 0.31, 0]} castShadow={false} />
-              <Part geo={cyl(0.075, 0.1, 0.06, 12)} m={R.steel} p={[0, 0.34, 0]} castShadow={false} />
-            </>
-          )}
+          <Part geo={i === 1 ? lamppost : poleGeo} m={R.toy} />
         </group>
       ))}
     </>

@@ -33,18 +33,6 @@ export const parquetTex = canvasTex(256, 256, (x) => {
   }
 }, [1, 1])
 
-/** Tapis berbère : laine écrue, losanges bruns et terre cuite, franges. */
-export const berberTex = canvasTex(512, 384, (x) => {
-  x.fillStyle = '#f2e9da'; x.fillRect(0, 0, 512, 384)
-  x.strokeStyle = '#5a4436'; x.lineWidth = 6
-  for (let i = -1; i < 6; i++) {
-    const cx = i * 110 + 40
-    x.beginPath(); x.moveTo(cx, 192 - 150); x.lineTo(cx + 55, 192); x.lineTo(cx, 192 + 150); x.lineTo(cx - 55, 192); x.closePath(); x.stroke()
-    x.fillStyle = '#c7703e'; x.beginPath(); x.moveTo(cx, 170); x.lineTo(cx + 12, 192); x.lineTo(cx, 214); x.lineTo(cx - 12, 192); x.fill()
-  }
-  x.fillStyle = 'rgba(120,90,60,.08)'; for (let i = 0; i < 512; i += 3) x.fillRect(i, 0, 1, 384)
-})
-
 /** Le croquis sur la table à dessin : une perspective d'immeuble au crayon, des cotes, un coin de toit. */
 export const sketchTex = canvasTex(384, 272, (x) => {
   x.fillStyle = '#fbf8f0'; x.fillRect(0, 0, 384, 272)

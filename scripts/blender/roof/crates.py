@@ -64,9 +64,4 @@ crate(0.55, 0.32, 0.4, 3, pos=(0, 0, 0), top=True, cleats=False)
 crate(0.45, 0.3, 0.36, 2, pos=(0.05, 0.325, 0.0), ry=0.2, top=False, stencil=False)
 export(os.path.join(OUT, 'crate_stack.glb'), bake=BAKE, bake_ao=0.35, normal=0.5, pattern=0.35)
 
-# les bouteilles de l'ancien bac à glace (coordonnées du bac) : quatre bouteilles penchées, vin, vert, ambre, vert
-reset()
-for x, z, col, a in ((-0.1, 0.06, 0x7a1f30, -0.2), (0.08, -0.07, 0x3f6f48, 0.22), (0.1, 0.1, 0xd9a441, 0.15), (-0.06, -0.12, 0x3f6f48, -0.25)):
-    bottle((x, 0.12, z), col, tilt=(a, 0, a * 0.6), s=1.05)
-export(os.path.join(OUT, 'bottles.glb'), bake=0)
 print('crates ok')

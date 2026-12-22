@@ -1,4 +1,4 @@
-"""Le coin avant droit de l'oasis, en un seul modèle : le sac de grain affaissé (toile de jute, col ficelé et sa houppe, plis), son grain renversé
+"""Le coin avant droit de l'oasis, en un seul modèle : le sac de grain affaissé (toile de jute ouverte, bord roulé, plein de grain), son grain renversé
 et une écope de bois dedans, le panier de dattes tressé (anse, cerclages, un tas de dattes luisantes), les deux sacoches rayées (khurjin) jetées à
 plat avec leurs rabats de cuir, leur bande et leurs glands, le rouleau de corde. Origine : (2,4 ; 0 ; 2,15) de la pièce."""
 from _lib import *
@@ -13,14 +13,14 @@ reset()
 i0 = begin()
 o = rock('sac', (0, 0.19, 0), (0.25, 0.2, 0.2), BURLAP, seed=3, bump=0.07, floor=0.0, seg=28, kind='fabric')
 paint_obj(o, lambda x, y, z: BURLAP_D if (int((y + 1) / 0.06) % 2 and abs(x) > 0.15) else None)
-rock('sac_epaule', (0.01, 0.34, 0), (0.15, 0.08, 0.13), BURLAP, seed=5, bump=0.06, seg=20, kind='fabric')
-lathe('sac_col', [(0.0001, 0.0), (0.075, 0.0), (0.05, 0.03), (0.04, 0.07), (0.05, 0.09), (0.0001, 0.09)], (0.02, 0.38, 0), BURLAP_L, seg=18, kind='fabric')
-for k in range(5):
-    t = k / 5 * math.tau
-    o = ell('sac_houppe', (0.05, 0.022, 0.035), (0.02 + math.cos(t) * 0.04, 0.475, math.sin(t) * 0.04), BURLAP_L, seg=10, kind='fabric')
-    turn(o, (0, -t, 0.5))
-torus('sac_lien', 0.047, 0.012, (0.02, 0.43, 0), ROPE, seg=16, minor=6, kind='knit')
-tube('sac_lien_bout', [(0.065, 0.43, 0.01), (0.085, 0.4, 0.035), (0.09, 0.36, 0.05)], 0.007, ROPE, seg=5, steps=3)
+# ouvert, le bord roulé, plein de grain (noué d'une houppe, il se lisait comme une tête d'ail)
+torus('sac_ourlet', 0.165, 0.034, (0.0, 0.375, 0), BURLAP_L, seg=30, minor=10, kind='fabric')
+torus('sac_ourlet_d', 0.185, 0.02, (0.0, 0.345, 0), BURLAP_D, seg=30, minor=8, kind='fabric')
+rock('sac_grain', (0.0, 0.375, 0), (0.155, 0.06, 0.155), GRAIN, seed=9, bump=0.1, seg=22)
+for k in range(16):
+    t, q = k * 2.4, 0.03 + 0.11 * math.sqrt(k / 16)
+    ell('sac_grains', (0.017, 0.01, 0.012), (math.cos(t) * q, 0.43 - q * q * 1.6, math.sin(t) * q), 0xe6cc84 if k % 2 else 0xc4a04e, rot=(0, t, 0), seg=8)
+tube('sac_lien', [(0.17, 0.33, 0.06), (0.215, 0.27, 0.1), (0.225, 0.2, 0.13)], 0.009, ROPE, seg=6, steps=3)
 # le grain renversé et l'écope plantée dedans
 puddle('grain', 0.16, 0.1, (0.28, 0.0, 0.1), GRAIN, seed=2, thick=0.012)
 for k in range(9):

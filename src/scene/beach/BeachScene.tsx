@@ -14,13 +14,12 @@ import { CoffeeTable } from './CoffeeTable'
 import { Gull } from './Gull'
 import { FlyBy } from '../objects/FlyBy'
 import { WindChimes } from './WindChimes'
-import { BeachBag, DeckChair, FishingNet, Hats, Macrame, RecordCrate, ShellShelf, Surfboard } from './Corner'
+import { DeckChair, FloorSet, LeftSet, WallDecor } from './Corner'
 import { SunRays } from './SunRays'
 import { HangingPothos, Kentia, Monstera } from './Plants'
 import { EggChair } from './EggChair'
 import { B } from './materials'
 import { BeachTrim } from './BeachTrim'
-import { BeachBall, Cooler, Doormat, Lifebuoy, RopeMirror } from './BeachExtras'
 import { RainStick } from './RainStick'
 import { Hearthside } from './Hearthside'
 import { SurroundStatic, Surroundings } from './Surroundings'
@@ -37,11 +36,9 @@ export function BeachScene() {
     <Static>
       <BeachShell />
       <BeachTrim />
-      <Lifebuoy />
-      <Cooler />
-      <BeachBall />
-      <Doormat />
-      <RopeMirror />
+      <WallDecor />
+      <LeftSet />
+      <FloorSet />
       <SeaView />
       <SunGlow />
       <Curtains />
@@ -52,15 +49,10 @@ export function BeachScene() {
       <FairyLights />
       <Daybed />
       <Cat position={[-2.4, 0.4, -0.45]} rotation={0.35} coat={ginger} />
-      <ShellShelf />
-      <Macrame />
       <PeacockChair />
       <RattanLamp />
       <CoffeeTable />
-      <RecordCrate />
       <Ukulele position={[-2.45, 0.5, 1.55]} />
-      <Hats />
-      <Surfboard />
       <HangingPothos position={[-2.95, 3.0, 0.9]} />
       {/* le kentia, loin du voilage (qui le traversait en gonflant) et du cabas */}
       <Kentia position={[2.7, 0, 0.6]} />
@@ -68,8 +60,6 @@ export function BeachScene() {
       <EggChair />
       <RainStick />
       <Hearthside />
-      <BeachBag />
-      <FishingNet />
       <DeckChair />
       <SunRays />
       <SurroundStatic />

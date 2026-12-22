@@ -1,7 +1,5 @@
 import { Part } from '../parts'
-import { WICKER, preloadBeach, useBeachModel } from './models'
-
-preloadBeach(['daybed'])
+import { WICKER, useBeachModel } from './models'
 
 /**
  * Lit de jour en rotin contre le mur : un matelas de lin capitonné, de gros coussins (lin, rayé corail, turquoise), un traversin beurre,

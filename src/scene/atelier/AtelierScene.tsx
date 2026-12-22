@@ -9,9 +9,10 @@ import { Gallery, Rafters } from './Rafters'
 import { PaintEasel } from './PaintEasel'
 import { FloorNook } from './FloorNook'
 import { SingingBowl } from './SingingBowl'
-import { Bookcase, CanvasCorner, HangingPlants, ReadingCorner, RugAndLadder } from './Corner'
+import { Bookcase, CanvasCorner, ReadingCorner, Rug } from './Corner'
 import { BackWall } from './BackWall'
 import { Baseboards, Pendant, PlanChest } from './Extras'
+import { PropGlow } from './models'
 import { Surroundings } from './out/Surroundings'
 
 /**
@@ -22,13 +23,13 @@ export function AtelierScene() {
   return (
     <>
     <Surroundings />
+    <PropGlow />
     <Static>
       <AtelierShell />
       <Baseboards />
       <PlanChest />
       <Pendant />
       <ParisView />
-      <HangingPlants />
       <Bookcase />
       <DraftingTable />
       <Stool />
@@ -36,11 +37,11 @@ export function AtelierScene() {
       <PaintEasel />
       <Desk />
       <Kitchenette />
-      <RugAndLadder />
+      <Rug />
       <ReadingCorner />
       <CanvasCorner />
       <FloorNook />
-      <SingingBowl position={[0.05, 0.008, 0.6]} />
+      <SingingBowl position={[0.05, 0.02, 0.6]} />
       <Rafters />
       <Gallery />
       <BackWall />

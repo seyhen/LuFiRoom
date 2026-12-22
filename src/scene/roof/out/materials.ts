@@ -3,11 +3,11 @@ import { far } from '../../materials'
 import { canvasTex, rr, seeded } from '../../paint'
 import { skyFade } from '../../outdoor'
 import { snowTop } from '../../snowTop'
+import { vertexGlow } from '../materials'
 import { glowTex } from '../../textures'
-import { farFoliage } from '../../nature/materials'
 
 // Les matériaux des immeubles autour du toit : façades de brique à fenêtres à guillotine (et leurs vitres qui s'allument le soir),
-// toits de bitume, climatiseurs, verrière, panneau publicitaire. Tout descend dans le ciel : les façades se fondent vers le bas.
+// toits de bitume, verrière, panneau publicitaire, et le matériau commun des modèles Blender du dehors. Tout descend dans le ciel : les façades se fondent vers le bas.
 
 /** Une façade : 3 travées sur 3 étages (6,9 × 7,8 m), briques, linteaux clairs, fenêtres à guillotine ; `glow` : les vitres allumées. */
 function facade(brick: string, seed: number, glow: boolean) {
@@ -72,25 +72,19 @@ const out = <T extends MeshStandardMaterial>(m: T, snow?: [number, number?, numb
   return skyFade(m, { c: [0, 0], r0: 7.5, r1: 12.5, below: -4.2 })
 }
 
+// Les modèles Blender du dehors (couleurs de sommets) : un seul matériau pour tout ce qui vit sur les toits, donc un seul tracé. Son émission
+// prend la couleur des sommets : la nuit, il luit de sa propre teinte.
+const vertexToy = vertexGlow(snowTop(far(0xffffff, { vertexColors: true, roughness: 0.55, emissive: 0xffffff, emissiveIntensity: 0.02 }), 0.9, 0.45, 0.85))
+
 export const O = {
+  toy: out(vertexToy),
   /** Les façades : notre immeuble (brique rouge), le voisin de droite (brique blonde), celui de gauche (brique prune). */
   facade: bricks.map(([map, glow]) => out(far(0xffffff, { map, emissiveMap: glow, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.82, clearcoat: 0.04 }))),
   brick: [out(far(0x9a5444, { roughness: 0.85 })), out(far(0xb9906a, { roughness: 0.85 })), out(far(0x8a6a72, { roughness: 0.85 }))],
   coping: out(far(0xd8ccb8, { roughness: 0.6 }), [1, 0.45, 0.8]),
   tar: out(far(0x58525a, { roughness: 0.9, clearcoat: 0 }), [1, 0.4, 0.8]),
-  steel: out(far(0x2e2c34, { roughness: 0.45, clearcoat: 0.4 }), [0.7, 0.55, 0.9]),
-  metal: out(far(0xb8bec8, { roughness: 0.35, clearcoat: 0.6 }), [0.9, 0.45, 0.85]),
-  metalDark: out(far(0x7a808c, { roughness: 0.4, clearcoat: 0.5 })),
   glass: out(far(0x9fc4d8, { roughness: 0.1, clearcoat: 1, emissive: 0xffc480, emissiveIntensity: 0 }), [0.8, 0.45, 0.85]),
-  rust: out(far(0xb4573a, { roughness: 0.7 })),
-  wood: out(far(0x8a6448, { roughness: 0.8 }), [0.8, 0.5, 0.85]),
-  terracotta: out(far(0xc8704e, { roughness: 0.7 }), [0.9, 0.45, 0.85]),
-  /** Les plants du potager d'en face : du vrai feuillage (`Foliage`), pas des boules. */
-  leaf: out(farFoliage(0x6aa060), [0.7, 0.45, 0.85]),
-  soil: out(far(0x5a4034, { roughness: 0.95, clearcoat: 0 }), [1, 0.4, 0.8]),
-  tomato: out(far(0xd9483a, { roughness: 0.3, clearcoat: 0.8 })),
   billboard: out(far(0xffffff, { map: billboardTex, roughness: 0.6, clearcoat: 0.1, emissive: 0xffffff, emissiveMap: billboardTex, emissiveIntensity: 0 })),
-  lampHead: out(far(0x2e2c34, { roughness: 0.4, clearcoat: 0.5 })),
   bulb: out(far(0xfff1c8, { roughness: 0.2, emissive: 0xffd080, emissiveIntensity: 0.2 })),
   glow: new SpriteMaterial({ map: glowTex, color: 0xffcf80, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending }),
 }

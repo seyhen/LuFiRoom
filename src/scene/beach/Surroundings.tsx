@@ -3,7 +3,7 @@ import { smooth } from '../../math'
 import { mood, reduceMotion } from '../anim'
 import { BeachedBoat, FloatBoat } from './Boats'
 import { Palm } from './Palms'
-import { PIER, Pier } from './Pier'
+import { PIER_FOAM, Pier } from './Pier'
 import { DuneGrass, Driftwood, FoamRings, Parasol, Rocks, SandCastle, Shells } from './Props'
 import { SkyFadeClock } from '../outdoor'
 import { beach } from '../../rooms/beach'
@@ -13,7 +13,8 @@ import { Soarers } from './Gulls'
 import { Cumulus } from './Cumulus'
 import { Sailboats } from './Sailboats'
 import { Dolphins } from './Dolphins'
-import { WIND } from './surroundMaterials'
+import { PlainGlow } from './models'
+import { WIND } from './sway'
 import { OutdoorPrecip } from '../objects/OutdoorPrecip'
 import { WATER, groundY } from './isle'
 
@@ -46,6 +47,7 @@ export function Surroundings() {
   return (
     <>
       <WindClock />
+      <PlainGlow />
       <SkyFadeClock room={beach} />
       <Terrain />
       <Cumulus />
@@ -69,17 +71,17 @@ export function SurroundStatic() {
         <Shells />
         <DuneGrass />
         {/* à gauche (fond et devant) : trois palmiers, le coin du baigneur, le bois flotté */}
-        <Palm at={[-7.2, 2.4]} h={4.6} lean={[-0.8, 0.5]} seed={1} />
-        <Palm at={[-5.6, 5.9]} h={3.7} lean={[-0.3, 0.9]} seed={2} size={0.9} />
-        <Palm at={[-7.6, -2.0]} h={4.3} lean={[-0.6, -0.3]} seed={3} size={1.05} />
+        <Palm at={[-7.2, 2.4]} h={4.6} lean={[-0.8, 0.5]} />
+        <Palm at={[-5.6, 5.9]} h={3.7} lean={[-0.3, 0.9]} />
+        <Palm at={[-7.6, -2.0]} h={4.3} lean={[-0.6, -0.3]} />
         {/* à droite : un palmier sur la langue de sable avant le ponton, le pied hors du rocher, penché vers la plage pour ne pas cacher la lanterne du ponton */}
-        <Palm at={[7.6, -4.7]} h={4.0} lean={[0.3, 0.9]} seed={6} size={0.95} />
+        <Palm at={[7.7, -3.5]} h={3.4} lean={[0.3, 0.9]} />
         <Parasol at={[-3.0, 6.4]} />
         <SandCastle at={[1.4, 7.0]} />
         <Driftwood at={[-5.2, 1.0]} ry={0.25} s={1.2} />
-        <Driftwood at={[2.4, 6.1]} ry={-0.4} />
+        <Driftwood at={[2.95, 6.0]} ry={-0.4} />
         <BeachedBoat at={[4.4, 5.3]} ry={-Math.PI / 4 + 0.25} />
-        <FoamRings extra={[[PIER.x - 0.62, PIER.z - PIER.len + 0.3, 0.2], [PIER.x + 0.62, PIER.z - PIER.len + 0.3, 0.2], [PIER.x - 0.62, PIER.z - PIER.len + 2.1, 0.2], [PIER.x + 0.62, PIER.z - PIER.len + 2.1, 0.2]]} />
+        <FoamRings extra={PIER_FOAM} />
     </>
   )
 }

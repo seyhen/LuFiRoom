@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
-import { BufferGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, PlaneGeometry, Vector3 } from 'three'
-import { Part, SPH, cyl, noRay, rbox } from '../../parts'
+import { BoxGeometry, BufferGeometry, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, PlaneGeometry, Vector3 } from 'three'
+import { Batch, Part, noRay, rbox, type Item } from '../../parts'
 import { canvasTex } from '../../paint'
 import { skyFade } from '../../outdoor'
+import { useShape } from '../shape'
 import { P } from './materials'
+import { O } from './props'
 
 /** Une travée-étage de la façade : 4 travées × 2 étages = 6,9 × 6,4 m. */
 const TILE_W = 6.9, TILE_H = 6.4
@@ -71,9 +73,6 @@ export function mansardGeo(w: number, d: number) {
   return g
 }
 
-/** Le toit bombé d'une lucarne : un demi-cylindre couché, l'arrondi en haut (ouvert dessous, caché par le corps). */
-const DORMER_ROOF = new CylinderGeometry(1, 1, 1, 18, 1, false, Math.PI / 2, Math.PI)
-
 /** Un garde-corps filant le long des deux façades vues, à la hauteur `y`, posé sur une dalle de pierre (sauf `onCornice`). */
 function Balcony({ x0, x1, z0, z1, y, s, slab = true }: { x0: number; x1: number; z0: number; z1: number; y: number; s: number; slab?: boolean }) {
   const w = x1 - x0, d = z1 - z0, o = slab ? 0.36 : 0.11
@@ -93,75 +92,60 @@ function Balcony({ x0, x1, z0, z1, y, s, slab = true }: { x0: number; x1: number
 }
 
 /**
- * Une lucarne (chien-assis) posée sur le brisis : joues de zinc, encadrement de pierre (jambages, appui, linteau à clé), fenêtre à
- * petits bois en retrait (elle s'allume le soir), petit toit de zinc bombé qui déborde devant.
+ * Une lucarne (chien-assis) posée sur le brisis : joues de zinc, encadrement de pierre, fronton cintré, petits bois, épi (Blender : roofs.py) ; sa
+ * vitre s'allume le soir.
  */
 function Dormer({ p, ry }: { p: [number, number, number]; ry: number }) {
   return (
     <group position={p} rotation-y={ry}>
-      {/* les joues de zinc : le corps, en retrait derrière l'encadrement */}
-      <Part geo={rbox(0.56, 0.74, 0.52, 0.04)} m={P.zincFlat} p={[0, 0, -0.02]} castShadow={false} />
-      {/* l'encadrement de pierre : deux jambages, l'appui saillant, le linteau et sa clé */}
-      {[-1, 1].map((s) => <Part key={s} geo={rbox(0.13, 0.78, 0.08, 0.03)} m={P.trim} p={[s * 0.255, -0.01, 0.29]} castShadow={false} />)}
-      <Part geo={rbox(0.6, 0.07, 0.14, 0.025)} m={P.trim} p={[0, -0.36, 0.3]} castShadow={false} />
-      <Part geo={rbox(0.64, 0.12, 0.09, 0.03)} m={P.trim} p={[0, 0.3, 0.29]} castShadow={false} />
-      <Part geo={rbox(0.09, 0.15, 0.04, 0.015)} m={P.trim} p={[0, 0.275, 0.34]} castShadow={false} />
-      {/* la fenêtre en retrait, ses petits bois blancs */}
-      <Part geo={rbox(0.38, 0.58, 0.02, 0.008)} m={P.dormerGlass} p={[0, -0.04, 0.255]} castShadow={false} />
-      <Part geo={rbox(0.026, 0.58, 0.03, 0.008)} m={P.trim} p={[0, -0.04, 0.275]} castShadow={false} />
-      <Part geo={rbox(0.38, 0.026, 0.03, 0.008)} m={P.trim} p={[0, 0.07, 0.275]} castShadow={false} />
-      {/* le toit bombé de zinc qui déborde devant, bordé d'un arc de pierre */}
-      <Part geo={DORMER_ROOF} m={P.zincFlat} p={[0, 0.36, -0.01]} rotation-x={Math.PI / 2} scale={[0.37, 0.7, 0.4 * 0.42]} castShadow={false} />
-      <Part geo={DORMER_ROOF} m={P.trim} p={[0, 0.355, 0.355]} rotation-x={Math.PI / 2} scale={[0.4, 0.04, 0.43 * 0.42]} castShadow={false} />
+      <Part geo={useShape('dormer')} m={O.prop} castShadow={false} />
+      <Part geo={GLASS} m={P.dormerGlass} p={[0, -0.04, 0.247]} castShadow={false} />
     </group>
   )
 }
+/** La vitre d'une lucarne : une boîte simple (il y en a des dizaines). */
+export const GLASS = new BoxGeometry(0.4, 0.62, 0.02)
 
-/** Une souche de cheminée : un conduit enduit, sa corniche, une rangée de mitrons de terre cuite. */
-export function Chimney({ p, pots = 4, ry = 0 }: { p: [number, number, number]; pots?: number; ry?: number }) {
-  const w = 0.26 * pots + 0.14
-  return (
-    <group position={p} rotation-y={ry}>
-      <Part geo={rbox(w, 1.1, 0.46, 0.04)} m={P.plaster} p={[0, 0.55, 0]} castShadow={false} />
-      <Part geo={rbox(w + 0.1, 0.08, 0.56, 0.03)} m={P.trim} p={[0, 1.12, 0]} castShadow={false} />
-      {Array.from({ length: pots }, (_, i) => (
-        <group key={i} position={[-0.13 * (pots - 1) + i * 0.26, 1.16, 0]}>
-          <Part geo={cyl(0.075, 0.095, 0.3, 12)} m={P.pot} p={[0, 0.15, 0]} castShadow={false} />
-          <Part geo={cyl(0.085, 0.075, 0.05, 12)} m={P.pot} p={[0, 0.32, 0]} castShadow={false} />
-        </group>
-      ))}
-    </group>
-  )
+/** Une souche de cheminée : enduit usé sur la brique, chaînes d'angle, corniche, une rangée de mitrons de terre cuite, des échelons. */
+export function Chimney({ p, pots = 4, ry = 0 }: { p: [number, number, number]; pots?: 2 | 3 | 4 | 5 | 6; ry?: number }) {
+  return <Part geo={useShape(`chimney${pots}`)} m={O.prop} p={p} rotation-y={ry} castShadow={false} />
 }
 
-/** Une antenne de télévision : un mât, deux râteaux. */
+/** Une antenne de télévision : un mât haubané, deux râteaux. */
 export function Antenna({ p }: { p: [number, number, number] }) {
-  return (
-    <group position={p}>
-      <Part geo={cyl(0.02, 0.025, 1.6, 6)} m={P.antenna} p={[0, 0.8, 0]} castShadow={false} />
-      {[1.2, 1.5].map((y) => (
-        <group key={y} position={[0, y, 0]} rotation-y={0.5}>
-          <Part geo={cyl(0.012, 0.012, 0.8, 5)} m={P.antenna} rotation-z={Math.PI / 2} castShadow={false} />
-          {[-0.3, -0.1, 0.1, 0.3].map((x) => <Part key={x} geo={cyl(0.008, 0.008, 0.3, 4)} m={P.antenna} p={[x, 0, 0]} rotation-x={Math.PI / 2} castShadow={false} />)}
-        </group>
-      ))}
-    </group>
-  )
+  return <Part geo={useShape('antenna')} m={O.prop} p={p} castShadow={false} />
 }
 
 /** Des géraniums dans une jardinière, au balcon. */
 function Geraniums({ p, ry = 0 }: { p: [number, number, number]; ry?: number }) {
-  return (
-    <group position={p} rotation-y={ry}>
-      <Part geo={rbox(0.7, 0.18, 0.2, 0.04)} m={P.pot} p={[0, 0.09, 0]} castShadow={false} />
-      {[-0.24, -0.08, 0.08, 0.24].map((x, i) => (
-        <group key={x} position={[x, 0.2, 0]}>
-          <Part geo={SPH} m={P.leaf} scale={[0.1, 0.08, 0.09]} castShadow={false} />
-          <Part geo={SPH} m={P.geranium} p={[0.02, 0.07 + (i % 2) * 0.02, 0.02]} scale={0.055} castShadow={false} />
-        </group>
-      ))}
-    </group>
-  )
+  return <Part geo={useShape('geranium')} m={O.prop} p={p} rotation-y={ry} castShadow={false} />
+}
+
+/**
+ * Les fenêtres en relief, posées sur les fenêtres peintes des façades : chambranle, corniche, appui et garde-corps ventru de fer forgé. Une seule
+ * série instanciée pour toute la ville. `floors` : combien d'étages en partant du haut, par immeuble.
+ */
+export function WindowFrames({ blocks }: { blocks: { b: BlockProps; floors: number }[] }) {
+  const geo = useShape('winframe')
+  const items = useMemo(() => {
+    const out: Item[] = []
+    for (const { b: { x0, x1, z0, z1, wall, shift = 0 }, floors } of blocks) {
+      for (const [len, sh, place] of [
+        [x1 - x0, shift, (u: number, y: number): Item => ({ p: [x0 + u, y, z1 + 0.006], s: 1 })],
+        [z1 - z0, shift + 0.37, (u: number, y: number): Item => ({ p: [x1 + 0.006, y, z1 - u], s: 1, r: [0, Math.PI / 2, 0] })],
+      ] as const) {
+        // quatre fenêtres par tuile de façade, décalées par `shift` (voir `facadeGeo`)
+        for (let i = Math.ceil(sh * 4 - 0.5); ; i++) {
+          const u = ((i + 0.5) / 4 - sh) * TILE_W
+          if (u > len - 0.55) break
+          if (u < 0.55) continue
+          for (let f = 0; f < floors; f++) out.push(place(u, wall - 1.42 - f * (TILE_H / 2)))
+        }
+      }
+    }
+    return out
+  }, [blocks])
+  return <Batch geo={geo} m={O.prop} items={items} />
 }
 
 export interface BlockProps {

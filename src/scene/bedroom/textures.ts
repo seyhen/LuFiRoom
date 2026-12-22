@@ -2,8 +2,8 @@ import { CanvasTexture, RepeatWrapping } from 'three'
 import { TAU, seeded } from '../../math'
 import { makeCanvas } from '../textures'
 
-// Textures de la chambre, dessinées en canvas : murs (papier peint, boiseries, fresque), parquet, couette, tapis, écran du portable,
-// cadres, polaroïds, guirlande de lunes, lumière de la fenêtre, gouttes sur la vitre. Tout est tiré au sort avec une graine : le décor est le même à chaque visite.
+// Textures de la chambre, dessinées en canvas : murs (papier peint, boiseries, fresque), parquet, tapis, écran du portable,
+// cadres, polaroïds, lumière de la fenêtre, gouttes sur la vitre. Tout est tiré au sort avec une graine : le décor est le même à chaque visite.
 
 const WALL_W = 6.54, WALL_H = 4.35
 const CW = 1024, CH = 680 // un mur entier : 1024 × 680 pour 6.54 × 4.35 unités
@@ -170,34 +170,6 @@ function floorTexture() {
   return tiled(c)
 }
 
-/** Couette matelassée menthe : losanges piqués, chaque losange légèrement gonflé, une étoile crème par deux (tuile de 1.8). */
-function quiltTexture() {
-  const [c, x] = makeCanvas(512, 512)
-  x.fillStyle = '#a9e1d1'
-  x.fillRect(0, 0, 512, 512)
-  for (let n = -2; n <= 17; n++) {
-    for (let m = -2; m <= 17; m++) {
-      if ((m + n) % 2 === 0) continue
-      const X = m * 32, Y = n * 32
-      const g = x.createRadialGradient(X, Y, 2, X, Y, 34)
-      g.addColorStop(0, 'rgba(255,255,255,.42)'); g.addColorStop(0.6, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(60,140,120,.20)')
-      x.fillStyle = g
-      x.beginPath(); x.moveTo(X - 32, Y); x.lineTo(X, Y - 32); x.lineTo(X + 32, Y); x.lineTo(X, Y + 32); x.closePath(); x.fill()
-      if ((m + 2 * n) % 4 === 1) {
-        x.fillStyle = 'rgba(255,248,235,.9)'
-        starPath(x, X, Y, 7, 3)
-        x.fill()
-      }
-    }
-  }
-  x.strokeStyle = '#effcf7'; x.lineWidth = 2.4; x.setLineDash([9, 6])
-  for (let k = -8; k <= 16; k++) {
-    x.beginPath(); x.moveTo(k * 64, 0); x.lineTo(k * 64 + 512, 512); x.stroke()
-    x.beginPath(); x.moveTo(k * 64, 0); x.lineTo(k * 64 - 512, 512); x.stroke()
-  }
-  return tiled(c)
-}
-
 // Le tapis nuage : un galet aux bords ondulés, `a` sur x et `b` sur z. Le contour sert aussi à la texture.
 export const RUG = { a: 1.95, b: 1.45 }
 export const rugR = (t: number) => 1 + 0.07 * Math.sin(3 * t + 0.6) + 0.045 * Math.sin(5 * t + 2.1) + 0.03 * Math.sin(2 * t + 1.3)
@@ -269,24 +241,6 @@ function screenTexture() {
   x.fillStyle = '#e46f9b'
   x.beginPath(); x.roundRect(14, 152, 84, 6, 3); x.fill()
   x.beginPath(); x.arc(98, 155, 6, 0, TAU); x.fill()
-  return new CanvasTexture(c)
-}
-
-/** Clavier : rangées de touches arrondies sur un fond lilas. */
-function keysTexture() {
-  const [c, x] = makeCanvas(256, 160)
-  x.fillStyle = '#b9aedd'
-  x.fillRect(0, 0, 256, 160)
-  x.fillStyle = '#eee8fb'
-  for (let r = 0; r < 5; r++) {
-    for (let k = 0; k < 14; k++) {
-      x.beginPath(); x.roundRect(10 + k * 16.6, 10 + r * 19, 14, 15, 3); x.fill()
-    }
-  }
-  x.fillStyle = '#d3caee'
-  x.beginPath(); x.roundRect(70, 108, 116, 16, 3); x.fill()
-  x.fillStyle = '#c7bde8'
-  x.beginPath(); x.roundRect(86, 128, 84, 24, 6); x.fill()
   return new CanvasTexture(c)
 }
 
@@ -386,29 +340,6 @@ function polaroidsTexture() {
   return new CanvasTexture(c)
 }
 
-/** Guirlande de lunes : cinq phases, du croissant à la pleine lune, sur un fil vertical (fond transparent). */
-function moonsTexture() {
-  const [c, x] = makeCanvas(128, 512)
-  x.strokeStyle = '#6b5a82'; x.lineWidth = 3
-  x.beginPath(); x.moveTo(64, 0); x.lineTo(64, 512); x.stroke()
-  const moon = (cy: number, p: number) => {
-    const r = 34, cx = 64
-    x.fillStyle = '#6a5a9d'
-    x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill()
-    x.fillStyle = '#fbefc4'
-    x.beginPath()
-    x.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false)
-    const k = Math.abs(r * Math.cos(Math.PI * p))
-    if (p < 0.5) x.ellipse(cx, cy, k, r, 0, Math.PI / 2, -Math.PI / 2, true)
-    else x.ellipse(cx, cy, k, r, 0, Math.PI / 2, -Math.PI / 2, false)
-    x.fill()
-    x.strokeStyle = '#fff6d8'; x.lineWidth = 2.5
-    x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.stroke()
-  }
-  ;[0.12, 0.32, 0.5, 0.7, 1].forEach((p, i) => moon(60 + i * 96, p))
-  return new CanvasTexture(c)
-}
-
 /** La fenêtre projetée au sol : quatre colonnes de trois carreaux clairs, qui s'estompent au loin (additif). */
 function windowLightTexture() {
   const [c, x] = makeCanvas(512, 384)
@@ -463,15 +394,12 @@ export const wallBackTex = wallBackTexture()
 export const muralTex = muralTexture()
 export const starGlowTex = starGlowTexture()
 export const floorTex = floorTexture()
-export const quiltTex = quiltTexture()
 export const rugTex = rugTexture()
 export const screenTex = screenTexture()
-export const keysTex = keysTexture()
 export const notebookTex = notebookTexture()
 export const sunsetPrintTex = printTexture('sunset')
 export const moonPrintTex = printTexture('moon')
 export const leafPrintTex = printTexture('leaf')
 export const polaroidsTex = polaroidsTexture()
-export const moonsTex = moonsTexture()
 export const windowLightTex = windowLightTexture()
 export const rainGlassTex = rainGlassTexture()

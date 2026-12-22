@@ -7,9 +7,8 @@ import { BufferGeometry, CanvasTexture, Float32BufferAttribute, DoubleSide, Mesh
 import { skyFade } from '../outdoor'
 import { noRay } from '../parts'
 import { canvasTex, seeded } from '../paint'
-import { farFoliage, farStone } from '../nature/materials'
 import { C, WATER } from './isle'
-import { ISLES, FAR_ISLES, Isles } from './Isles'
+import { ISLES, FAR_ISLES, Isles, type Isle } from './Isles'
 
 // Le large de la plage : au-delà de l'île, la mer continue (elle prend le rose du ciel) et quelques îlots bas, sable et verdure, se
 // voilent dans la brume. Ça remplit les coins du haut des grands écrans, où le fondu de l'île a tout effacé. Fondu large (r0 9,5, r1 17,5).
@@ -44,21 +43,11 @@ const F2 = { c: [C.x, C.z] as [number, number], r0: 12, r1: 22 }
 const mats = (F: { c: [number, number]; r0: number; r1: number }) => ({
   sea: skyFade(new MeshStandardMaterial({ color: 0x58a2b6, roughness: 0.5, metalness: 0 }), F),
   swell: skyFade(new MeshBasicMaterial({ map: swellTex, transparent: true, opacity: 0.8, depthWrite: false }), F),
-  sand: skyFade(farStone(0xe3cdae, { roughness: 0.9 }), F),
-  wet: skyFade(farStone(0xb3a590, { roughness: 0.8 }), F),
-  trunk: skyFade(farStone(0x8a6a4c, { roughness: 0.9 }), F),
-  frond: skyFade(farFoliage(0x62b080, { roughness: 0.8 }), F),
   foam: skyFade(new MeshBasicMaterial({ map: foamTex, transparent: true, opacity: 0.8, depthWrite: false, side: DoubleSide }), F),
-  green: [0x72b584, 0x86c48f].map((c) => skyFade(farFoliage(c, { roughness: 0.9 }), F)),
-  hull: skyFade(farStone(0xc9885a, { roughness: 0.7 }), F),
-  sail: skyFade(new MeshStandardMaterial({ color: 0xf6ece0, roughness: 0.8, side: DoubleSide }), F),
 })
 const D = mats(F)
 /** Les mêmes matières avec un fondu plus large, pour le grand large (coins du haut des grands écrans). */
 const D2 = mats(F2)
-
-/** Les îlots : [x, z, demi-largeur, hauteur]. À gauche (-x) et au fond droit (-z), à 11 à 15 du centre. */
-const ISLETS: [number, number, number, number][] = [[-14.6, -2.5, 1.7, 0.55], [-13.6, 4.2, 1.2, 0.4], [-12.6, -8.2, 1.4, 0.45], [-4.4, -14.8, 1.8, 0.6], [4.6, -14.2, 1.2, 0.4], [12.4, -10.6, 1.5, 0.5], [-10.8, -10.4, 1.6, 0.5], [-8.2, -16.2, 1.6, 0.5]]
 
 /** Un anneau irrégulier autour d'un îlot (u le long de l'anneau, v vers le large), à la ligne d'eau. */
 function ringGeo(r: number, w: number, seed: number) {
@@ -76,12 +65,12 @@ function ringGeo(r: number, w: number, seed: number) {
 }
 
 /** L'écume des îlots : un seul maillage (un tracé), un anneau effiloché à la ligne d'eau de chacun. */
-function IsletFoam({ list = ISLETS, d = D }: { list?: typeof ISLETS; d?: typeof D }) {
+function IsletFoam({ list, d = D }: { list: Isle[]; d?: typeof D }) {
   const g = useMemo(() => {
-    const parts = list.map(([x, z, w], i) => {
+    const parts = list.map(({ p: [x, z], r: w, ry, k }, i) => {
       const geo = ringGeo(w * 0.95, 0.22 + w * 0.1, i * 1.9 + 2)
-      geo.scale(1, 1, 0.72)
-      geo.rotateY(i * 1.3)
+      geo.scale(1, 1, k)
+      geo.rotateY(ry)
       geo.translate(x, 0, z)
       return geo
     })

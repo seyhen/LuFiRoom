@@ -9,7 +9,7 @@ reset()
 rnd = random.Random(7)
 SPINES = [PRUSS, TERRA, CREAM, SAGE, OCHRE, BLUSH, WHITE, PRUSS, SAGE, OAK_D, 0x6e8aa8, 0xb2582c]
 # le caisson : fond à rainures, deux montants, dessus, plinthe, corniche
-rbox('fond', (1.45, 2.4, 0.04), (0, 1.2, -0.17), WHITE, r=0.012, seg=2, kind='wood_v')
+rbox('fond', (1.45, 2.4, 0.04), (0, 1.2, -0.17), 0xf3e6cf, r=0.012, seg=2)
 for x in (-0.71, 0.71):
     rbox('montant', (0.045, 2.4, 0.38), (x, 1.2, 0), WHITE, r=0.016, seg=3, kind='wood')
     rbox('pied', (0.06, 0.06, 0.4), (x, 0.03, 0.0), OAK_D, r=0.02, seg=3, kind='wood')
@@ -97,4 +97,4 @@ rbox('boite_couv', (0.205, 0.012, 0.145), (0.52, 1.8 + 0.076, 0.05), OCHRE_D, r=
 # le pot de terre cuite sur le dessus (le feuillage retombe : Corner.tsx)
 hollow('pot', [(0.07, 0.0), (0.12, 0.16), (0.125, 0.165), (0.1, 0.165), (0.098, 0.14), (0.0001, 0.12)], (0.35, 2.45, 0.02), TERRA, seg=24)
 cyl('terre', 0.1, 0.01, (0.35, 2.45 + 0.13, 0.02), 0x5a4030, seg=20)
-save('bookcase', bake=512)
+save('bookcase', bake=512, bake_ao=0.45)

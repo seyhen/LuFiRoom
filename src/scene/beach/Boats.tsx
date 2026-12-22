@@ -7,11 +7,10 @@ import { reduceMotion, useSquash } from '../anim'
 import { LIVE } from '../Static'
 import { Part } from './deco'
 import { WATER, groundY } from './isle'
-import { WICKER, preloadBeach, useBeachModel } from './models'
+import { WICKER, useBeachModel } from './models'
 
 // Les deux barques viennent de Blender (scripts/blender/beach/rowboat.py et skiff.py, forme commune dans _boat.py) : coque à clins, intérieur
 // de bois clair, liston, membrures, deux bancs, rames, dames de nage, seau et cordage lové. Repère de la coque (proue vers +x).
-preloadBeach(['rowboat', 'skiff'])
 
 
 const slope = (x: number, z: number, ry: number, dx: number) => groundY(x + Math.cos(ry) * dx, z - Math.sin(ry) * dx)

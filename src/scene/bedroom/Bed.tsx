@@ -3,13 +3,12 @@ import { Part } from '../parts'
 import { SOFT, useBaked } from './baked'
 
 // Le lit, modelé dans Blender (scripts/blender/bedroom/bed.py, repère du monde) :
-// - bed : cadre en bois clair avec son tiroir, pieds, matelas passepoilé, tête de lit nuage, couette matelassée (4 x 5 carrés gonflés,
-//   étoiles crème, dessus à y = 0,92 : le chat s'y couche), pans qui retombent, revers roulé rose ;
-// - bedding : deux oreillers debout (lilas, rose), deux couchés, un masque de sommeil, le plaid tricoté et ses franges, le croissant
-//   de lune en peluche, un livre ouvert.
+// - bed : cadre rebondi, tiroirs à étoile, pieds boules, matelas passepoilé, tête de lit nuage d'une seule peau, couette en patchwork
+//   gonflé (dessus à y = 0,92 : le chat s'y couche) qui retombe en plis ;
+// - bedding : revers, oreillers aux coins pincés, coussin cœur, plaid à torsades et pompons, lune en peluche, masque, livre ouvert.
 preloadGlb('bedroom', ['bed', 'bedding'])
 
-/** Lit : cadre en bois clair, matelas passepoilé, tête de lit nuage, couette matelassée qui retombe, oreillers gonflés, plaid tricoté et lune en peluche. */
+/** Lit : cadre en bois clair, matelas passepoilé, tête de lit nuage, couette en patchwork qui retombe, oreillers gonflés, plaid à torsades et lune en peluche. */
 export function Bed() {
   const bed = useBaked('bed', { roughness: 0.7, clearcoat: 0.12 })
   const bedding = useBaked('bedding', SOFT, true)

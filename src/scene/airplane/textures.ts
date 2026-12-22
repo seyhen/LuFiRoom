@@ -124,6 +124,13 @@ export const mapTex = canvasTex(512, 384, (x) => {
   x.textAlign = 'right'; x.fillText('05:42 restantes', 494, 364)
 })
 
+/** Le nom de la compagnie sur la porte du chariot de service (fond transparent). 4 : 1. */
+export const trolleyNameTex = canvasTex(256, 64, (x) => {
+  x.clearRect(0, 0, 256, 64)
+  x.fillStyle = '#31407c'; x.textAlign = 'center'; x.textBaseline = 'middle'
+  x.font = '900 46px "Nunito", Arial, sans-serif'; x.fillText('LUFI AIR', 128, 34)
+})
+
 /** L'affiche de la route, au mur de l'office : papier crème, un planisphère simple, le tracé du vol. 3 : 4 (portrait). */
 export const posterTex = canvasTex(384, 512, (x) => {
   const r = seeded(31)

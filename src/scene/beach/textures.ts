@@ -58,13 +58,6 @@ export const juteTex = canvasTex(512, 512, (x) => {
   for (let k = 0; k < 600; k++) { x.fillStyle = `rgba(110,80,40,${r() * 0.15})`; x.fillRect(r() * 512, r() * 512, 2, 2) }
 })
 
-/** Rayures de toile (coussins, serviette de plage). */
-export function stripes(a: string, b: string, n: number, repeat: [number, number] = [1, 1]) {
-  return canvasTex(128, 128, (x) => {
-    for (let i = 0; i < n; i++) { x.fillStyle = i % 2 ? b : a; x.fillRect(0, (i * 128) / n, 128, 128 / n + 1) }
-  }, repeat)
-}
-
 /** Cannage de rotin : un tressage serré, clair et miel. */
 export const weaveTex = canvasTex(128, 128, (x) => {
   // Joints sombres, brins clairs qui alternent horizontal / vertical : un tressage, pas un damier (peu de contraste, il ne scintille pas).

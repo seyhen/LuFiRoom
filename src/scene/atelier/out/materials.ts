@@ -64,11 +64,5 @@ export const P = {
   trim: out(far(0xf4ede0, { roughness: 0.6 }), [0.9, 0.45, 0.8]),
   zinc: out(far(0xffffff, { map: zincTex, roughness: 0.38, clearcoat: 0.6, metalness: 0.15 }), [1, 0.3, 0.7]),
   zincFlat: out(far(0x8f9aa8, { roughness: 0.4, clearcoat: 0.5, metalness: 0.15 }), [1, 0.35, 0.75]),
-  iron: out(far(0x26262c, { roughness: 0.4, clearcoat: 0.5 }), [0.5, 0.6, 0.9]),
-  plaster: out(far(0xe6c9a4, { roughness: 0.85 }), [0.9, 0.45, 0.8]),
-  pot: out(far(0xc7703e, { roughness: 0.6 }), [0.9, 0.45, 0.85]),
   dormerGlass: out(far(0x5a6a80, { roughness: 0.15, clearcoat: 1, emissive: 0xffc888, emissiveIntensity: 0 })),
-  leaf: out(far(0x5a9a68, { roughness: 0.6 }), [0.7, 0.45, 0.85]),
-  geranium: out(far(0xe0586e, { roughness: 0.5, clearcoat: 0.3 })),
-  antenna: out(far(0x9aa2ae, { roughness: 0.35, clearcoat: 0.6 })),
 }

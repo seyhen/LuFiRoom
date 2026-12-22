@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { PlaneGeometry, RepeatWrapping, type Material } from 'three'
-import { Part, cyl, noRay, orient, rbox, type V3 } from '../../parts'
+import { PlaneGeometry, RepeatWrapping } from 'three'
+import { Part, noRay, rbox } from '../../parts'
 import { O } from './materials'
 
 /** Une travée-étage de la texture de façade : 3 travées × 3 étages = 6,9 × 7,8 m. */
@@ -57,61 +57,6 @@ export function Block({ x0, x1, z0, z1, top, b, parapet = true, shift = 0 }: Blo
           ))}
         </>
       )}
-    </group>
-  )
-}
-
-/** Un rectangle de fer (palier, limon) ; les barreaux d'une rambarde. */
-function Rail({ a, b, m = O.steel, r = 0.016 }: { a: V3; b: V3; m?: Material; r?: number }) {
-  const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(...d)
-  const mid: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
-  return <Part geo={cyl(r, r, len, 6)} m={m} p={mid} rotation={orient(d)} castShadow={false} />
-}
-
-/**
- * L'escalier de secours sur la façade de notre immeuble (côté +z) : un palier sous chaque fenêtre de deux travées, une rambarde,
- * des volées en zigzag de l'un à l'autre, l'échelle rabattue au bas.
- */
-export function FireEscape({ x0, x1, z, top }: { x0: number; x1: number; z: number; top: number }) {
-  const DEPTH = 0.62
-  const levels = [0, 1, 2].map((j) => top - j * 2.6 - 2.12)
-  return (
-    <group>
-      {levels.map((y, j) => {
-        const zc = z + DEPTH / 2
-        return (
-          <group key={j}>
-            <Part geo={rbox(x1 - x0, 0.04, DEPTH, 0.01)} m={O.steel} p={[(x0 + x1) / 2, y, zc]} castShadow={false} />
-            {/* la rambarde : main courante, lisse basse, barreaux */}
-            {[0.95, 0.45].map((hh) => <Rail key={hh} a={[x0, y + hh, z + DEPTH]} b={[x1, y + hh, z + DEPTH]} r={hh > 0.5 ? 0.022 : 0.014} />)}
-            {Array.from({ length: Math.round((x1 - x0) / 0.3) + 1 }, (_, i) => {
-              const x = x0 + i * ((x1 - x0) / Math.round((x1 - x0) / 0.3))
-              return <Rail key={i} a={[x, y, z + DEPTH]} b={[x, y + 0.95, z + DEPTH]} r={0.011} />
-            })}
-            {[x0, x1].map((x) => <Rail key={x} a={[x, y + 0.95, z + 0.04]} b={[x, y + 0.95, z + DEPTH]} r={0.016} />)}
-            {/* deux consoles sous le palier */}
-            {[x0 + 0.2, x1 - 0.2].map((x) => <Part key={x} geo={rbox(0.04, 0.04, DEPTH, 0.01)} m={O.steel} p={[x, y - 0.25, zc]} rotation-x={-0.6} castShadow={false} />)}
-            {/* la volée vers le palier du dessous, en zigzag */}
-            {j < levels.length - 1 && (() => {
-              const ya = y, yb = levels[j + 1], xa = j % 2 ? x0 + 0.35 : x1 - 0.35, xb = j % 2 ? x1 - 0.9 : x0 + 0.9
-              const n = 9, zs = z + DEPTH * 0.55
-              return (
-                <group>
-                  {[zs - 0.2, zs + 0.2].map((zz) => <Rail key={zz} a={[xa, ya, zz]} b={[xb, yb, zz]} r={0.022} />)}
-                  {Array.from({ length: n }, (_, k) => {
-                    const t = (k + 0.5) / n
-                    return <Part key={k} geo={rbox(0.12, 0.025, 0.4, 0.008)} m={O.steel} p={[xa + (xb - xa) * t, ya + (yb - ya) * t, zs]} castShadow={false} />
-                  })}
-                  <Rail a={[xa, ya + 0.9, zs + 0.22]} b={[xb, yb + 0.9, zs + 0.22]} r={0.016} />
-                </group>
-              )
-            })()}
-          </group>
-        )
-      })}
-      {/* l'échelle rabattue sous le dernier palier */}
-      {[-0.18, 0.18].map((dx) => <Rail key={dx} a={[x0 + 0.6 + dx, levels[2] - 1.6, z + 0.5]} b={[x0 + 0.6 + dx, levels[2], z + 0.5]} r={0.016} />)}
-      {Array.from({ length: 6 }, (_, k) => <Rail key={k} a={[x0 + 0.42, levels[2] - 0.2 - k * 0.27, z + 0.5]} b={[x0 + 0.78, levels[2] - 0.2 - k * 0.27, z + 0.5]} r={0.011} />)}
     </group>
   )
 }

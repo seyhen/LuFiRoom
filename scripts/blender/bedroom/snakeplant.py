@@ -41,6 +41,6 @@ for i, (h, w, a, tilt, r) in enumerate(BLADES):
         wave = math.sin(x / 0.03 + y / 0.045 * 2 + i) * 0.5 + 0.5
         band = (y / 0.28 + 0.35 * math.sin(x / 0.05 + i)) % 1.0
         return 0x2f7d5c if band < 0.55 else (0x78be90 if wave > 0.5 else 0x5fae80)
-    flat_shape('lame', blade_outline(w, h), [], T, 0x2f7d5c, pos=g.p((0, 0, 0)), rot=rot, bevel=0.008, kind='leather', cuts=2, bend=bend, paint=paint)
+    flat_shape('lame', blade_outline(w, h), [], T, 0x2f7d5c, pos=g.p((0, 0, 0)), rot=rot, bevel=0.008, kind='leather', cuts=1, bend=bend, paint=paint)
     flat_shape('lame_liseré', blade_outline(w + 0.018, h + 0.014), [], T * 0.55, 0xe9d27a, pos=g.p((0, -0.006, 0)), rot=rot, bevel=0.004, kind='leather', cuts=1, bend=bend)
 finish('snakeplant', 256)

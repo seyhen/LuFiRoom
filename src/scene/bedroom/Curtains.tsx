@@ -1,21 +1,23 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { PlaneGeometry, TorusGeometry, type Mesh } from 'three'
+import { PlaneGeometry, type Mesh } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { TAU, approach } from '../../math'
-import { M } from '../materials'
-import { Batch, Part, SPH, cyl, type Item } from '../parts'
+import { preloadGlb } from '../glb'
+import { Part } from '../parts'
 import { reduceMotion } from '../anim'
 import { B } from './materials'
+import { useVerts } from './baked'
+
+preloadGlb('bedroom', ['curtainrod'])
 
 // Deux rideaux de chaque côté de la fenêtre, tenus par des embrasses : plis, tringle, anneaux. Ils ondulent quand la fenêtre est ouverte
 // et un peu quand le ventilo souffle.
 const TOP = 3.95, H = 1.75, PINCH = 2.85, NX = 44, NY = 16
-const Z = -2.955
+// devant l'encadrement de la fenêtre (son avant est en z = -2,93), plis compris
+const Z = -2.86
 // x0 : bord extérieur ; dir : vers l'intérieur (+1 vers la droite) ; w : largeur au repos.
 const PANELS = [{ x0: -0.5, dir: 1, w: 0.68, mat: B.curtain }, { x0: 3.17, dir: -1, w: 0.6, mat: B.curtain }]
-const ring = new TorusGeometry(0.045, 0.01, 6, 14)
-const RINGS: Item[] = PANELS.flatMap(({ x0, dir, w }) => Array.from({ length: 7 }, (_, i): Item => ({ p: [x0 + dir * ((i + 0.5) / 7) * w, TOP + 0.01, -2.93], s: 1, r: [0, Math.PI / 2, 0] })))
 
 function panelGeo(w: number, dir: number, x0: number) {
   const g = new PlaneGeometry(1, 1, NX, NY), p = g.attributes.position
@@ -35,6 +37,7 @@ function panelGeo(w: number, dir: number, x0: number) {
 
 /** La tringle, les anneaux, les deux rideaux et leurs embrasses. */
 export function Curtains() {
+  const rod = useVerts('curtainrod')
   const meshes = useRef<(Mesh | null)[]>([])
   const panels = useMemo(() => PANELS.map(({ w, dir, x0 }) => panelGeo(w, dir, x0)), [])
   const sway = useRef(0)
@@ -57,20 +60,10 @@ export function Curtains() {
   })
   return (
     <>
-      <Part geo={cyl(0.022, 0.022, 3.85, 10)} m={M.plum} p={[1.42, TOP + 0.04, -2.93]} rotation-z={Math.PI / 2} castShadow={false} />
-      {[-0.5, 3.35].map((x) => (
-        <Part key={x} geo={SPH} m={M.butter} scale={0.05} p={[x, TOP + 0.04, -2.93]} castShadow={false} />
-      ))}
-      <Batch geo={ring} m={M.plum} items={RINGS} />
+      {/* la tringle, ses étoiles, les anneaux et les embrasses à glands (scripts/blender/bedroom/wallbits.py) */}
+      <Part geo={rod} m={B.plush} castShadow={false} />
       {panels.map(({ g }, i) => (
         <mesh key={i} ref={(m) => void (meshes.current[i] = m)} geometry={g} material={PANELS[i].mat} castShadow />
-      ))}
-      {/* embrasses : un lien crème et une boule beurre, à la hauteur du pincement */}
-      {PANELS.map(({ x0, dir }, i) => (
-        <group key={i}>
-          <Part geo={SPH} m={M.butter} scale={0.045} p={[x0 + dir * 0.26, PINCH - 0.03, -2.9]} castShadow={false} />
-          <Part geo={SPH} m={M.cream} scale={[0.05, 0.015, 0.05]} p={[x0 + dir * 0.26, PINCH + 0.015, -2.92]} castShadow={false} />
-        </group>
       ))}
     </>
   )

@@ -7,12 +7,11 @@ import { Part, cyl, rbox } from '../parts'
 import { Candle } from '../objects/Candle'
 import { B } from './materials'
 import { Vessel, innerR } from '../igloo/Vessel'
-import { Scallop, Whelk } from './Corner'
-import { WICKER, WOODY, preloadBeach, useBeachModel } from './models'
+import { V, WICKER, WOODY, useBeachGeo, useBeachModel } from './models'
 
-// La table basse (plateau de bois flotté, pieds tournés, entretoise de corde) et le coin de repos (pouf de maille, coussins de sol) viennent
-// de Blender (scripts/blender/beach/coffeetable.py et lounge.py) ; le bol, les verres, la bougie et le livre, qui portent la scène, restent ici.
-preloadBeach(['coffeetable', 'lounge'])
+// La table basse (plateau de bois flotté, pieds tournés, entretoise de corde), le coin de repos (pouf de maille, coussins de sol) et tout ce
+// qui est posé sur la table (bol de coquillages, livre, lunettes, citron, dessous de verre) viennent de Blender (coffeetable.py, lounge.py,
+// tabletop.py) ; les verres et la bougie, transparents ou animés, restent ici.
 
 /** Une citronnade dans un grand verre, sa paille et sa rondelle. */
 function Lemonade({ p }: { p: [number, number, number] }) {
@@ -35,6 +34,7 @@ function Lemonade({ p }: { p: [number, number, number] }) {
 export function CoffeeTable() {
   const [tableGeo, tableMat] = useBeachModel('coffeetable', WOODY)
   const [loungeGeo, loungeMat] = useBeachModel('lounge', WICKER)
+  const top = useBeachGeo('tabletop')
   return (
     <>
       <mesh material={B.jute} position={[0.35, 0.012, 0.05]} rotation-x={-Math.PI / 2} receiveShadow>
@@ -50,33 +50,10 @@ export function CoffeeTable() {
       <group position={[0.35, 0, 0.05]}>
         {/* le plateau, les pieds et l'entretoise de corde : un seul modèle */}
         <Part geo={tableGeo} m={tableMat} />
-        {/* le bol de coquillages */}
-        <Vessel p={[-0.18, 0.4, -0.05]} rt={0.17} rb={0.11} h={0.08} m={B.turquoise} inner={B.turquoise} t={0.012} />
-        <Part geo={cyl(0.1, 0.1, 0.012, 20)} m={B.sand} p={[-0.18, 0.418, -0.05]} castShadow={false} />
-        <Scallop p={[-0.24, 0.425, -0.06]} rot={0.6} />
-        <Scallop p={[-0.12, 0.43, -0.03]} m={B.shellPink} s={0.9} rot={-0.8} />
-        <Whelk p={[-0.17, 0.445, -0.13]} rot={1.2} />
-        <Scallop p={[-0.17, 0.43, 0.04]} m={B.shellPink} s={0.8} rot={2.4} />
-        <Candle position={[-0.38, 0.4, 0.12]} holder="jar" height={0.1} radius={0.035} />
-        <Lemonade p={[0.18, 0.4, -0.12]} />
-        <Lemonade p={[0.3, 0.4, 0.06]} />
-        {/* le livre, et des lunettes de soleil posées dessus */}
-        <Part geo={rbox(0.26, 0.04, 0.19, 0.01)} m={B.navy} p={[0.02, 0.42, 0.14]} rotation-y={0.35} />
-        {/* les lunettes de soleil : deux verres, le pont, les deux branches repliées dessous */}
-        <group position={[0.02, 0.452, 0.14]} rotation-y={0.35}>
-          {[-1, 1].map((s) => (
-            <group key={s}>
-              <Part geo={cyl(0.038, 0.038, 0.01, 18)} m={B.ink} p={[s * 0.045, 0, 0]} scale={[1, 1, 0.85]} castShadow={false} />
-              <Part m={B.coral} p={[s * 0.045, 0.002, 0]} rotation-x={Math.PI / 2} scale={[1, 0.85, 1]} castShadow={false}>
-                <torusGeometry args={[0.039, 0.005, 5, 18]} />
-              </Part>
-              <Part geo={rbox(0.008, 0.006, 0.075, 0.003)} m={B.coral} p={[s * 0.07, 0.012, -0.035]} rotation-y={-s * 0.5} castShadow={false} />
-            </group>
-          ))}
-          <Part m={B.coral} p={[0, 0.006, -0.012]} castShadow={false}>
-            <torusGeometry args={[0.012, 0.004, 5, 10, Math.PI]} />
-          </Part>
-        </group>
+        <Part geo={top} m={V.deco} castShadow={false} />
+        <Candle position={[-0.4, 0.392, 0.13]} holder="jar" height={0.1} radius={0.035} />
+        <Lemonade p={[0.2, 0.416, -0.13]} />
+        <Lemonade p={[0.33, 0.416, 0.06]} />
       </group>
       <CandleGlow />
       {/* un pouf corail, un gros coussin de sol */}
