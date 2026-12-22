@@ -98,13 +98,13 @@ const carSideTex = carSide(false), carGlowTex = carSide(true)
 const chaletTex = chaletFront(false), chaletGlowTex = chaletFront(true)
 
 /** Le fondu de la voie : étiré le long de x (la voie part à gauche et à droite), plus court vers l'avant. */
-const out = <T extends MeshStandardMaterial>(m: T, snow?: [number, number?, number?]) => {
+export const out = <T extends MeshStandardMaterial>(m: T, snow?: [number, number?, number?]) => {
   if (snow) snowTop(m, ...snow)
   return skyFade(m, { c: [0, 0], r0: 8, r1: 12.5, sx: 1.7, sz: 1.05 })
 }
 
 /** La voiture suivante : son toit reçoit la neige. */
-const car = <T extends MeshStandardMaterial>(m: T) => out(m, [1, 0.45, 0.85])
+export const car = <T extends MeshStandardMaterial>(m: T) => out(m, [1, 0.45, 0.85])
 
 export const meadow = meadowTex
 export const gravel = gravelTex

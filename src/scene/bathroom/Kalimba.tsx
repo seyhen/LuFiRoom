@@ -2,9 +2,10 @@ import { useRef } from 'react'
 import type { Group } from 'three'
 import { reduceMotion } from '../anim'
 import { useBeat } from '../objects/useBeat'
-import { Part, cyl, rbox, type V3 } from '../parts'
+import { Part, rbox, type V3 } from '../parts'
 import { Static } from '../Static'
 import { B } from './materials'
+import { WOODY, useBaked } from './baked'
 
 const N = 9
 /** La longueur de chaque lame : la plus longue au milieu, comme sur un vrai kalimba (les graves au centre, les aigus aux bords). */
@@ -14,10 +15,11 @@ const LEN = Array.from({ length: N }, (_, i) => 0.14 + 0.085 * (1 - Math.abs(i -
  * Le kalimba, objet « radio » de la salle de bain : un piano à pouces de noyer, posé sur une serviette pliée, sur un tabouret.
  * Une caisse creuse (table, fond, trou de résonance rond cerclé de bois sombre), un chevalet de laiton, une barre de maintien et neuf lames d'acier clair de
  * longueurs différentes qui sortent du chevalet. Sur le kick, les lames tremblent chacune à son tour et des notes s'envolent. Près du tabouret,
- * un petit sac de toile rose pour le ranger, posé au sol. `position` : le dessus de la serviette, sous l'instrument.
+ * un petit sac de toile rose pour le ranger, posé au sol (dans le modèle du tabouret). `position` : le dessus de la serviette, sous l'instrument.
  */
 export function Kalimba({ position, ry = 0 }: { position: V3; ry?: number }) {
   const tines = useRef<Group[]>([])
+  const [geo, m] = useBaked('kalimba', WOODY, 1.08)
   const { g, notes } = useBeat(position, 0.5, (on, t, pulse) => {
     tines.current.forEach((tn, i) => {
       // un frémissement qui court d'une lame à l'autre ; au repos, rien ne bouge
@@ -28,16 +30,9 @@ export function Kalimba({ position, ry = 0 }: { position: V3; ry?: number }) {
     <>
       <group ref={g} userData={{ id: 'radio' }} position={position} rotation-y={ry}>
        <group scale={1.75}>
+        {/* la caisse, la table, le trou de résonance, le chevalet, la barre et le cordon : un modèle Blender (kalimba.py) */}
         <Static>
-          {/* la caisse : une table, un fond, quatre côtés ; un trou de résonance rond, un cordon de poignet */}
-          <Part geo={rbox(0.36, 0.075, 0.27, 0.025)} m={B.kalimba} p={[0, 0.0375, 0]} />
-          <Part geo={rbox(0.345, 0.014, 0.255, 0.01)} m={B.woodLight} p={[0, 0.077, 0]} castShadow={false} />
-          <Part geo={cyl(0.05, 0.05, 0.006, 22)} m={B.ink} p={[0.08, 0.0855, 0]} castShadow={false} />
-          <Part geo={cyl(0.056, 0.056, 0.004, 22)} m={B.woodDark} p={[0.08, 0.0835, 0]} castShadow={false} />
-          {/* le chevalet et la barre de maintien, tenus par deux petites vis */}
-          <Part geo={rbox(0.022, 0.02, 0.23, 0.008)} m={B.brass} p={[-0.09, 0.094, 0]} castShadow={false} />
-          <Part geo={rbox(0.018, 0.014, 0.24, 0.006)} m={B.brassDark} p={[-0.125, 0.092, 0]} castShadow={false} />
-          {[-0.1, 0.1].map((z) => <Part key={z} geo={cyl(0.007, 0.007, 0.01, 8)} m={B.brass} p={[-0.125, 0.1, z]} castShadow={false} />)}
+          <Part geo={geo} m={m} />
         </Static>
         {/* les lames : chacune tourne autour de son appui sur le chevalet, pour trembler */}
         {LEN.map((len, i) => (
@@ -47,12 +42,6 @@ export function Kalimba({ position, ry = 0 }: { position: V3; ry?: number }) {
           </group>
         ))}
        </group>
-      </group>
-      {/* le sac de toile du kalimba, au sol près du tabouret (immobile) : un ruban de fermeture et une étiquette */}
-      <group position={[position[0] + 0.52, 0.04, position[2] + 0.36]} rotation-y={0.5}>
-        <Part geo={rbox(0.24, 0.08, 0.16, 0.04)} m={B.cloth} castShadow={false} />
-        <Part geo={cyl(0.006, 0.006, 0.2, 6)} m={B.paper} p={[0, 0.045, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-        <Part geo={rbox(0.05, 0.05, 0.012, 0.006)} m={B.paper} p={[0.04, 0.0, 0.082]} castShadow={false} />
       </group>
       <group ref={notes.group} />
     </>

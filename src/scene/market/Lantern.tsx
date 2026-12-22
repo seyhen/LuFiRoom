@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, type Group, type PointLight, type Sprite } from 'three'
 import { smooth } from '../../math'
-import { Part, SPH, cyl, noRay, rbox, type V3 } from '../parts'
+import { Part, SPH, cyl, noRay, type V3 } from '../parts'
 import { mood, reduceMotion, useSquash } from '../anim'
 import { glowTex } from '../textures'
 import { Static } from '../Static'
@@ -25,8 +25,7 @@ export function Lantern({ position }: { position: V3 }) {
   })
   return (
     <group position={position}>
-      {/* le bras de la poutre, la corde */}
-      <Part geo={rbox(0.03, 0.03, 0.4, 0.01)} m={K.woodDark} p={[0, 0, 0.2]} castShadow={false} />
+      {/* le bras de la poutre est dans le modèle de la carriole (`yatai`) */}
       <group ref={swing} position={[0, 0, 0.32]}>
         <group ref={g} userData={{ id: 'lamp' }} position={[0, -0.35, 0]}>
           <Static>

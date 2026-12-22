@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from gummy import *
 from mathutils import Matrix, Vector
 
-OUT = os.path.join(os.path.dirname(__file__), '../../../public/models/bathroom')
+OUT = os.environ.get('GLB_OUT') or os.path.join(os.path.dirname(__file__), '../../../public/models/bathroom')
 
 
 def eul(rx=0.0, ry=0.0, rz=0.0):
@@ -33,16 +33,16 @@ def rot_to(d):
     return Matrix(((x.x, y.x, z.x), (x.y, y.y, z.y), (x.z, y.z, z.z)))
 
 
-def link(name, a, b, r, color, r1=None, seg=10, bevel=0.0):
+def link(name, a, b, r, color, r1=None, seg=10, bevel=0.0, kind=None):
     """Tube de `a` à `b` ; `r` au bout a, `r1` au bout b (cône si différent)."""
     a, b = Vector(a), Vector(b)
     h = (b - a).length
-    o = cyl(name, r, h, (0, 0, 0), color, seg=seg, bevel=bevel, r_top=r if r1 is None else r1)
+    o = cyl(name, r, h, (0, 0, 0), color, seg=seg, bevel=bevel, r_top=r if r1 is None else r1, kind=kind)
     return place(o, (a + b) / 2, rot_to(b - a))
 
 
-def ball(name, r, pos, color, seg=14, sy=1.0):
-    return ell(name, (r, r * sy, r), pos, color, seg=seg)
+def ball(name, r, pos, color, seg=14, sy=1.0, kind=None):
+    return ell(name, (r, r * sy, r), pos, color, seg=seg, kind=kind)
 
 
 def band(name, R, r, y, color, pos=(0, 0, 0), seg=32, minor=8):
@@ -207,3 +207,93 @@ def lathe_p(name, prof, pos, color, seg=28, kind=None, rot=(0, 0, 0)):
 def rolled(name, pos, r, length, color, color2=None, rot=(0, 0, 0)):
     """Serviette roulée d'axe z : un boudin et une spirale de couleur sur chaque bout."""
     cyl(name, r, length, pos, color, rot=(math.pi / 2,) + (0, 0) if rot == (0, 0, 0) else rot, seg=16, bevel=0.012, kind='fabric')
+
+
+def roll(pos, r, length, color, color2, ry=0.0, band=None):
+    """Serviette roulée couchée, l'axe horizontal tourné de `ry` autour de y (ry = 0 : axe z) : un boudin d'éponge et, sur chaque bout,
+    la spirale du rouleau (un jonc de la seconde couleur), un liseré tissé si `band`."""
+    ax = Vector((math.sin(ry), 0, math.cos(ry)))
+    u = Vector((math.cos(ry), 0, -math.sin(ry)))
+    v = Vector((0, 1, 0))
+    c = Vector(pos)
+    link('rouleau', tuple(c - ax * length / 2), tuple(c + ax * length / 2), r, color, seg=18, kind='fabric')
+    for s in (-1, 1):
+        e = c + ax * s * (length / 2 + 0.002)
+        pts = spiral(u, v, e, r * 0.15, r * 0.82, 0.4, 1.8, n=14)
+        sweep('spirale', pts, max(0.004, r * 0.09), color2, seg=6, sub=3, kind='fabric')
+        ell('bout', (r * 0.98, r * 0.98, 0.006), (0, 0, 0), color, seg=18, kind='fabric')
+        place(_objs_last(), tuple(c + ax * s * (length / 2 - 0.002)), Matrix.Rotation(ry, 3, 'Y'))
+    if band is not None:
+        link('liseré', tuple(c + ax * (length * 0.18)), tuple(c + ax * (length * 0.28)), r * 1.025, band, seg=18, kind='fabric')
+
+
+def _objs_last():
+    import gummy
+    return gummy._objs[-1]
+
+
+# ---- feuillages (la salle de bain) : des feuilles épaisses et rondes, orientées par une direction et un « dessus »
+def frame_of(d, up=(0, 1, 0)):
+    """Matrice (repère three) : y le long de d, z vers le dessus de la feuille (au plus près de `up`), x sur le côté."""
+    y = Vector(d).normalized()
+    u = Vector(up)
+    if abs(y.dot(u.normalized())) > 0.98:
+        u = Vector((1, 0, 0))
+    x = y.cross(u).normalized()
+    z = x.cross(y).normalized()
+    return Matrix(((x.x, y.x, z.x), (x.y, y.y, z.y), (x.z, y.z, z.z)))
+
+
+def paddle(base, d, L, W, color, rib=None, th=0.008, seg=16, kind=None):
+    """Une feuille ovale épaisse qui part de `base` dans la direction `d` (longueur L, largeur W), sa nervure centrale."""
+    M = frame_of(d)
+    dv = Vector(d).normalized()
+    c = Vector(base) + dv * L / 2
+    place(ell('feuille', (W / 2, L / 2, th), (0, 0, 0), color, seg=seg, kind=kind), tuple(c), M)
+    if rib is not None:
+        n = M.col[2]
+        link('nervure', tuple(Vector(base) + dv * L * 0.08 + n * th * 0.7), tuple(Vector(base) + dv * L * 0.9 + n * th * 0.7), max(0.003, th * 0.45), rib, seg=5)
+    return M
+
+
+def monstera_leaf(base, d, L, W, color, rib, th=0.009):
+    """Une feuille de monstera : un limbe central étroit, trois lobes de chaque côté séparés par des fentes, deux oreilles en cœur à la base."""
+    M = frame_of(d)
+    dv, xv, nv = Vector(d).normalized(), M.col[0], M.col[2]
+    b = Vector(base)
+    place(ell('limbe', (W * 0.2, L / 2, th), (0, 0, 0), color, seg=14), tuple(b + dv * L / 2), M)
+    for s in (-1, 1):
+        for k, t in enumerate((0.3, 0.52, 0.74)):
+            a = math.radians(62 - k * 12)
+            ldir = dv * math.cos(a) + xv * s * math.sin(a)
+            ll = W * (0.5 - k * 0.07)
+            c = b + dv * L * t + ldir * ll * 0.5
+            place(ell('lobe', (L * 0.11, ll / 2, th * 0.95), (0, 0, 0), color, seg=12), tuple(c), frame_of(ldir, tuple(nv)))
+        odir = -dv * 0.4 + xv * s
+        place(ell('oreille', (L * 0.09, W * 0.16, th * 0.95), (0, 0, 0), color, seg=12), tuple(b + dv * L * 0.1 + odir.normalized() * W * 0.14), frame_of(odir, tuple(nv)))
+    link('nervure', tuple(b + nv * th * 0.7), tuple(b + dv * L * 0.92 + nv * th * 0.7), max(0.003, th * 0.4), rib, seg=5)
+    return M
+
+
+def frond(base, d, L, color, color2, pairs=9, w=0.05, droop=0.5):
+    """Une fronde de fougère : un rachis arqué qui retombe (sweep) et des paires de folioles plates de part et d'autre."""
+    dv = Vector(d).normalized()
+    pts = []
+    for k in range(6):
+        t = k / 5
+        p = Vector(base) + dv * L * t + Vector((0, 1, 0)) * L * (0.35 * t - droop * t * t)
+        pts.append(tuple(p))
+    sweep('rachis', pts, 0.004, color2, seg=5, sub=3)
+    P = [Vector(p) for p in pts]
+    for j in range(pairs):
+        t = (j + 1) / (pairs + 1)
+        f = t * 5
+        i = min(4, int(f))
+        p = P[i].lerp(P[i + 1], f - i)
+        tan = (P[i + 1] - P[i]).normalized()
+        side = tan.cross(Vector((0, 1, 0))).normalized()
+        ll = w * (1.0 - 0.6 * t)
+        for s in (-1, 1):
+            ldir = (side * s + tan * 0.5).normalized()
+            o = rbox('foliole', (ll * 0.45, ll, 0.006), (0, 0, 0), color if (j + (s > 0)) % 2 else color2, r=0.0, seg=1)
+            place(o, tuple(p + ldir * ll * 0.5), frame_of(ldir))

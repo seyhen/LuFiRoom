@@ -151,8 +151,10 @@ function ContextGuard({ onRestored }: { onRestored: () => void }) {
 function Ready() {
   const frames = useRef(0), get = useThree((s) => s.get), gl = useThree((s) => s.gl), scene = useThree((s) => s.scene), camera = useThree((s) => s.camera)
   // Tous les shaders de la pièce se compilent d'un coup, en parallèle (là où le navigateur sait), au lieu de l'un après l'autre à la première image.
+  // `compile` et pas `compileAsync` : celui-ci interroge ensuite chaque matériau toutes les 10 ms, et plantait (`isReady` d'undefined) quand on
+  // changeait de pièce avant la fin, le matériau étant déjà libéré ; personne n'attend son résultat.
   useEffect(() => {
-    void gl.compileAsync(scene, camera).catch(() => {})
+    gl.compile(scene, camera)
   }, [gl, scene, camera])
   // Pont de développement (retiré du build) : `window.__lofi.three()` rend la scène, le rendu et la caméra, pour compter les tracés et inspecter les maillages.
   if (import.meta.env.DEV) ((window as unknown as { __lofi?: Record<string, unknown> }).__lofi ??= {}).three = get

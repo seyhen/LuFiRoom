@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, CatmullRomCurve3, Euler, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, SpriteMaterial, TorusGeometry, TubeGeometry, Vector3 } from 'three'
+import { AdditiveBlending, CatmullRomCurve3, Euler, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, SpriteMaterial, TubeGeometry, Vector3 } from 'three'
 import { smooth } from '../../../math'
 import { mood, reduceMotion } from '../../anim'
 import { Static } from '../../Static'
@@ -14,7 +14,7 @@ import { OutdoorPrecip } from '../../objects/OutdoorPrecip'
 import { GlowPoints } from '../../objects/GlowPoints'
 import { market } from '../../../rooms/market'
 import { F as ZF, Z, Zakkyo } from './Zakkyo'
-import { S as SM, STALLS, Stall, stallLanterns } from './Stalls'
+import { S as SM, STALLS, Stall, StallsModel, stallLanterns } from './Stalls'
 import { Yagura } from './Yagura'
 import { Street, StreetPuddles } from './Street'
 
@@ -69,7 +69,6 @@ const M = {
   steel: Z.steel,
   dark: Z.dark,
   lantern: skyFade(far(0xe0402e, { roughness: 0.6, emissive: 0xff5a2a, emissiveIntensity: 0.15 }), F),
-  scooter: skyFade(far(0x8ad8c0, { roughness: 0.3, clearcoat: 0.8 }), F),
   stool: skyFade(far(0xe04a5a, { roughness: 0.4, clearcoat: 0.6 }), F),
   umbrella: skyFade(snowTop(far(0xf4c040, { roughness: 0.6, side: 2 }), 1, 0.4, 0.8), F),
   glow: new SpriteMaterial({ map: glowTex, color: 0xff7a50, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending }),
@@ -78,41 +77,6 @@ const M = {
 /** Les guirlandes de lanternes, tendues le long des façades voisines (jamais devant la pièce) : [départ, arrivée]. */
 const STRINGS: [V3, V3][] = [[[-3.55, 3.0, 3.9], [-3.55, 2.8, 9.4]], [[3.9, 3.0, -4.82], [10.2, 2.8, -4.82]]]
 const sagAt = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 0.45 * Math.sin(Math.PI * t), a[2] + (b[2] - a[2]) * t]
-
-/** Le scooter garé, sur sa béquille : carénage menthe, tablier, plancher, selle, coffre arrière, guidon chromé et rétroviseurs,
- *  phare, garde-boue, deux petites roues. Le dehors ne projette pas d'ombre (deux tracés de moins par matériau). */
-const WHEEL = new TorusGeometry(0.16, 0.07, 10, 20)
-function Scooter({ p, ry }: { p: V3; ry: number }) {
-  return (
-    <group position={p} rotation-y={ry}>
-      {[-0.42, 0.42].map((x) => <Part key={x} geo={WHEEL} m={M.dark} p={[x, 0.22, 0]} castShadow={false} />)}
-      {[-0.42, 0.42].map((x) => <Part key={`j${x}`} geo={cyl(0.07, 0.07, 0.15, 12)} m={M.steel} p={[x, 0.22, 0]} rotation-x={Math.PI / 2} castShadow={false} />)}
-      {/* la coque arrière, le tablier, le plancher entre les deux */}
-      <Part geo={SPH} m={M.scooter} p={[-0.22, 0.47, 0]} scale={[0.38, 0.2, 0.2]} castShadow={false} />
-      <Part geo={SPH} m={M.scooter} p={[0.36, 0.58, 0]} scale={[0.1, 0.36, 0.18]} rotation-z={-0.25} castShadow={false} />
-      <Part geo={rbox(0.5, 0.06, 0.26, 0.03)} m={M.dark} p={[0.06, 0.3, 0]} castShadow={false} />
-      {/* le garde-boue avant sur la roue */}
-      <Part geo={new TorusGeometry(0.2, 0.05, 8, 16, Math.PI * 0.8)} m={M.scooter} p={[0.42, 0.24, 0]} rotation-z={Math.PI * 0.1} castShadow={false} />
-      {/* la selle, le coffre arrière */}
-      <Part geo={rbox(0.4, 0.08, 0.2, 0.04)} m={M.dark} p={[-0.24, 0.69, 0]} castShadow={false} />
-      <Part geo={rbox(0.24, 0.18, 0.26, 0.06)} m={M.scooter} p={[-0.56, 0.78, 0]} castShadow={false} />
-      <Part geo={rbox(0.2, 0.02, 0.22, 0.01)} m={M.steel} p={[-0.56, 0.68, 0]} castShadow={false} />
-      {/* la colonne de direction, le guidon et ses poignées, les deux rétroviseurs, le phare */}
-      <Part geo={cyl(0.025, 0.025, 0.3, 8)} m={M.steel} p={[0.46, 0.84, 0]} rotation-z={-0.25} castShadow={false} />
-      <Part geo={cyl(0.02, 0.02, 0.5, 6)} m={M.steel} p={[0.5, 0.98, 0]} rotation-x={Math.PI / 2} castShadow={false} />
-      {[-1, 1].map((s) => <Part key={s} geo={cyl(0.03, 0.03, 0.1, 8)} m={M.dark} p={[0.5, 0.98, s * 0.26]} rotation-x={Math.PI / 2} castShadow={false} />)}
-      {[-1, 1].map((s) => (
-        <group key={`m${s}`} position={[0.48, 1.0, s * 0.17]}>
-          <Part geo={cyl(0.008, 0.008, 0.14, 5)} m={M.steel} p={[0, 0.07, 0]} castShadow={false} />
-          <Part geo={SPH} m={M.steel} p={[0, 0.15, 0]} scale={[0.02, 0.04, 0.04]} castShadow={false} />
-        </group>
-      ))}
-      <Part geo={SPH} m={M.steel} p={[0.55, 0.9, 0]} scale={[0.04, 0.06, 0.06]} castShadow={false} />
-      {/* la béquille */}
-      <Part geo={cyl(0.012, 0.012, 0.22, 5)} m={M.steel} p={[-0.05, 0.13, 0.1]} rotation-x={0.4} castShadow={false} />
-    </group>
-  )
-}
 
 function Evening() {
   useFrame(() => {
@@ -205,7 +169,7 @@ export function Surroundings() {
         <RoofSign k={7} at={[-6.0, 4.6, 7.0]} s={1.3} />
         {/* les guirlandes le long des façades */}
         {wires.map((g, i) => <Part key={i} geo={g} m={M.dark} castShadow={false} />)}
-        <Scooter p={[4.6, WALK, -3.7]} ry={0.2} />
+        <StallsModel />
         {STALLS.map((st, i) => <Stall key={i} {...st} />)}
         <Street />
       </Static>

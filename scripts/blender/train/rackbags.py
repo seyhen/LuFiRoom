@@ -52,4 +52,18 @@ for s in (-1, 1):
     ell('noeud_b', (0.04, 0.02, 0.012), (1.05 + s * 0.05, 0.19, 0.21), GOLD, rot=(0, 0, s * 0.6), seg=8, kind='fabric')
 cyl('sticker', 0.06, 0.01, (1.05 + 0.205 * math.sin(0.96), 0.14, 0.205 * math.cos(0.96)), 0xe2b25a, rot=(PI2, 0.96, 0), seg=18, kind='fabric')
 ell('bouton', (0.03, 0.022, 0.03), (1.05, 0.39, 0), GOLD, seg=10, kind='metal')
+# le filet lui-même (passe 2) : deux tringles de laiton à embouts, quatre consoles en volute vissées au mur, et le filet de cordes tendu entre
+for z in (-0.12, 0.12):
+    cyl('tringle', 0.02, 3.0, (0, 0, z), BRASS, rot=(0, 0, PI2), seg=12, kind='metal')
+    for x in (-1.5, 1.5):
+        ell('embout', (0.03, 0.03, 0.03), (x, 0, z), BRASS, seg=10, kind='metal')
+for x in (-1.4, -0.45, 0.45, 1.4):
+    rbox('platine', (0.08, 0.14, 0.02), (x, 0.06, -0.175), BRASS, r=0.01, seg=2, kind='metal')
+    tube('console', [(x, 0.1, -0.17), (x, 0.06, -0.08), (x, 0.0, 0.0), (x, -0.02, 0.12)], 0.013, BRASS, seg=6)
+    tube('console_jambe', [(x, -0.08, -0.17), (x, -0.04, -0.12), (x, 0.0, -0.12)], 0.011, BRASS, seg=6)
+for k in range(5):
+    z = -0.1 + k * 0.05
+    cyl('corde', 0.006, 2.98, (0, -0.012 - 0.01 * math.sin(math.pi * k / 4), z), 0xc9a06a, rot=(0, 0, PI2), seg=5, kind='knit')
+for k in range(31):
+    cyl('corde_t', 0.005, 0.24, (-1.48 + k * 0.0987, -0.018, 0), 0xc9a06a, rot=(PI2, 0, 0), seg=5, kind='knit')
 print('rackbags', export(OUT + 'rackbags.glb', bake=BK(256), normal=0.5, pattern=0.35))

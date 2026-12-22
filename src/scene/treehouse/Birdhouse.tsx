@@ -1,21 +1,16 @@
-import { useMemo, useRef } from 'react'
+import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { approach, smooth } from '../../math'
-import { rb } from './box'
-import { SPH_MID as SPH } from '../igloo/spheres'
-import { Part, cyl, noRay, type V3 } from '../parts'
+import { Part, type V3 } from '../parts'
 import { LIVE, Static } from '../Static'
 import { mood, reduceMotion, useSquash } from '../anim'
-import { T } from './materials'
-import { FUR, robinGeo } from './Creatures'
+import { WOOD, useBaked } from './baked'
 
-const W = 0.24, H = 0.3, D = 0.22 // largeur (z), hauteur des murs, profondeur (x)
+const H = 0.3, D = 0.22 // hauteur des murs, profondeur (x) de la boîte
 /** Le nichoir est un peu plus grand que nature : il se lit de loin. Son dos touche la branche (voir TreehouseScene). */
 export const BH_S = 1.5
-/** La distance du centre de la branche au centre du nichoir, dans le repère du nichoir. */
-const LIMB_D = 0.21
 
 /**
  * Le nichoir cloué sur la seconde branche, au-dessus du hamac : une boîte peinte vert sauge, son toit à deux pans de bois blond, le
@@ -25,9 +20,10 @@ const LIMB_D = 0.21
  */
 export function Birdhouse({ position, ry = 0 }: { position: V3; ry?: number }) {
   const g = useRef<Group>(null!), bird = useRef<Group>(null!), head = useRef<Group>(null!)
-  const robin = useMemo(robinGeo, [])
+  const robin = useBaked('robin', { roughness: 0.8, clearcoat: 0.05, sheen: 0.4 }, 1.04)
   const st = useRef({ next: 3, song: 0, show: 1 - mood.night })
   useSquash('birdhouse', g)
+  const { geo, m } = useBaked('birdhouse', WOOD, 1.06)
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05), s = st.current, store = useStore.getState(), on = isActive(store, 'birdhouse')
     // il chante toutes les sept à quinze secondes tant que les oiseaux (le son « dehors ») se font entendre
@@ -45,60 +41,20 @@ export function Birdhouse({ position, ry = 0 }: { position: V3; ry?: number }) {
     bird.current.rotation.z = h * 0.22 + Math.sin(s.song * 40) * 0.03 * s.song
     head.current.scale.setScalar(1 + h * 0.06)
   })
-  const roofA = Math.atan2(0.11, W / 2)
   return (
     <group ref={g} userData={{ id: 'birdhouse' }} position={position} rotation-y={ry}>
      <group scale={BH_S}>
       <Static>
-        {/* la planche de dos, plus haute que la boîte, et les deux colliers de fil de fer autour de la branche */}
-        <Part geo={rb(0.03, H + 0.32, W - 0.04, 0.012)} m={T.plank} p={[-D / 2 - 0.015, H / 2 + 0.02, 0]} />
-        {[0.02, H + 0.05].map((y) => (
-          <Part key={y} m={T.iron} p={[-LIMB_D, y, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-            <torusGeometry args={[0.105, 0.007, 6, 20]} />
-          </Part>
-        ))}
-        {/* la boîte peinte, le liseré crème du bas */}
-        <Part geo={rb(D, H, W, 0.025)} m={T.cushion2} p={[0, H / 2, 0]} />
-        <Part geo={rb(D + 0.02, 0.03, W + 0.02, 0.01)} m={T.linen} p={[0, 0.015, 0]} castShadow={false} />
-        {/* le pignon de devant : un triangle (une boîte tournée), sous le toit */}
-        <Part geo={rb(0.02, 0.12, 0.12, 0.01)} m={T.cushion2} p={[D / 2 - 0.02, H + 0.0, 0]} rotation-x={Math.PI / 4} castShadow={false} />
-        {/* le toit à deux pans, qui déborde, et son faîtage */}
-        {[-1, 1].map((k) => (
-          <Part key={k} geo={rb(D + 0.1, 0.025, W / 2 + 0.07, 0.01)} m={T.terracotta} p={[0, H + 0.06, k * (W / 4 + 0.025)]} rotation-x={k * roofA} />
-        ))}
-        <Part geo={cyl(0.016, 0.016, D + 0.12, 8)} m={T.ridge} p={[0, H + 0.1, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-        {/* le trou d'envol (son ombre, son bord clair), le perchoir */}
-        <mesh material={T.iron} position={[D / 2 + 0.004, H * 0.66, 0]} rotation-y={Math.PI / 2} raycast={noRay}>
-          <circleGeometry args={[0.045, 20]} />
-        </mesh>
-        <Part m={T.linen} p={[D / 2 + 0.004, H * 0.66, 0]} rotation-y={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.047, 0.007, 6, 20]} />
-        </Part>
-        <Part geo={cyl(0.009, 0.009, 0.12, 6)} m={T.plankDark} p={[D / 2 + 0.06, H * 0.36, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-        {/* des brins de paille qui dépassent du trou : on y niche */}
-        <Part geo={cyl(0.009, 0.009, 0.11, 4)} m={T.dried} p={[D / 2 + 0.03, H * 0.62, 0.02]} rotation={[0.4, 0, 1.2]} castShadow={false} />
-        <Part geo={cyl(0.009, 0.009, 0.09, 4)} m={T.dried} p={[D / 2 + 0.025, H * 0.6, -0.02]} rotation={[-0.5, 0, 1.4]} castShadow={false} />
-        {/* la soucoupe de graines, suspendue sous la boîte par trois ficelles */}
-        <group position={[0.02, -0.2, 0]}>
-          <Part geo={cyl(0.1, 0.08, 0.03, 18)} m={T.terracotta} />
-          <Part geo={cyl(0.085, 0.085, 0.01, 18)} m={T.dried} p={[0, 0.02, 0]} castShadow={false} />
-          {[0, 2.1, 4.2].map((a) => (
-            <Part key={a} geo={cyl(0.009, 0.009, 0.21, 4)} m={T.twine} p={[Math.cos(a) * 0.06, 0.12, Math.sin(a) * 0.06]} rotation={[Math.sin(a) * 0.28, 0, -Math.cos(a) * 0.28]} castShadow={false} />
-          ))}
-        </group>
+        {/* la planche de dos et ses colliers de fil de fer, la boîte peinte, le toit de bardeaux, le trou d'envol, le perchoir, la paille,
+            la mangeoire : le modèle Blender `birdhouse` */}
+        <Part geo={geo} m={m} />
       </Static>
       {/* le rouge-gorge, sur le perchoir, tourné vers la cabane */}
       <group position={[D / 2 + 0.08, H * 0.36 + 0.012, 0]} userData={LIVE}>
         <group ref={bird} rotation-y={-0.5}>
           <group ref={head}>
-            <mesh geometry={robin} material={FUR} castShadow />
+            <mesh geometry={robin.geo} material={robin.m} castShadow />
           </group>
-          {[-1, 1].map((k) => (
-            <group key={k}>
-              <mesh geometry={SPH} material={T.eye} scale={0.0085} position={[0.083, 0.142, k * 0.03]} />
-              <mesh geometry={SPH} material={T.glint} scale={0.0028} position={[0.09, 0.146, k * 0.032]} />
-            </group>
-          ))}
         </group>
       </group>
      </group>

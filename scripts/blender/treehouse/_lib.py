@@ -125,3 +125,44 @@ class Grp:
     def r(self, rot=(0, 0, 0)):
         e = (self.M @ Euler(rot, 'XYZ').to_matrix()).to_euler('XYZ')
         return (e.x, e.y, e.z)
+
+
+def e3(x=0.0, y=0.0, z=0.0):
+    """Une rotation de three (ordre XYZ intrinsèque : Rx·Ry·Rz) en Euler pour `rot=` de gummy (ordre de Blender)."""
+    M = Euler((x, 0, 0), 'XYZ').to_matrix() @ Euler((0, y, 0), 'XYZ').to_matrix() @ Euler((0, 0, z), 'XYZ').to_matrix()
+    e = M.to_euler('XYZ')
+    return (e.x, e.y, e.z)
+
+
+def orient(d):
+    """Rotation qui couche l'axe y d'une pièce le long du vecteur d (comme `orient` de parts.tsx)."""
+    return basis_euler(d)
+
+
+def rod(name, a, b, r, color, seg=8, kind=None, r2=None):
+    """Un cylindre plein de a à b (repère three), bouts arrondis par un léger biseau."""
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    return cyl(name, r, d.length, tuple((a + b) / 2), color, rot=basis_euler(tuple(d)), seg=seg, r_top=r2, kind=kind)
+
+
+def sag(a, b, s, n=14):
+    """Points d'une corde qui pend de a à b avec la flèche s."""
+    return [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n - s * 4 * (i / n) * (1 - i / n), a[2] + (b[2] - a[2]) * i / n) for i in range(n + 1)]
+
+
+def leaf(name, p, rot, w, l, color, thick=0.006, vein=None, lobes=0, n=7):
+    """Une feuille épaisse : contour ovale (ou lobé comme le chêne si `lobes`), pied en p, pointe vers +y local avant rotation `rot` (Euler de gummy).
+    `vein` : couleur de la nervure, peinte au milieu."""
+    pts = []
+    for i in range(n * 2):
+        t = i / (n * 2) * 2 * math.pi
+        y = (1 - math.cos(t)) / 2 * l
+        x = math.sin(t) * w / 2 * (max(0.0, math.sin(math.pi * y / l)) ** 0.7 if l else 1)
+        if lobes:
+            x *= 0.78 + 0.22 * abs(math.cos(y / l * math.pi * lobes))
+        pts.append((x, y))
+    paint = None
+    if vein is not None:
+        paint = lambda x, y, z: vein if abs(x) < w * 0.05 else color
+    return flat_shape(name, pts, [], thick, color, pos=p, rot=rot, bevel=0, cuts=1, bend=lambda x, y: 0.12 * (x * x) / max(w, 1e-3) * 4 - 0.02 * y, paint=paint)

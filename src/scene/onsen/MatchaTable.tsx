@@ -1,38 +1,31 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { BackSide, CylinderGeometry, DoubleSide, Quaternion, Vector3, type BufferGeometry, type Group, type Mesh } from 'three'
+import { Quaternion, Vector3, type BufferGeometry, type Group, type Mesh } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { Vessel, innerR } from '../igloo/Vessel'
 import { isActive, useStore } from '../../state/store'
 import { TAU, approach, lerp } from '../../math'
 import { gummy } from '../materials'
-import { Part, SPH, cyl, rbox } from '../parts'
+import { Part, SPH, cyl } from '../parts'
 import { reduceMotion, useSquash } from '../anim'
 import { Static } from '../Static'
 import { O } from './materials'
-import { lathe } from './turned'
+import { preloadGlb } from '../glb'
+import { LACQUER, useBaked } from './baked'
+
+preloadGlb('onsen', ['matcha'])
 
 /** La table de pierre du matcha, dans la cour de devant : son pied au sol (la table, le plateau, le bol, le fouet et la louche). */
 export const MATCHA = { x: -0.55, z: 1.95, top: 0.44 }
 const tea = gummy(0x6f9a3c, { roughness: 0.4, clearcoat: 0.9 })
-const lacquer = gummy(0x34201e, { roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 })
 
 const froth = gummy(0xb4d878, { roughness: 0.9, clearcoat: 0.05 })
-const celadonIn = O.celadon.clone()
-celadonIn.side = BackSide
-// la louche : un seul matériau à double face (paroi dehors et dedans), sans ombre, pour ne coûter qu'un tracé
-const bambooLadle = O.bambooDry.clone()
-bambooLadle.side = DoubleSide
-const LADLE_CUP = new CylinderGeometry(0.052, 0.045, 0.08, 18, 1, true)
-// la mise en place : un grand plateau laqué sur la table, le bol (échelle S) un peu à gauche, le fouet couché et la boîte à thé à droite
-// la table de pierre, tournée dans un seul bloc : un pied évasé en patte de lion, un fût galbé à anneau, un plateau rond à chant arrondi
-const TABLE_BASE = lathe([[0.0, 0], [0.31, 0], [0.33, 0.015], [0.3, 0.05], [0.22, 0.09], [0.17, 0.14], [0.15, 0.2], [0.162, 0.25], [0.2, 0.3], [0.2, 0.33], [0.0, 0.33]], 28)
-const TABLE_TOP = lathe([[0.0, 0.0], [0.5, 0.0], [0.545, 0.012], [0.556, 0.035], [0.55, 0.06], [0.52, 0.07], [0.0, 0.07]], 40)
-const S = 1.7, BX = -0.14, TRAY = 0.04, TOP = MATCHA.top + TRAY
+// le bol (échelle S) posé sur le fond du plateau laqué de matcha.py (0,024 au-dessus de la pierre)
+const S = 1.7, BX = -0.14, TOP = MATCHA.top + 0.024
 // le bol (repère du bol, avant l'échelle 1,4) : rayon en haut, en bas, hauteur de la panse ; le thé à 70 % de sa hauteur
 const BOWL = { rt: 0.13, rb: 0.075, h: 0.1 }
 const TEA_Y = 0.02 + BOWL.h * 0.7
-const TEA_R = innerR(BOWL.rt, BOWL.rb, BOWL.h, BOWL.h * 0.7, 0.008) - 0.002
+// le rayon intérieur du bol de matcha.py à la hauteur du thé (paroi de (0,068 ; 0,03) à (0,121 ; 0,121)), moins un jeu
+const TEA_R = 0.068 + ((TEA_Y - 0.03) / 0.091) * 0.053 - 0.003
 const REST_Y = 0.055
 const REST_X = (0.2 - BX) / S, REST_Z = -0.12
 // les dents du fouet : chacune part de la ligature, s'écarte en bulbe puis se recourbe vers la pointe (deux segments)
@@ -60,6 +53,7 @@ const TINES = (() => {
  */
 export function MatchaTable() {
   const g = useRef<Group>(null!), whisk = useRef<Group>(null!), foam = useRef<Mesh>(null!), st = useRef({ k: 0, a: 0, foam: 0.15 })
+  const { geo, m } = useBaked('matcha', LACQUER)
   useSquash('whisk', g)
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05), s = st.current, on = isActive(useStore.getState(), 'whisk')
@@ -75,28 +69,11 @@ export function MatchaTable() {
   return (
     <group ref={g} userData={{ id: 'whisk' }} position={[MATCHA.x, 0, MATCHA.z]}>
       <Static>
-        {/* la table : un fût de pierre et un plateau rond */}
-        <Part geo={TABLE_BASE} m={O.stone[1]} />
-        <Part geo={TABLE_TOP} m={O.stone[0]} p={[0, MATCHA.top - 0.07, 0]} />
-        {/* de la mousse au pied, côté nord, et une feuille d'érable tombée sur le plateau */}
-        <Part geo={SPH} m={O.moss} scale={[0.16, 0.04, 0.12]} p={[-0.2, 0.02, -0.2]} rotation-y={0.5} castShadow={false} />
-        {/* le plateau laqué, son fond de laque rouge, la boîte à thé (corps et couvercle) */}
-        <Part geo={rbox(0.88, TRAY, 0.5, 0.02)} m={lacquer} p={[0, MATCHA.top + TRAY / 2, 0]} castShadow={false} />
-        <group position={[0.35, MATCHA.top + TRAY, -0.04]}>
-          <Part geo={cyl(0.052, 0.05, 0.07, 18)} m={lacquer} p={[0, 0.035, 0]} castShadow={false} />
-          <Part geo={cyl(0.056, 0.056, 0.022, 18)} m={O.ceramic} p={[0, 0.081, 0]} castShadow={false} />
-        </group>
-        {/* le bol ouvert : un pied, la panse évasée (dehors céladon, dedans plus clair), le bord, et le thé dedans, sous le bord */}
+        {/* la table de pierre, le plateau laqué, la boîte à thé, le bol de céladon ouvert, le repose-fouet, le chakin, la cuillère, la louche :
+            un modèle Blender (scripts/blender/onsen/matcha.py) ; le thé dans le bol reste ici */}
+        <Part geo={geo} m={m} />
         <group position={[BX, TOP, 0]} scale={S}>
-          <Part geo={cyl(0.06, 0.06, 0.02, 16)} m={O.ceramic} p={[0, 0.01, 0]} castShadow={false} />
-          <Vessel p={[0, 0.02, 0]} rt={BOWL.rt} rb={BOWL.rb} h={BOWL.h} m={O.celadon} inner={celadonIn} t={0.008} />
           <Part geo={cyl(TEA_R, TEA_R, 0.006, 26)} m={tea} p={[0, TEA_Y, 0]} castShadow={false} />
-        </group>
-        {/* la louche de bambou (hishaku) posée sur la pierre, devant le plateau : godet ouvert (un tronçon de bambou), long manche, bout qui touche la table */}
-        <group position={[-0.26, MATCHA.top, 0.36]} rotation-y={0.12}>
-          <Part geo={LADLE_CUP} m={bambooLadle} p={[0, 0.04, 0]} castShadow={false} />
-          <Part geo={cyl(0.045, 0.045, 0.008, 18)} m={bambooLadle} p={[0, 0.004, 0]} castShadow={false} />
-          <Part geo={cyl(0.011, 0.009, 0.5, 8)} m={bambooLadle} p={[0.29, 0.035, 0]} rotation-z={-(Math.PI / 2 + 0.1)} castShadow={false} />
         </group>
       </Static>
       <group position={[BX, TOP, 0]} scale={S}>

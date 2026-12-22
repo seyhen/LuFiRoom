@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, BufferAttribute, CatmullRomCurve3, CircleGeometry, Color, Euler, Matrix4, MeshBasicMaterial, Quaternion, TubeGeometry, Vector3, type Mesh, type Sprite } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { smooth } from '../../math'
-import { Part, SPH, cyl, noRay, rbox, type V3 } from '../parts'
+import { Part, SPH, cyl, noRay, type V3 } from '../parts'
 import { mood, reduceMotion } from '../anim'
 import { glowTex } from '../textures'
 import { LIVE } from '../Static'
@@ -11,15 +11,10 @@ import { Steam } from '../objects/Steam'
 import { K } from './materials'
 import { YATAI } from './Yatai'
 import { Bicycle } from './Bicycle'
-import { Bonsai } from './Bonsai'
 import { Crates } from './Crates'
 import { useBaked } from './baked'
 import { turn } from '../igloo/turned'
 
-// la poubelle d'acier : une paroi à trois nervures, un bord roulé ; son couvercle bombé à poignée
-const canR = (y: number) => 0.208 + 0.04 * (y / 0.7) + [0.15, 0.32, 0.49].reduce((a, c) => a + 0.013 * Math.max(0, 1 - Math.abs(y - c) / 0.025), 0)
-const CAN = turn([[0, 0], [0.19, 0], ...Array.from({ length: 36 }, (_, i): [number, number] => [canR(0.01 + (i / 35) * 0.69), 0.01 + (i / 35) * 0.69]), [0.232, 0.705], [0.22, 0.7], [0, 0.7]], 28)
-const CAN_LID = turn([[0, 0], [0.262, 0], [0.268, 0.01], [0.256, 0.024], [0.2, 0.036], [0.08, 0.048], [0.04, 0.054], [0.036, 0.066], [0, 0.07]], 28)
 // le verre de bière : évasé, un pied épais, la mousse au bord
 const GLASS = turn([[0, 0], [0.036, 0], [0.036, 0.014], [0.04, 0.02], [0.046, 0.12], [0.044, 0.122], [0.0001, 0.122]], 20)
 
@@ -111,50 +106,17 @@ function Grill() {
           </group>
         ))}
       </group>
-      {[[-0.85, 2.55, 0.3], [0.45, 2.45, -0.4]].map(([x, z, r], i) => (
-        <group key={i} position={[x, 0, z]} rotation-y={r}>
-          {/* une caisse à bouteilles retournée : l'âme sombre entre deux ceintures, quatre montants, le fond devenu siège, la poignée creuse */}
-          <Part geo={rbox(0.38, 0.26, 0.28, 0.02)} m={K.iron} p={[0, 0.17, 0]} castShadow={false} />
-          {[0.035, 0.31].map((y) => <Part key={y} geo={rbox(0.42, 0.07, 0.32, 0.02)} m={i ? K.red : K.yellow} p={[0, y, 0]} />)}
-          {[-0.19, 0.19].flatMap((x2) => [-0.14, 0.14].map((z2) => <Part key={`${x2}${z2}`} geo={rbox(0.06, 0.3, 0.06, 0.015)} m={i ? K.red : K.yellow} p={[x2, 0.17, z2]} castShadow={false} />))}
-          <Part geo={rbox(0.42, 0.03, 0.32, 0.012)} m={i ? K.red : K.yellow} p={[0, 0.355, 0]} castShadow={false} />
-          <Part geo={rbox(0.36, 0.014, 0.26, 0.006)} m={K.iron} p={[0, 0.375, 0]} castShadow={false} />
-          {[-1, 1].map((sx) => <Part key={sx} geo={rbox(0.012, 0.05, 0.12, 0.004)} m={K.iron} p={[sx * 0.215, 0.31, 0]} castShadow={false} />)}
-        </group>
-      ))}
     </>
   )
 }
 
-/** Le bonsaï du soir, une poubelle d'acier et ses sacs noués. */
-function Greenery() {
-  return (
-    <>
-      <Bonsai position={[2.7, 0, 2.2]} />
-      <group position={[-1.6, 0, -2.7]}>
-        <Part geo={CAN} m={K.steel} />
-        <Part geo={CAN_LID} m={K.steelDark} p={[0, 0.7, 0]} />
-        <Part m={K.steelDark} p={[0, 0.775, 0]} rotation-y={0.4} castShadow={false}>
-          <torusGeometry args={[0.04, 0.008, 6, 12]} />
-        </Part>
-        {/* les deux anses latérales et une étiquette orange de tri, d'un côté */}
-        {[-1, 1].map((sx) => (
-          <Part key={sx} m={K.steelDark} p={[sx * 0.246, 0.5, 0]} rotation-y={Math.PI / 2} castShadow={false}>
-            <torusGeometry args={[0.04, 0.008, 6, 12, Math.PI]} />
-          </Part>
-        ))}
-        <Part geo={rbox(0.13, 0.16, 0.012, 0.004)} m={K.yellow} p={[0.0, 0.4, 0.238]} castShadow={false} />
-        {/* les sacs, du côté libre de la poubelle (à droite et devant) : plus contre le distributeur */}
-        {[[0.4, 0.18, -0.02], [0.12, 0.14, 0.34]].map(([x, y, z], i) => (
-          <group key={i} position={[x, y, z]}>
-            <Part geo={SPH} m={K.iron} scale={[0.2, 0.17, 0.18]} />
-            <Part geo={SPH} m={K.iron} scale={[0.04, 0.05, 0.04]} p={[0.02, 0.19, 0]} castShadow={false} />
-            <Part geo={cyl(0.012, 0.03, 0.06, 6)} m={K.iron} p={[0.02, 0.24, 0]} rotation-z={0.4} castShadow={false} />
-          </group>
-        ))}
-      </group>
-    </>
-  )
+/**
+ * Ce qui est posé sur le pavé, en un seul modèle Blender (`props`, repère du monde) : la poubelle et ses sacs, le bonsaï, le tréteau et la cuve de la
+ * pêche aux poissons rouges, les pieds et les perches des nobori, les deux caisses retournées près du tonneau, le cadre de la plaque d'égout.
+ */
+function Props() {
+  const [geo, m] = useBaked('props', { roughness: 0.45, clearcoat: 0.5 })
+  return <Part geo={geo} m={m} />
 }
 
 const catenary = (a: V3, b: V3, sag: number, n: number): V3[] =>
@@ -212,7 +174,7 @@ export function Street() {
       <Puddles />
       <Bicycle position={[-2.4, 0, -0.45]} />
       <Crates />
-      <Greenery />
+      <Props />
       <Grill />
       <Festoon />
     </>

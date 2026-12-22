@@ -1,12 +1,16 @@
 import { useEffect, useMemo } from 'react'
 import { Color, NoColorSpace, type MeshPhysicalMaterialParameters } from 'three'
-import { preloadGlb, useGlbSkin } from '../glb'
+import { preloadGlb, useGlbSkin, useNightGlow } from '../glb'
 import { skin } from '../materials'
 
 // Les modèles Blender de la cabane perchée (scripts/blender/treehouse/*.py → public/models/treehouse/*.glb, voir docs/BLENDER.md) : le
 // modèle donne la forme et la texture cuite, le matériau gummy reste celui du moteur. Tout ce qui bouge ou joue un son (le banjo qui
 // rebondit, le hamac qui se balance, les cordes qui vibrent) reste dans le TSX autour du modèle.
-const NAMES = ['hammock', 'cushions', 'fernpot', 'bookcrate', 'stump', 'banjo', 'chest', 'ladder', 'picnic']
+const NAMES = [
+  'hammock', 'cushions', 'fernpot', 'bookcrate', 'stump', 'banjo', 'chest', 'ladder', 'picnic',
+  'frame', 'oakbits', 'lemonade', 'birdhouse', 'jars', 'telescope', 'lantern', 'kit', 'basket', 'porch', 'planter', 'herbs',
+  'nest', 'bridge', 'tire', 'squirrel', 'squirreltail', 'owl', 'owlhead', 'robin',
+]
 preloadGlb('treehouse', NAMES)
 
 /**
@@ -23,12 +27,14 @@ export function useBaked(name: string, o: MeshPhysicalMaterialParameters = {}, l
         map.colorSpace = NoColorSpace
         map.needsUpdate = true
       }
-      return skin({ map, normalMap, vertexColors: !map, color: new Color(lift, lift, lift), ...o })
+      // la nuit, le modèle luit doucement de sa propre texture : vu de dos par rapport aux bocaux, il ne tombe pas au noir
+      return skin({ map, normalMap, vertexColors: !map, color: new Color(lift, lift, lift), emissive: 0xffffff, emissiveMap: map, ...o })
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [map, normalMap, lift],
   )
   useEffect(() => () => m.dispose(), [m])
+  useNightGlow(m)
   return { geo, m }
 }
 

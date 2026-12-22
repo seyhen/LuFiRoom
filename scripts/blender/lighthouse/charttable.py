@@ -1,6 +1,8 @@
 """La table à cartes du gardien et son tabouret : plateau de chêne à filet de laiton, quatre pieds tournés (bille, fuseau, bagues),
 tablier à planches, tiroir à bouton de laiton, traverses basses et planche sur laquelle sont roulées trois cartes marines ; le tabouret
-rond à assise de cuir bombée cloutée, trois pieds évasés et leur cerclage. Origine : le centre de la table au sol ; le tabouret est à
+rond à assise de cuir bombée cloutée, trois pieds évasés et leur cerclage. Seconde passe : les instruments sur la carte (compas à pointes
+sèches, boussole dans sa boîte de chêne, loupe, presse-papier de laiton), la pile de livres de bord, le berceau et le trois-mâts de la
+bouteille (le verre reste dans le TSX), le mug d'émail et son thé. Origine : le centre de la table au sol ; le tabouret est à
 (0,05 ; 0 ; 1,1) comme dans la scène. Le plateau est à y = 1,0 (la carte, les instruments et la lampe restent dans le TSX)."""
 from _lib import *
 reset()
@@ -40,4 +42,45 @@ for i in range(3):
     a = i / 3 * TAU + 0.4
     tube('pied_t', [(SX + math.cos(a) * 0.25, 0.0, SZ + math.sin(a) * 0.25), (SX + math.cos(a) * 0.2, 0.3, SZ + math.sin(a) * 0.2), (SX + math.cos(a) * 0.18, 0.48, SZ + math.sin(a) * 0.18)], [0.036, 0.028, 0.034], OAK_D, seg=10, kind='wood')
 torus('cerclage', 0.205, 0.014, (SX, 0.22, SZ), OAK_D, seg=28, minor=6, kind='wood')
-save('charttable', bake=256, normal=0.4, pattern=0.25, bake_ao=0.5)
+# ——— seconde passe : ce qui est posé sur la carte (la carte, plan peint, est à TOP + 0,006 dans le TSX)
+C = TOP + 0.008
+lathe('presse', [(0.0001, 0), (0.045, 0), (0.048, 0.01), (0.04, 0.04), (0.02, 0.055), (0.025, 0.07), (0.0001, 0.075)], (0.32, C, 0.24), BRASS, seg=16, kind='metal')
+with grp((-0.2, C + 0.008, 0.1), ry=0.5):
+    for s in (-1, 1):
+        cyl('branche', 0.008, 0.26, (s * 0.045, 0, 0), BRASS_D, r_top=0.004, rot=(0, 0, PI2 - s * 0.16), seg=8, kind='metal')
+    cyl('charniere', 0.02, 0.016, (-0.17, 0.004, 0), BRASS, seg=12, bevel=0.004, kind='metal')
+with grp((0.3, C, -0.14), ry=0.2):
+    rbox('boite', (0.24, 0.05, 0.24), (0, 0.025, 0), OAK_D, r=0.018, seg=3, kind='wood')
+    cyl('cuvette', 0.095, 0.03, (0, 0.05, 0), BRASS, seg=24, bevel=0.008, kind='metal')
+    cyl('rose', 0.08, 0.006, (0, 0.064, 0), 0xf4ecd6, seg=24)
+    for k in range(4):
+        rbox('rumb', (0.006, 0.003, 0.14 if k % 2 == 0 else 0.1), (0, 0.068, 0), NAVY_D, r=0.001, seg=1, rot=(0, k * PI / 4, 0))
+    rbox('aiguille', (0.012, 0.004, 0.13), (0, 0.072, 0), RED, r=0.002, seg=1, rot=(0, 0.7, 0))
+    ell('pivot', (0.01, 0.006, 0.01), (0, 0.075, 0), BRASS_D, seg=8, kind='metal')
+    rbox('couvercle', (0.24, 0.02, 0.24), (0, 0.15, -0.13), OAK, r=0.01, seg=2, rot=(-1.25, 0, 0), kind='wood')
+with grp((-0.42, C + 0.01, -0.18), ry=-0.5):
+    torus('loupe', 0.06, 0.01, (0, 0, 0), BRASS, seg=24, minor=6, kind='metal')
+    cyl('lentille', 0.055, 0.008, (0, 0, 0), 0xcfe0ea, seg=20)
+    lathe('manche', [(0.0001, 0.06), (0.012, 0.06), (0.016, 0.1), (0.013, 0.16), (0.0001, 0.17)], (0, 0, 0), OAK_D, rot=(0, 0, -PI2), seg=10, kind='wood')
+for i, (w, h, c) in enumerate(((0.36, 0.045, NAVY), (0.32, 0.04, RED), (0.34, 0.04, LEATHER))):
+    with grp((-0.66, C + 0.022 + i * 0.043, -0.2), ry=i * 0.2 - 0.1):
+        rbox('livre', (w, h, 0.24), (0, 0, 0), c, r=0.012, seg=3, kind='leather')
+        rbox('tranche', (w - 0.02, h - 0.014, 0.23), (0.008, 0, 0), 0xf0e6cc, r=0.005, seg=1, kind='fabric')
+with grp((0.6, C, -0.27), ry=0.4):
+    for x in (-0.08, 0.08):
+        prism('berceau', [(-0.03, 0), (0.03, 0), (0.03, 0.04), (0.012, 0.055), (-0.012, 0.055), (-0.03, 0.04)], 0.11, (x, 0, 0), OAK_D, r=0.008, rot=(0, PI2, 0), kind='wood')
+    rbox('socle_b', (0.26, 0.02, 0.06), (0, 0.01, 0), OAK, r=0.008, seg=2, kind='wood')
+    # le trois-mâts, dans la bouteille (axe x, centre à y 0,11)
+    ell('mer', (0.12, 0.012, 0.05), (0, 0.06, 0), 0x3a6a9c, seg=12)
+    rbox('coque', (0.12, 0.026, 0.035), (-0.01, 0.078, 0), NAVY, r=0.012, seg=2)
+    for k, x in enumerate((-0.05, -0.01, 0.03)):
+        cyl('mat', 0.003, 0.1 - k * 0.01, (x, 0.13, 0), OAK_D, seg=4)
+        rbox('voile', (0.006, 0.05 - k * 0.006, 0.045), (x, 0.13, 0), CREAM, r=0.002, seg=1)
+    cyl('bouchon', 0.026, 0.03, (0.25, 0.11, 0), OAK_P, rot=(0, 0, PI2), seg=10, bevel=0.005, kind='wood')
+with grp((0.45, C, 0.3)):
+    lathe('mug', [(0.0001, 0), (0.045, 0), (0.05, 0.095), (0.053, 0.1), (0.046, 0.1), (0.042, 0.01), (0.0001, 0.01)], (0, 0, 0), 0x3a6a9c, seg=20)
+    torus('bord', 0.0505, 0.004, (0, 0.099, 0), CREAM, seg=20, minor=4)
+    cyl('the', 0.043, 0.006, (0, 0.075, 0), 0x9a5a2a, seg=16)
+    torus('anse', 0.03, 0.009, (0.06, 0.05, 0), 0x3a6a9c, rot=(PI2, 0, 0), seg=12, minor=5)
+    ell('eclat', (0.012, 0.008, 0.004), (-0.02, 0.06, 0.046), 0x1c2430, seg=6)
+save('charttable', bake=512, normal=0.4, pattern=0.25, bake_ao=0.5)

@@ -15,7 +15,6 @@ export const BOGIES = [-2.6, 2.45]
 export const RAILS = [1.63, -1.77]
 /** La vitesse du train (m/s) : la voie défile (`out/Line.tsx`) et les roues tournent à la même vitesse. */
 export const SPEED = 1.6
-const WHEELS = { iron: T.iron, steel: T.steel, gold: T.gold }
 
 /**
  * La caisse de la voiture-lits : le socle prend la livrée bleu nuit et son filet doré, avec des roues et des tampons qui
@@ -32,7 +31,7 @@ export function TrainShell() {
         <planeGeometry args={[6.4, 6.4]} />
       </mesh>
       {/* les bogies sur les deux files de rails */}
-      {BOGIES.map((bx) => <Bogie key={bx} x={bx} rails={RAILS} m={WHEELS} spin={bx > 0} speed={SPEED} />)}
+      {BOGIES.map((bx) => <Bogie key={bx} x={bx} spin={bx > 0} speed={SPEED} />)}
       {/* les tampons, au bout de la voiture, plus écartés que les rails : ils ne cachent pas les roues */}
       {[-2.47, 2.33].map((z) => (
         <group key={z} position={[3.42, -0.3, z]} rotation-z={Math.PI / 2}>

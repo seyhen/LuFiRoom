@@ -1,7 +1,9 @@
-import { PlaneGeometry } from 'three'
+import { useEffect, useMemo } from 'react'
+import { NoColorSpace, PlaneGeometry } from 'three'
+import { useGlbSkin, useNightGlow } from '../../glb'
 import { far } from '../../materials'
 import { canvasTex } from '../../paint'
-import { Part, SPH, cyl, noRay, rbox, type V3 } from '../../parts'
+import { Part, SPH, noRay, type V3 } from '../../parts'
 import { skyFade } from '../../outdoor'
 import { F } from './Zakkyo'
 
@@ -58,86 +60,38 @@ const signGeo = (k: number) => {
 }
 const SIGN_GEO = WORDS.map((_, k) => signGeo(k))
 
-function Goods({ kind }: { kind: Food }) {
-  if (kind === 'takoyaki') {
-    return (
-      <>
-        {/* la plaque ronde et ses alvéoles, les boulettes dorées, un plat de pâte et le pique */}
-        <Part geo={rbox(0.8, 0.06, 0.4, 0.02)} m={S.iron} p={[-0.2, 0.86, 0.0]} />
-        {[0, 1, 2, 3, 4].flatMap((i) => [0, 1].map((j) => <Part key={`${i}${j}`} geo={SPH} m={i % 2 ? S.takoyaki : S.batter} scale={0.05} p={[-0.5 + i * 0.15, 0.92, -0.08 + j * 0.16]} castShadow={false} />))}
-        <Part geo={rbox(0.26, 0.08, 0.2, 0.02)} m={S.steel} p={[0.45, 0.89, 0.05]} castShadow={false} />
-        <Part geo={rbox(0.22, 0.012, 0.16, 0.005)} m={S.batter} p={[0.45, 0.935, 0.05]} castShadow={false} />
-        <Part geo={cyl(0.006, 0.006, 0.3, 5)} m={S.woodPale} p={[0.0, 0.95, 0.2]} rotation-z={Math.PI / 2} castShadow={false} />
-      </>
-    )
-  }
-  if (kind === 'yakitori') {
-    return (
-      <>
-        {/* le gril au charbon de bois : caisson noir, braises, brochettes en rang */}
-        <Part geo={rbox(1.0, 0.16, 0.28, 0.03)} m={S.iron} p={[0, 0.9, 0.05]} />
-        <Part geo={rbox(0.9, 0.012, 0.2, 0.004)} m={S.coals} p={[0, 0.985, 0.05]} castShadow={false} />
-        {Array.from({ length: 9 }, (_, i) => (
-          <group key={i} position={[-0.4 + i * 0.1, 1.0, 0.05]}>
-            <Part geo={cyl(0.006, 0.006, 0.36, 5)} m={S.woodPale} rotation-x={Math.PI / 2} castShadow={false} />
-            {[-0.1, -0.03, 0.04, 0.11].map((z) => <Part key={z} geo={SPH} m={S.meat} scale={[0.028, 0.026, 0.028]} p={[0, 0.012, z]} castShadow={false} />)}
-          </group>
-        ))}
-      </>
-    )
-  }
-  if (kind === 'taiyaki') {
-    return (
-      <>
-        {/* le moule à poissons et la pile de taiyaki dorés */}
-        <Part geo={rbox(0.7, 0.06, 0.36, 0.02)} m={S.iron} p={[-0.25, 0.86, 0.0]} />
-        {[0, 1, 2].map((i) => (
-          <group key={i} position={[-0.45 + i * 0.2, 0.92, 0]}>
-            <Part geo={SPH} m={S.taiyaki} scale={[0.085, 0.03, 0.04]} castShadow={false} />
-            <Part geo={SPH} m={S.taiyaki} scale={[0.03, 0.02, 0.04]} p={[0.1, 0, 0]} castShadow={false} />
-          </group>
-        ))}
-        <Part geo={rbox(0.28, 0.1, 0.22, 0.02)} m={S.cream} p={[0.4, 0.9, 0.05]} castShadow={false} />
-        {[0, 1].map((i) => <Part key={i} geo={SPH} m={S.taiyaki} scale={[0.07, 0.025, 0.035]} p={[0.4, 0.97 + i * 0.05, 0.05]} rotation-z={i * 0.3} castShadow={false} />)}
-      </>
-    )
-  }
-  return (
-    <>
-      {/* la marmite d'oden, compartiments de bouillon ambré, œufs, radis blancs, tofu */}
-      <Part geo={rbox(0.9, 0.2, 0.5, 0.03)} m={S.steel} p={[0, 0.9, 0.0]} />
-      <Part geo={rbox(0.82, 0.01, 0.42, 0.004)} m={S.broth} p={[0, 1.0, 0.0]} castShadow={false} />
-      {[-0.28, 0, 0.28].flatMap((x) => [-0.1, 0.1].map((z, j) => <Part key={`${x}${z}`} geo={SPH} m={(x + j) % 0.5 ? S.white : S.taiyaki} scale={[0.05, 0.035, 0.05]} p={[x, 1.015, z]} castShadow={false} />))}
-      <Part geo={cyl(0.012, 0.012, 0.3, 5)} m={S.woodPale} p={[0.3, 1.0, 0.0]} rotation-z={0.5} castShadow={false} />
-    </>
-  )
-}
-
 /** Un étal de rue, face à +z : comptoir, quatre montants, auvent à rayures, noren, enseigne, deux lanternes, et ce qu'on y cuit. `p` est le sol. */
 export function Stall({ p, ry = 0, kind }: { p: V3; ry?: number; kind: Food }) {
   const k = WORDS.findIndex(([f]) => f === kind)
   return (
     <group position={p} rotation-y={ry}>
-      {/* le comptoir de bois et son plateau */}
-      <Part geo={rbox(1.5, 0.78, 0.8, 0.04)} m={S.wood} p={[0, 0.39, 0]} castShadow={false} />
-      <Part geo={rbox(1.58, 0.05, 0.88, 0.02)} m={S.woodPale} p={[0, 0.8, 0.0]} castShadow={false} />
-      {[-0.7, 0.7].flatMap((x) => [-0.38, 0.38].map((z) => <Part key={`${x}${z}`} geo={cyl(0.025, 0.025, 1.9, 6)} m={S.wood} p={[x, 0.95, z]} castShadow={false} />))}
-      {/* l'auvent incliné, rayé rouge et crème, et sa frange */}
-      <Part geo={rbox(1.7, 0.05, 1.0, 0.02)} m={S.red} p={[0, 1.95, 0.02]} rotation-x={0.12} castShadow={false} />
-      {[-0.68, -0.34, 0, 0.34, 0.68].map((x) => <Part key={x} geo={rbox(0.17, 0.052, 1.02, 0.01)} m={S.cream} p={[x + 0.17, 1.95, 0.02]} rotation-x={0.12} castShadow={false} />)}
-      {[-0.6, -0.2, 0.2, 0.6].map((x, i) => <Part key={x} geo={rbox(0.3, 0.32, 0.012, 0.005)} m={i % 2 ? S.red : S.indigo} p={[x, 1.7, 0.5]} castShadow={false} />)}
+      {/* le comptoir, les montants, l'auvent, les noren, le caisson de l'enseigne, les culots des lanternes et ce qu'on y cuit sont dans le
+          modèle Blender `stalls` (les cinq étals et le scooter, `StallsModel`) ; ici l'enseigne peinte et le papier des lanternes */}
       <mesh geometry={SIGN_GEO[k]} material={S.sign} position={[0, 1.37, 0.46]} raycast={noRay} />
-      <Part geo={rbox(0.96, 0.3, 0.03, 0.01)} m={S.iron} p={[0, 1.37, 0.44]} castShadow={false} />
-      {/* deux lanternes de papier rouges aux coins de l'auvent */}
       {[-0.7, 0.7].map((x) => (
-        <group key={x} position={[x, 1.78, 0.42]}>
-          <Part geo={cyl(0.004, 0.004, 0.1, 4)} m={S.iron} p={[0, 0.1, 0]} castShadow={false} />
-          <Part geo={SPH} m={S.lantern} scale={[0.1, 0.13, 0.1]} castShadow={false} />
-          <Part geo={cyl(0.045, 0.045, 0.016, 10)} m={S.iron} p={[0, 0.12, 0]} castShadow={false} />
-          <Part geo={cyl(0.045, 0.045, 0.016, 10)} m={S.iron} p={[0, -0.12, 0]} castShadow={false} />
-        </group>
+        <Part key={x} geo={SPH} m={S.lantern} scale={[0.1, 0.13, 0.1]} p={[x, 1.78, 0.42]} castShadow={false} />
       ))}
-      <Goods kind={kind} />
     </group>
   )
+}
+
+/** Les cinq étals et le scooter garé : un seul modèle Blender cuit (`stalls`, repère du monde), fondu dans le ciel comme le reste du dehors. */
+export function StallsModel() {
+  const [geo, m] = useOutModel('stalls')
+  return <Part geo={geo} m={m} castShadow={false} />
+}
+
+/** Un modèle cuit du dehors : texture et normal map cuites, matériau léger fondu dans le ciel (`skyFade`), lueur de sa propre couleur la nuit. */
+export function useOutModel(name: string) {
+  const { geo, map, normalMap } = useGlbSkin('market', name)
+  const m = useMemo(() => {
+    if (map && map.colorSpace !== NoColorSpace) {
+      map.colorSpace = NoColorSpace
+      map.needsUpdate = true
+    }
+    return skyFade(far(0xffffff, { map, normalMap, vertexColors: !map, roughness: 0.55, ...(map ? { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 } : {}) }), F)
+  }, [map, normalMap])
+  useEffect(() => () => m.dispose(), [m])
+  useNightGlow(m, 0.04, 0.3)
+  return [geo, m] as const
 }

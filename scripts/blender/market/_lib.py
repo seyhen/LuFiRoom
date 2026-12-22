@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from gummy import *
 from mathutils import Matrix, Vector
 
-OUT = os.path.join(os.path.dirname(__file__), '../../../public/models/market')
+OUT = os.environ.get('MK_OUT') or os.path.join(os.path.dirname(__file__), '../../../public/models/market')
 
 
 def eul(rx=0.0, ry=0.0, rz=0.0):
@@ -107,3 +107,51 @@ def spiral(plane_u, plane_v, c, R0, R1, a0, turns, n=7):
 
 def slat_box(name, size, pos, color, r=0.02, seg=3, kind='wood', rot=(0, 0, 0)):
     return rbox(name, size, pos, color, r=r, seg=seg, kind=kind, rot=rot)
+
+
+# ---- groupes : on construit un sous-ensemble dans son repère local, puis on le pose (repère three) avec une rotation et une échelle
+import gummy as _g
+
+
+def mark():
+    return len(_g._objs)
+
+
+def Rx(a):
+    return Matrix.Rotation(a, 3, 'X')
+
+
+def Ry(a):
+    return Matrix.Rotation(a, 3, 'Y')
+
+
+def Rz(a):
+    return Matrix.Rotation(a, 3, 'Z')
+
+
+def group(m, pos=(0, 0, 0), R3=None, scale=1.0):
+    """Déplace les pièces créées depuis `m = mark()` : échelle, puis rotation R3 (repère three), puis translation `pos`."""
+    R = R3 if R3 is not None else Matrix.Identity(3)
+    if isinstance(scale, (tuple, list)):
+        sx, sy, sz = scale
+        S = Matrix.Diagonal((sx, sz, sy, 1.0))
+    else:
+        S = Matrix.Scale(scale, 4)
+    M = Matrix.Translation(T2B @ Vector(pos)) @ (T2B @ R @ T2B.inverted()).to_4x4() @ S
+    for o in _g._objs[m:]:
+        o.matrix_basis = M @ o.matrix_basis
+
+
+def vessel(name, rb, rt, h, t, pos, color, seg=32, kind=None, lip=None, foot=0.0):
+    """Récipient ouvert tourné : paroi extérieure de rb (bas) à rt (haut), bord roulé, paroi intérieure, fond d'épaisseur t. Pied au `pos`."""
+    lip = lip if lip is not None else t * 0.8
+    p = [(0.0001, 0.0), (rb - foot, 0.0), (rb, max(foot, 0.004))]
+    for i in range(1, 7):
+        u = i / 6
+        p.append((rb + (rt - rb) * u, h * u * 0.985))
+    p += [(rt + lip * 0.4, h - lip * 0.2), (rt + lip * 0.3, h + lip * 0.5), (rt - t * 0.5, h + lip * 0.55), (rt - t, h - lip * 0.4)]
+    for i in range(5, 0, -1):
+        u = i / 6
+        p.append((rb + (rt - rb) * u - t, t + (h - t) * u * 0.97))
+    p += [(rb - t - 0.005, t + 0.004), (0.0001, t)]
+    return lathe(name, p, pos, color, seg=seg, kind=kind)

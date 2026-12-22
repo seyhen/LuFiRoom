@@ -3,9 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { approach } from '../../math'
-import { Part, SPH, cyl, rbox } from '../parts'
+import { Part, cyl, rbox } from '../parts'
 import { reduceMotion, useSquash } from '../anim'
 import { L } from './materials'
+import { WOOD_M, useBaked } from './models'
 
 /** Le baromètre : son centre sur le mur du fond. */
 export const BARO = { x: -0.55, y: 3.0 }
@@ -19,6 +20,7 @@ const needleAngle = (k: number) => -(Math.PI * 0.75 + k * Math.PI * 1.5 + Math.P
 export function Barometer() {
   const g = useRef<Group>(null!), needle = useRef<Group>(null!), k = useRef(0.5)
   useSquash('barometer', g)
+  const { geo, m } = useBaked('barometer', WOOD_M)
   useFrame(({ clock }, delta) => {
     const on = isActive(useStore.getState(), 'barometer'), t = clock.elapsedTime
     k.current = approach(k.current, on ? 0.06 : 0.5, Math.min(delta, 0.05) * (on ? 0.5 : 0.35))
@@ -27,11 +29,8 @@ export function Barometer() {
   })
   return (
     <group ref={g} userData={{ id: 'barometer' }} position={[BARO.x, BARO.y, -2.94]}>
-      {/* le cadran, sous un anneau de laiton à bords ronds */}
-      <Part geo={cyl(0.4, 0.4, 0.05, 36)} m={L.oakDark} rotation-x={Math.PI / 2} />
-      <Part m={L.brass} p={[0, 0, 0.03]}>
-        <torusGeometry args={[0.33, 0.045, 12, 44]} />
-      </Part>
+      {/* le boîtier de chêne cerclé de cordage, la lunette de laiton, le cache-pivot, l'anneau : Blender (scripts/blender/lighthouse/barometer.py) */}
+      <Part geo={geo} m={m} />
       <mesh material={L.baro} position={[0, 0, 0.034]}>
         <circleGeometry args={[0.31, 40]} />
       </mesh>
@@ -40,11 +39,6 @@ export function Barometer() {
         <Part geo={rbox(0.014, 0.24, 0.006, 0.004)} m={L.red} p={[0, 0.11, 0]} castShadow={false} />
         <Part geo={rbox(0.014, 0.06, 0.006, 0.004)} m={L.red} p={[0, -0.03, 0]} castShadow={false} />
       </group>
-      <Part geo={SPH} m={L.brass} scale={0.028} p={[0, 0, 0.058]} castShadow={false} />
-      {/* l'anneau pour l'accrocher, et son clou */}
-      <Part m={L.brassDull} p={[0, 0.46, 0.01]} castShadow={false}>
-        <torusGeometry args={[0.05, 0.009, 6, 14]} />
-      </Part>
     </group>
   )
 }

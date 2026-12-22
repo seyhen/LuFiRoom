@@ -4,7 +4,7 @@ import { preloadGlb, useGlbSkin } from '../glb'
 import { skin } from '../materials'
 
 /** Les modèles de la salle de bain faits dans Blender (scripts/blender/bathroom/*.py → public/models/bathroom/*.glb, voir docs/BLENDER.md). */
-export const BATH_MODELS = ['tub', 'sink', 'shelf', 'hamper', 'basket', 'stool', 'bathmat', 'monstera_stand', 'strelitzia_pot']
+export const BATH_MODELS = ['tub', 'sink', 'shelf', 'hamper', 'basket', 'stool', 'bathmat', 'monstera_stand', 'strelitzia_pot', 'capy_body', 'capy_head', 'capy_tub', 'kalimba', 'faucet', 'shower_head', 'shower_stall', 'window', 'sinkwall', 'cart', 'floor', 'walldeco', 'backwall', 'fern']
 preloadGlb('bathroom', BATH_MODELS)
 
 /**
@@ -33,4 +33,8 @@ export function useBaked(name: string, o: MeshPhysicalMaterialParameters = {}, l
 export const CERAMIC = { roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.2, sheen: 0 } as const
 export const TERRY = { roughness: 0.95, clearcoat: 0, sheen: 0.4 } as const
 export const WOODY = { roughness: 0.6, clearcoat: 0.2, sheen: 0 } as const
+/** Le pelage du capybara : mat, à peine satiné. */
+export const FUR = { roughness: 0.85, clearcoat: 0.05, sheen: 0.3 } as const
+/** Le laiton et le chrome : brillants, un peu métalliques. */
+export const METAL = { roughness: 0.25, metalness: 0.25, clearcoat: 0.9, clearcoatRoughness: 0.15, sheen: 0 } as const
 export const WICKER = { roughness: 0.8, clearcoat: 0.05, sheen: 0 } as const

@@ -2,11 +2,11 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { isActive, useStore } from '../../state/store'
-import { TAU, approach, smooth } from '../../math'
-import { Part, SPH, cyl, rbox } from '../parts'
+import { approach, smooth } from '../../math'
+import { Part, SPH, rbox } from '../parts'
 import { reduceMotion, useSquash } from '../anim'
-import { Static } from '../Static'
 import { T } from './materials'
+import { useTrain } from './models'
 
 /** Le guéridon de la réussite, près du fauteuil vert et du chariot à thé : son pied au sol. */
 export const CARDS = { x: 2.6, z: 1.05 }
@@ -27,6 +27,7 @@ const HOLD = 2.4 // pause quand la rangée est complète (s)
 export function CardTable() {
   const g = useRef<Group>(null!), fly = useRef<Group>(null!), landed = useRef<(Group | null)[]>([])
   const st = useRef({ t: 0, n: 0, phase: 'wait' as 'wait' | 'fly' | 'hold', done: SLOTS.length })
+  const [geo, m] = useTrain('cardtable', 'glossy')
   useSquash('cards', g)
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05), s = st.current, on = isActive(useStore.getState(), 'cards')
@@ -77,28 +78,8 @@ export function CardTable() {
   )
   return (
     <group ref={g} userData={{ id: 'cards' }} position={[CARDS.x, 0, CARDS.z]} rotation-y={-0.3}>
-      <Static>
-        {/* le guéridon : un plateau d'acajou cerclé de laiton, un fût, un trépied */}
-        <Part geo={cyl(0.34, 0.34, 0.04, 28)} m={T.mahogany} p={[0, 0.6, 0]} />
-        <Part geo={cyl(0.345, 0.345, 0.015, 28)} m={T.brass} p={[0, 0.585, 0]} castShadow={false} />
-        <Part geo={cyl(0.28, 0.28, 0.012, 28)} m={T.leaf} p={[0, TOP - 0.006, 0]} castShadow={false} />
-        <Part geo={cyl(0.03, 0.05, 0.56, 10)} m={T.mahoganyDark} p={[0, 0.3, 0]} />
-        {[0, 1, 2].map((i) => {
-          const a = (i / 3) * TAU + 0.5
-          return <Part key={i} geo={rbox(0.25, 0.04, 0.05, 0.02)} m={T.mahoganyDark} p={[Math.cos(a) * 0.12, 0.03, Math.sin(a) * 0.12]} rotation-y={-a} />
-        })}
-        {/* le talon : une pile de cartes dos bleu */}
-        <group position={[STOCK[0], TOP, STOCK[1]]}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Part key={i} geo={rbox(CW, CT, CH, 0.003)} m={T.livery} p={[(i % 2) * 0.002, CT / 2 + i * CT, 0]} rotation-y={(i - 2) * 0.03} castShadow={false} />
-          ))}
-          <Part geo={SPH} m={T.gold} scale={[0.026, 0.002, 0.04]} p={[0, 5 * CT + 0.001, 0]} castShadow={false} />
-        </group>
-        {/* les cinq colonnes : une carte dos visible en dessous de chaque carte retournée */}
-        {SLOTS.map(([x, z], i) => (
-          <Part key={i} geo={rbox(CW, CT, CH, 0.003)} m={T.livery} p={[x, TOP + CT / 2, z - 0.018]} castShadow={false} />
-        ))}
-      </Static>
+      {/* le guéridon, le tapis de jeu, le talon et les cartes de dessous, la boîte et le carnet (cardtable.py) */}
+      <Part geo={geo} m={m} />
       {/* les cartes retournées, qui se posent une à une */}
       {SLOTS.map(([x, z], i) => (
         <group key={i} ref={(r) => { landed.current[i] = r }} position={[x, TOP + CT + CT / 2, z + 0.012]}>

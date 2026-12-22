@@ -37,5 +37,17 @@ cyl('socle_bougie', 0.05, 0.01, (0.18, 1.04, 0), OAK_D, seg=16, bevel=0.003)
 # le pot rose du pothos : panse galbée et terre
 lathe_p('pot', [(0.001, 0.0), (0.06, 0.0), (0.092, 0.03), (0.105, 0.075), (0.1, 0.115), (0.108, 0.125), (0.1, 0.13), (0.09, 0.12)], (0, ys[3] + 0.017, 0), 0xf2bcc6, seg=24)
 cyl('terre', 0.09, 0.014, (0, ys[3] + 0.017 + 0.112, 0), 0x4e3a2c, seg=18)
+# le pothos du haut : une touffe de feuilles en cœur sur le pot, cinq lianes qui passent le bord et retombent devant l'étagère
+P0 = Vector((0, ys[3] + 0.017 + 0.12, 0))
+for k in range(9):
+    a = k / 9 * math.tau
+    paddle(tuple(P0 + Vector((math.cos(a) * 0.04, 0.0, math.sin(a) * 0.04))), (math.cos(a), 0.9, math.sin(a)), 0.1, 0.08, 0x58a56a if k % 2 else 0x93c978, th=0.006, seg=10)
+for j, (dx, L) in enumerate(((0.09, 0.62), (-0.07, 0.46), (0.15, 0.78), (-0.13, 0.36), (0.02, 0.55))):
+    pts = [tuple(P0), tuple(P0 + Vector((dx * 0.6, 0.02, 0.12))), tuple(Vector((dx, ys[3] + 0.03, d / 2 + 0.05))), tuple(Vector((dx * 1.1, ys[3] - L * 0.5, d / 2 + 0.07))), tuple(Vector((dx * 1.2, ys[3] - L, d / 2 + 0.06)))]
+    sweep('liane', pts, 0.004, 0x3f8a5a, seg=5, sub=4)
+    for k in range(5):
+        t = 0.3 + k * 0.17
+        q = Vector((dx * (0.9 + t * 0.3), ys[3] + 0.03 - L * (t - 0.2) / 0.8, d / 2 + 0.075))
+        paddle(tuple(q), ((-1) ** k * 0.6, -0.5, 0.7), 0.075, 0.06, 0x58a56a if (k + j) % 2 else 0x93c978, th=0.005, seg=10)
 n = export(os.path.join(OUT, 'shelf.glb'), bake=BAKE, bake_ao=0.3, normal=0.3, pattern=0.3)
 print('shelf', n, 'faces')

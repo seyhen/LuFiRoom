@@ -4,7 +4,7 @@ import { AdditiveBlending, Color, Quaternion, Vector3, type BufferGeometry, type
 import { smooth } from '../../math'
 import { gummy, skin } from '../materials'
 import { blob, cone, ell, pair } from '../blob'
-import { Part, SPH, cyl, noRay, rbox, type V3 } from '../parts'
+import { Part, SPH, cyl, noRay, type V3 } from '../parts'
 import { mood, reduceMotion, useParticles } from '../anim'
 import { glowTex, mistTex } from '../textures'
 import { LIVE, Static } from '../Static'
@@ -30,7 +30,6 @@ function Manhole({ position }: { position: V3 }) {
         <mesh material={K.manhole} position={[0, 0.014, 0]} rotation-x={-Math.PI / 2} receiveShadow>
           <circleGeometry args={[0.36, 32]} />
         </mesh>
-        <Part geo={cyl(0.385, 0.385, 0.012, 32)} m={K.steelDark} p={[0, 0.006, 0]} castShadow={false} />
       </group>
       <group ref={mist.group} />
     </>
@@ -53,9 +52,8 @@ function Blade({ position, lines, color, glow, ph, w = 0.34, h = 0.68 }: { posit
   })
   return (
     <group position={position}>
-      <Part geo={rbox(0.04, 0.04, 0.3, 0.012)} m={K.iron} p={[0, h / 2 + 0.06, -0.15]} rotation-y={Math.PI / 2} castShadow={false} />
       <group userData={LIVE}>
-        <Part geo={rbox(w + 0.06, h + 0.06, 0.06, 0.025)} m={K.iron} />
+        {/* le caisson et sa potence sont dans le modèle `facade` */}
         <mesh ref={lit} position={[0, 0, 0.036]} raycast={noRay}>
           <planeGeometry args={[w, h]} />
           <meshBasicMaterial map={tex} transparent depthWrite={false} blending={AdditiveBlending} opacity={0.5} />

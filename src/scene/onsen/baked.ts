@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { NoColorSpace, type MeshPhysicalMaterialParameters } from 'three'
-import { useGlbSkin } from '../glb'
+import { useGlbSkin, useNightGlow } from '../glb'
 import { skin } from '../materials'
 import type { MeshStandardMaterial } from 'three'
 
@@ -8,7 +8,7 @@ import type { MeshStandardMaterial } from 'three'
  * Un modèle de l'onsen fait dans Blender (scripts/blender/onsen/*.py → public/models/onsen/*.glb, voir docs/BLENDER.md) : sa
  * géométrie et son matériau gummy à textures cuites.
  */
-export function useBaked(name: string, o: MeshPhysicalMaterialParameters = {}, wrap?: (m: MeshStandardMaterial) => MeshStandardMaterial) {
+export function useBaked(name: string, o: MeshPhysicalMaterialParameters = {}, wrap?: (m: MeshStandardMaterial) => MeshStandardMaterial, glow: [number, number] = [0.03, 0.2]) {
   const { geo, map, normalMap } = useGlbSkin('onsen', name)
   const m = useMemo(
     () => {
@@ -17,13 +17,18 @@ export function useBaked(name: string, o: MeshPhysicalMaterialParameters = {}, w
         map.colorSpace = NoColorSpace
         map.needsUpdate = true
       }
-      const m = skin({ map, normalMap, vertexColors: !map, ...o })
-      return wrap ? wrap(m) : m
+      // la nuit, une lueur de sa propre texture (useNightGlow) : vu de dos par rapport à la lanterne, un modèle cuit sortait presque noir
+      const m = skin({ map, normalMap, vertexColors: !map, ...(map ? { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 } : {}), ...o })
+      if (!wrap) return m
+      const w = wrap(m)
+      if (w !== m) m.dispose()
+      return w
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [map, normalMap],
   )
   useEffect(() => () => m.dispose(), [m])
+  useNightGlow(m, glow[0], glow[1])
   return { geo, m }
 }
 

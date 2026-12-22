@@ -8,8 +8,7 @@ import { Static } from '../Static'
 import { reduceMotion, useSquash } from '../anim'
 import { T } from './materials'
 import { CLOTH, useBaked } from './baked'
-import { HAMMOCK, TRUNK, LIMB } from './layout'
-import { trunkR } from './Oak'
+import { HAMMOCK } from './layout'
 
 // La période d'un aller-retour, la même que celle du son (audio/channels/hammock.ts, SWING) : la toile suit les bouts de course qu'on entend.
 const SWING = 4.4
@@ -63,17 +62,7 @@ export function Hammock() {
   })
   return (
     <>
-      {/* les attaches, qui ne bougent pas : plusieurs tours de corde autour du tronc et autour de la branche */}
-      {[0, 1, 2].map((k) => (
-        <Part key={k} m={T.rope} p={[TRUNK.x, HAMMOCK.a[1] + 0.03 - k * 0.035, TRUNK.z]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[trunkR(HAMMOCK.a[1]) + 0.012, 0.016, 6, 28]} />
-        </Part>
-      ))}
-      {[0, 1, 2].map((k) => (
-        <Part key={`l${k}`} m={T.rope} p={[LIMB.x, HAMMOCK.b[1] + 0.03 - k * 0.035, LIMB.z]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.2, 0.016, 6, 20]} />
-        </Part>
-      ))}
+      {/* les attaches, qui ne bougent pas (plusieurs tours de corde autour du tronc et de la branche) sont dans le modèle `oakbits` */}
       <group ref={g} userData={{ id: 'hammock' }} position={HAMMOCK.a} rotation-y={ry}>
         <group ref={swing}>
           <Static>

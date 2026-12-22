@@ -2,10 +2,9 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, type Mesh, type MeshBasicMaterial, type PointLight, type Sprite } from 'three'
 import { approach, smooth } from '../../math'
-import { Part, SPH, cyl, noRay, rbox } from '../parts'
+import { noRay } from '../parts'
 import { mood, reduceMotion } from '../anim'
 import { glowTex } from '../textures'
-import { K } from './materials'
 import { neonOffTex, neonTex } from './textures'
 
 /** L'enseigne en drapeau : où elle pend (au bout d'un bras scellé dans la façade, tournée vers la caméra). */
@@ -32,14 +31,9 @@ export function NeonSign() {
   })
   return (
     <>
-      {/* le bras scellé dans la façade, et la platine */}
-      <Part geo={rbox(0.05, 0.05, 0.5, 0.015)} m={K.iron} p={[NEON.x, NEON.y + 0.72, NEON.z - 0.22]} castShadow={false} />
-      <Part geo={rbox(0.14, 0.2, 0.04, 0.015)} m={K.steelDark} p={[NEON.x, NEON.y + 0.72, -2.96]} castShadow={false} />
+      {/* le bras, la platine, les tiges et le caisson noir sont dans le modèle `facade` */}
       <group position={[NEON.x, NEON.y, NEON.z]} rotation-y={Math.PI / 4}>
-        <Part geo={cyl(0.008, 0.008, 0.1, 6)} m={K.iron} p={[0.22, 0.7, 0]} castShadow={false} />
-        <Part geo={cyl(0.008, 0.008, 0.1, 6)} m={K.iron} p={[-0.22, 0.7, 0]} castShadow={false} />
       <group>
-        <Part geo={rbox(0.7, 1.34, 0.1, 0.04)} m={K.iron} />
         <mesh position={[0, 0, 0.056]} raycast={noRay}>
           <planeGeometry args={[0.62, 1.24]} />
           <meshBasicMaterial map={neonOffTex} transparent depthWrite={false} />
@@ -48,8 +42,6 @@ export function NeonSign() {
           <planeGeometry args={[0.62, 1.24]} />
           <meshBasicMaterial map={neonTex} transparent depthWrite={false} blending={AdditiveBlending} opacity={0.16} />
         </mesh>
-        <Part geo={SPH} m={K.steelDark} scale={0.025} p={[0.3, 0.64, 0.05]} castShadow={false} />
-        <Part geo={SPH} m={K.steelDark} scale={0.025} p={[-0.3, 0.64, 0.05]} castShadow={false} />
         <sprite ref={glow} scale={[1.7, 2.4, 1]} position={[0, 0, 0.12]} raycast={noRay}>
           <spriteMaterial map={glowTex} color={0xff3fa6} blending={AdditiveBlending} transparent depthWrite={false} opacity={0} />
         </sprite>

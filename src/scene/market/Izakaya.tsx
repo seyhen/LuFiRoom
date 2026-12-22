@@ -8,6 +8,7 @@ import { glowTex } from '../textures'
 import { LIVE, Static } from '../Static'
 import { Steam } from '../objects/Steam'
 import { K } from './materials'
+import { useBaked } from './baked'
 
 /** La porte de l'izakaya, percée dans le mur de gauche : z du seuil gauche et droit, hauteur du linteau. */
 export const DOOR = { z0: -0.15, z1: 0.85, top: 2.2 }
@@ -23,8 +24,7 @@ function WallLantern({ position, white = false }: { position: V3; white?: boolea
   })
   return (
     <group position={position}>
-      <Part geo={rbox(0.36, 0.03, 0.03, 0.01)} m={K.iron} p={[0.18, 0, 0]} castShadow={false} />
-      <Part geo={rbox(0.05, 0.12, 0.05, 0.015)} m={K.iron} p={[0.01, 0, 0]} castShadow={false} />
+      {/* la console de fer est dans le modèle `izakaya` */}
       <group ref={g} userData={LIVE} position={[0.34, 0, 0]}>
         <Static>
           <Part geo={cyl(0.005, 0.005, 0.12, 4)} m={K.iron} p={[0, -0.06, 0]} castShadow={false} />
@@ -88,24 +88,6 @@ function TeruTeru({ position, ph }: { position: V3; ph: number }) {
   )
 }
 
-/** L'auvent de tuiles sombres au-dessus de la porte et de la fenêtre : chevrons, faîtière, planche de rive. Il abrite le seuil de la pluie. */
-function Eave() {
-  return (
-    <group position={[-2.68, 3.58, 1.1]}>
-      <group rotation-z={-0.2}>
-        <Part geo={rbox(0.62, 0.07, 3.6, 0.025)} m={K.iron} />
-        {Array.from({ length: 11 }, (_, i) => (
-          <Part key={i} geo={rbox(0.62, 0.03, 0.05, 0.012)} m={K.indigo} p={[0, 0.05, -1.65 + i * 0.33]} castShadow={false} />
-        ))}
-        <Part geo={rbox(0.05, 0.12, 3.64, 0.02)} m={K.woodDark} p={[0.31, -0.02, 0]} />
-      </group>
-      {Array.from({ length: 8 }, (_, i) => (
-        <Part key={i} geo={rbox(0.5, 0.05, 0.05, 0.015)} m={K.woodDark} p={[-0.04, -0.12, -1.55 + i * 0.44]} rotation-z={-0.2} castShadow={false} />
-      ))}
-    </group>
-  )
-}
-
 /**
  * L'izakaya dans le mur de gauche : une porte où l'on devine un comptoir et des étagères de bouteilles sous des lanternes, un noren
  * rouge, un linteau de bois sous l'enseigne « 酒処 », deux lanternes de chaque côté, une fenêtre à treillis chaude au-dessus du
@@ -120,53 +102,35 @@ export function Izakaya() {
     K.izakaya.color.setRGB(0.78 + 0.22 * n, 0.74 + 0.2 * n, 0.68 + 0.14 * n)
     K.lattice.color.setRGB(0.78 + 0.22 * n, 0.74 + 0.2 * n, 0.68 + 0.14 * n)
   })
-  const w = DOOR.z1 - DOOR.z0
+  const [geo, m] = useBaked('izakaya', { roughness: 0.5, clearcoat: 0.35 })
   return (
     <>
       {/* ce qu'on voit par la porte : l'intérieur peint, juste derrière le mur (décalé pour la parallaxe) */}
       <mesh material={K.izakaya} position={[-3.65, 0.6, -0.3]} rotation-y={-Math.PI / 2}>
         <planeGeometry args={[1.5, 2.6]} />
       </mesh>
-      {/* le cadre : montants, linteau, seuil, la planche de l'enseigne */}
-      {[DOOR.z0 - 0.04, DOOR.z1 + 0.04].map((z) => (
-        <Part key={z} geo={rbox(0.1, DOOR.top + 0.08, 0.12, 0.03)} m={K.woodDark} p={[-2.96, (DOOR.top + 0.08) / 2, z]} />
-      ))}
-      <Part geo={rbox(0.14, 0.14, w + 0.4, 0.04)} m={K.woodDark} p={[-2.95, DOOR.top + 0.1, cz]} />
-      <Part geo={rbox(0.3, 0.07, w + 0.2, 0.025)} m={K.steelDark} p={[-2.86, 0.035, cz]} />
+      {/* le cadre de la porte, le linteau, le seuil, la planche de l'enseigne, les consoles des lanternes, le cadre et l'appui de la fenêtre,
+          l'auvent de tuiles, le banc et sa théière, le meuble de la télé, les kakis qui sèchent : modèle Blender `izakaya` */}
+      <Part geo={geo} m={m} />
       <mesh material={K.sakeSign} position={[-2.945, DOOR.top + 0.72, cz]} rotation-y={Math.PI / 2}>
         <planeGeometry args={[0.46, 0.92]} />
       </mesh>
-      <Part geo={rbox(0.05, 1.0, 0.52, 0.02)} m={K.woodDark} p={[-2.985, DOOR.top + 0.72, cz]} castShadow={false} />
       <DoorNoren />
       {/* les lanternes de part et d'autre : rouge côté fond, blanche côté télé */}
       <WallLantern position={[-2.98, 2.05, DOOR.z0 - 0.38]} />
       <WallLantern position={[-2.98, 2.05, DOOR.z1 + 0.38]} white />
       {/* la fenêtre à treillis, au-dessus du poste de télé, avec son cadre et son appui */}
       <group position={[-2.97, 2.38, 2.3]} rotation-y={Math.PI / 2}>
-        <Part geo={rbox(1.04, 0.82, 0.05, 0.03)} m={K.woodDark} />
-        <mesh material={K.lattice} position={[0, 0, 0.03]}>
+        <mesh material={K.lattice} position={[0, 0, 0.036]}>
           <planeGeometry args={[0.92, 0.7]} />
         </mesh>
-        <Part geo={rbox(1.2, 0.06, 0.2, 0.02)} m={K.woodDark} p={[0, -0.45, 0.07]} />
         <sprite scale={[2.0, 1.7, 1]} position={[0, 0, 0.3]} raycast={noRay}>
           <spriteMaterial map={glowTex} color={0xffa860} blending={AdditiveBlending} transparent depthWrite={false} opacity={0.22} />
         </sprite>
       </group>
-      <Eave />
       <TeruTeru position={[-2.46, 3.46, 0.25]} ph={0} />
       <TeruTeru position={[-2.46, 3.46, 1.55]} ph={2} />
-      {/* le banc des habitués, contre le mur, entre la porte et le poste de télé, avec une théière et deux tasses */}
-      <group position={[-2.68, 0, 1.4]}>
-        <Part geo={rbox(0.45, 0.07, 0.8, 0.025)} m={K.woodPale} p={[0, 0.46, 0]} />
-        {[-0.33, 0.33].map((z) => (
-          <Part key={z} geo={rbox(0.4, 0.44, 0.07, 0.02)} m={K.woodDark} p={[0, 0.22, z]} />
-        ))}
-        <Part geo={rbox(0.36, 0.05, 0.3, 0.02)} m={K.indigo} p={[0.0, 0.52, -0.1]} castShadow={false} />
-        <Part geo={cyl(0.06, 0.07, 0.08, 14)} m={K.teal} p={[0.02, 0.54, 0.2]} />
-        <Part geo={SPH} m={K.teal} scale={[0.03, 0.02, 0.03]} p={[0.02, 0.6, 0.2]} castShadow={false} />
-        <Part geo={cyl(0.028, 0.022, 0.04, 10)} m={K.bowl} p={[-0.08, 0.52, 0.12]} castShadow={false} />
-        <Steam at={[0.02, 0.66, 0.2]} every={1.8} />
-      </group>
+      <Steam at={[-2.66, 0.66, 1.6]} every={1.8} />
       {/* la lumière qui coule de la porte sur le pavé, et son halo */}
       <mesh ref={spill} position={[-2.0, 0.03, cz]} rotation-x={-Math.PI / 2} raycast={noRay} userData={LIVE}>
         <planeGeometry args={[2.8, 2.6]} />

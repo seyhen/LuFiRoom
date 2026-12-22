@@ -2,9 +2,9 @@ import { Motes } from '../Floaters'
 import { Static } from '../Static'
 import { BathSteam } from './BathSteam'
 import { Capybara } from './Capybara'
-import { BathMat, BathScale, Hamper, Print, Robe, ShelfUnit, Sink, Stool, STOOL_TOP, TowelBasket, TowelLadder } from './Fixtures'
+import { BackWall, BathMat, Hamper, Print, ShelfUnit, Sink, Stool, STOOL_TOP, TowelBasket } from './Fixtures'
 import { Faucet } from './Faucet'
-import { BathCart, BraidedRug, Bunting, FloorBorder, HamperShelf, HookRail, PictureRail, RoundRug, SinkWall, SunburstMirror } from './Extras'
+import { BathCart, FloorBorder, FloorDeco, PictureRail, SinkWall, WallDeco } from './Extras'
 import { Kalimba } from './Kalimba'
 import { HangingFern, MonsteraStand, Strelitzia } from './Plants'
 import { Shell } from './Shell'
@@ -33,13 +33,11 @@ export function BathroomScene() {
         <Shell />
         <ShowerStall />
         <Sink position={[-2.93, 0, -0.85]} />
-        <TowelLadder position={[-1.85, 0, -2.86]} />
-        <Robe position={[-2.55, 2.15, -2.99]} />
+        <BackWall />
         <Hamper position={[-2.5, 0, -2.45]} />
         <ShelfUnit position={[2.55, 0, -2.78]} />
         <BathMat position={[0.1, 0, -1.35]} />
         <TowelBasket position={[2.7, 0, 0.0]} />
-        <BathScale position={[-0.35, 0, 1.55]} ry={0.35} />
         <Stool position={[1.5, 0, 0.7]} s={STOOL_S} />
         <Strelitzia position={[-2.62, 0, 2.98]} s={0.9} />
         <MonsteraStand position={[2.35, 0, 2.7]} />
@@ -53,15 +51,10 @@ export function BathroomScene() {
         <Print p={[-2.975, 3.0, -1.5]} w={0.22} h={0.3} m={B.printB} side="left" />
         <PictureRail />
         <SinkWall />
-        <HamperShelf />
-        <BraidedRug position={[-2.0, 0, -0.85]} />
         <BathCart position={[1.15, 0, 2.45]} ry={-0.3} />
-        <RoundRug position={[-0.5, 0, 0.5]} />
+        <FloorDeco />
+        <WallDeco />
         <FloorBorder />
-        <Bunting a={-1.9} b={0.05} y={3.52} sag={0.2} axis="x" />
-        <Bunting a={-1.2} b={1.7} y={3.5} sag={0.24} axis="z" />
-        <SunburstMirror position={[2.7, 2.7, -3.0]} />
-        <HookRail position={[-0.95, 2.1, -2.985]} />
       </Static>
       <Tub />
       <ArchWindow />

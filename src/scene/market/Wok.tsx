@@ -1,20 +1,17 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, DoubleSide, LatheGeometry, MeshBasicMaterial, Vector2, type Group, type PointLight, type Sprite } from 'three'
+import { AdditiveBlending, MeshBasicMaterial, type Group, type PointLight, type Sprite } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { TAU, approach, rand } from '../../math'
-import { Part, SPH, cyl, rbox, type V3 } from '../parts'
+import { Part, SPH, cyl, type V3 } from '../parts'
 import { reduceMotion, useParticles, useSquash } from '../anim'
 import { emberTex, glowTex } from '../textures'
 import { Steam } from '../objects/Steam'
-import { LIVE, Static } from '../Static'
+import { LIVE } from '../Static'
 import { noRay } from '../parts'
 import { K } from './materials'
+import { useBaked } from './baked'
 
-// Le profil d'un wok : fond rond, flancs qui s'évasent (rayon, hauteur).
-const bowl = new LatheGeometry([[0, 0], [0.06, 0.004], [0.13, 0.03], [0.2, 0.085], [0.255, 0.16], [0.285, 0.24], [0.295, 0.275]].map(([r, y]) => new Vector2(r, y)), 28)
-const wokMat = K.steelDark.clone()
-wokMat.side = DoubleSide
 const BITS = 9
 const bitMats = [K.scallion, K.noodle, K.pork, K.yolk, K.scallion]
 /** Le dôme de nouilles : centre et demi-axes ; un ingrédient au repos se pose sur sa surface. */
@@ -72,6 +69,7 @@ export function Wok({ position }: { position: V3 }) {
   const g = useRef<Group>(null!), pan = useRef<Group>(null!), bits = useRef<Group[]>([]), k = useRef(0), since = useRef(0)
   const sparks = useParticles()
   useSquash('wok', g)
+  const [wokGeo, wokM] = useBaked('wok', { roughness: 0.4, clearcoat: 0.6 })
   const seeds = useMemo(() => Array.from({ length: BITS }, (_, i) => ({ a: (i / BITS) * TAU * 2.3, r: 0.02 + ((i * 37) % 11) * 0.011, ph: rand(0, TAU), v: rand(4.2, 6.4), m: i % bitMats.length })), [])
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05), t = clock.elapsedTime, on = isActive(useStore.getState(), 'wok')
@@ -99,46 +97,17 @@ export function Wok({ position }: { position: V3 }) {
   return (
     <>
       <group ref={g} userData={{ id: 'wok' }} position={position}>
-        {/* le brûleur : une couronne de fonte percée, les trois pieds qui tiennent le wok */}
-        <Static>
-          <Part geo={cyl(0.19, 0.22, 0.05, 22)} m={K.iron} p={[0, 0.025, 0]} />
-          {[0, 1, 2].map((i) => {
-            const a = (i / 3) * TAU + 0.5
-            return <Part key={i} geo={rbox(0.03, 0.07, 0.03, 0.01)} m={K.iron} p={[Math.cos(a) * 0.17, 0.085, Math.sin(a) * 0.17]} castShadow={false} />
-          })}
-        </Static>
+        {/* le brûleur et ses trois pieds sont dans le modèle de la carriole (`yatai`) */}
         <GasFire />
         <group ref={pan} position={[0, 0.1, 0]}>
-          <Static>
-            <mesh geometry={bowl} material={wokMat} castShadow receiveShadow />
-            <Part m={K.iron} p={[0, 0.275, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-              <torusGeometry args={[0.295, 0.012, 6, 30]} />
-            </Part>
-            {/* la poignée de bois, vers la gauche, et l'anse de l'autre côté */}
-            <Part geo={cyl(0.016, 0.02, 0.5, 10)} m={K.woodDark} p={[-0.52, 0.31, 0]} rotation-z={Math.PI / 2 - 0.12} />
-            <Part geo={cyl(0.01, 0.01, 0.14, 8)} m={K.iron} p={[-0.3, 0.3, 0]} rotation-z={Math.PI / 2 - 0.12} castShadow={false} />
-            <Part m={K.iron} p={[0.31, 0.27, 0]} castShadow={false}>
-              <torusGeometry args={[0.035, 0.008, 6, 12]} />
-            </Part>
-          </Static>
+          {/* le bol de fonte, la poignée de bois, l'anse et le dôme de nouilles : modèle Blender `wok` */}
+          <Part geo={wokGeo} m={wokM} />
           {/* le contenu : nouilles, lardons, œuf brouillé, ciboule */}
           {seeds.map((s, i) => (
             <group key={i} ref={(el) => void (el && (bits.current[i] = el))}>
               <Part geo={i % 3 === 0 ? cyl(0.012, 0.012, 0.035, 6) : SPH} m={bitMats[s.m]} scale={i % 3 === 0 ? 1 : [0.026, 0.012, 0.018]} castShadow={false} />
             </group>
           ))}
-          {/* le dôme de nouilles qui remplit le fond, et des boucles de nouilles posées dessus */}
-          <Static>
-            <Part geo={SPH} m={K.noodle} scale={[DOME.r, DOME.h, DOME.r]} p={[0, DOME.y, 0]} castShadow={false} />
-            {Array.from({ length: 7 }, (_, i) => {
-              const a = i * 2.4, r = 0.03 + (i % 3) * 0.045
-              return (
-                <Part key={i} m={K.noodle} p={[Math.cos(a) * r, domeY(r) - 0.004, Math.sin(a) * r]} rotation={[Math.PI / 2 - 0.25 * (r / 0.12), 0, a]} castShadow={false}>
-                  <torusGeometry args={[0.035 + (i % 2) * 0.012, 0.009, 6, 16]} />
-                </Part>
-              )
-            })}
-          </Static>
         </group>
         {on && <Steam at={[0, 0.5, 0]} every={1.1} />}
       </group>

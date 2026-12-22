@@ -60,3 +60,46 @@ def tube(name, pts, rad, color, seg=8, kind=None, cap=True):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     obj = _mesh_obj(name, bm)
     return _keep(obj, color, 0, 1, kind)
+
+
+# ——— seconde passe (2026-12-16) : groupes, rotations dans l'ordre de three, prismes ———
+from mathutils import Euler, Matrix
+from gummy import T2B
+
+
+def eul(rx=0.0, ry=0.0, rz=0.0):
+    """Une rotation donnée dans l'ordre de three (Rx·Ry·Rz), convertie pour le `rot` de gummy (qui suit l'ordre de Blender)."""
+    m = Euler((rx, 0, 0)).to_matrix() @ Euler((0, ry, 0)).to_matrix() @ Euler((0, 0, rz)).to_matrix()
+    return tuple(m.to_euler('XYZ'))
+
+
+class grp:
+    """`with grp((x, y, z), ry=…, s=…):` place tout ce qui est créé dedans dans un repère local (comme un <group> de three).
+    Les groupes s'emboîtent ; la rotation suit l'ordre de three."""
+    def __init__(self, pos=(0, 0, 0), rx=0.0, ry=0.0, rz=0.0, s=1.0):
+        self.pos, self.r, self.s = pos, (rx, ry, rz), s
+
+    def __enter__(self):
+        self.n = len(gummy._objs)
+        return self
+
+    def __exit__(self, *a):
+        rx, ry, rz = self.r
+        R = Euler((rx, 0, 0)).to_matrix() @ Euler((0, ry, 0)).to_matrix() @ Euler((0, 0, rz)).to_matrix()
+        M = Matrix.Translation(T2B @ Vector(self.pos)) @ (T2B @ R @ T2B.inverted()).to_4x4() @ Matrix.Scale(self.s, 4)
+        for o in gummy._objs[self.n:]:
+            o.matrix_basis = M @ o.matrix_basis
+
+
+def prism(name, pts, depth, pos, color, r=0.004, rot=(0, 0, 0), kind=None, seg=2):
+    """Un contour plat (x, y) extrudé de `depth` selon z, centré sur `pos`, arêtes arrondies (fanions, voiles, nageoires)."""
+    bm = bmesh.new()
+    vs = [bm.verts.new(Vector((x, depth / 2, y))) for x, y in pts]
+    f = bm.faces.new(vs)
+    ext = bmesh.ops.extrude_face_region(bm, geom=[f])
+    for v in [e for e in ext['geom'] if isinstance(e, bmesh.types.BMVert)]:
+        v.co.y -= depth
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = _mesh_obj(name, bm)
+    gummy._place(obj, pos, rot)
+    return _keep(obj, color, r, seg, kind)

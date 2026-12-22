@@ -4,10 +4,13 @@ import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Group, type Mesh } 
 import { isActive, useStore } from '../../state/store'
 import { approach } from '../../math'
 import { gummy } from '../materials'
-import { Part, SPH, cyl, noRay, rbox } from '../parts'
-import { LIVE } from '../Static'
+import { Part, SPH, cyl, noRay } from '../parts'
+import { LIVE, Static } from '../Static'
 import { reduceMotion, useSquash } from '../anim'
-import { Rock } from '../nature/Rock'
+import { preloadGlb } from '../glb'
+import { STONE, useBaked } from './baked'
+
+preloadGlb('onsen', ['waterfall'])
 import { makeCanvas } from '../textures'
 import { O } from './materials'
 
@@ -55,6 +58,7 @@ const SHEET = gummy(0xffffff, { map: streaks, roughness: 0.1, clearcoat: 1, tran
 export function Waterfall({ position }: { position: [number, number, number] }) {
   const g = useRef<Group>(null!), foams = useRef<(Mesh | null)[]>([])
   const st = useRef({ flow: 0.25, phase: 0 })
+  const { geo, m } = useBaked('waterfall', STONE)
   useSquash('waterfall', g)
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05), s = st.current
@@ -70,23 +74,12 @@ export function Waterfall({ position }: { position: [number, number, number] }) 
   })
   return (
     <group ref={g} userData={{ id: 'waterfall' }} position={position}>
-      {/* la falaise : le cœur de pierre où l'eau d'en haut glisse, sa lèvre, et deux rochers au sommet */}
-      <Part geo={rbox(0.95, TOP, 0.3, 0.04)} m={O.stone[2]} p={[0, TOP / 2, -0.1]} />
-      <Part geo={rbox(0.62, 0.08, 0.14, 0.03)} m={O.stone[1]} p={[0, TOP, 0.06]} castShadow={false} />
-      <Rock v={1} p={[-0.28, TOP, -0.16]} s={[0.32, 0.32, 0.26]} ry={0.9} m={O.stone[1]} moss={O.moss} />
-      <Rock v={3} p={[0.26, TOP, -0.2]} s={[0.28, 0.26, 0.25]} ry={-0.3} m={O.stone[0]} moss={O.moss} />
-      {/* la tablette de la halte : son socle de pierre, son dessus, sa petite mare */}
-      <Part geo={rbox(0.9, SHELF - 0.06, 0.4, 0.03)} m={O.stone[0]} p={[0, (SHELF - 0.06) / 2, 0.2]} />
-      <Part geo={rbox(1.0, 0.12, 0.5, 0.04)} m={O.stone[3]} p={[0, SHELF - 0.06, 0.15]} />
-      <Part geo={cyl(0.22, 0.22, 0.02, 24)} m={O.water} p={[0, SHELF + 0.01, 0.17]} castShadow={false} />
-      {/* les rochers des deux côtés, plus hauts à droite */}
-      <Rock v={0} p={[-0.52, 0, -0.02]} s={[0.3, 1.5, 0.3]} ry={0.4} m={O.stone[0]} moss={O.moss} />
-      <Rock v={2} p={[0.52, 0, -0.06]} s={[0.3, 1.7, 0.3]} ry={-0.5} m={O.stone[2]} moss={O.moss} />
-      <Rock v={4} p={[-0.5, 0, 0.42]} s={[0.26, 0.6, 0.24]} ry={0.2} m={O.stone[3]} moss={O.moss} />
-      <Rock v={5} p={[0.5, 0, 0.42]} s={[0.24, 0.5, 0.22]} ry={1.1} m={O.stone[1]} moss={O.moss} />
-      {/* le bassin du pied : une margelle de pierre et l'eau, un peu au-dessus de son bord intérieur */}
-      <Part geo={cyl(0.5, 0.54, 0.16, 28)} m={O.stone[2]} p={[0, 0.08, 0.85]} />
-      <Part geo={cyl(0.4, 0.4, 0.02, 28)} m={O.water} p={[0, 0.17, 0.85]} castShadow={false} />
+      {/* la falaise en strates, ses rochers moussus, la tablette, le bassin du pied et la grenouille de pierre : un modèle Blender */}
+      <Static>
+        <Part geo={geo} m={m} />
+        <Part geo={cyl(0.22, 0.22, 0.02, 24)} m={O.water} p={[0, SHELF + 0.01, 0.17]} castShadow={false} />
+        <Part geo={cyl(0.42, 0.42, 0.02, 28)} m={O.water} p={[0, 0.165, 0.85]} castShadow={false} />
+      </Static>
       {/* les deux nappes : la chute d'en haut, étroite, puis celle d'en bas, plus large */}
       <mesh material={SHEET} position={[0, (TOP + SHELF) / 2, 0.08]} raycast={noRay} userData={LIVE}>
         <planeGeometry args={[0.56, TOP - SHELF]} />

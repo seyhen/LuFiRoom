@@ -7,7 +7,7 @@ import { mood, reduceMotion, useSquash } from '../../anim'
 import { LIVE, Static } from '../../Static'
 import { Part, SPH, cyl, rbox } from '../../parts'
 import { S, bakedOut } from './materials'
-import { FISHER } from './Fisherman'
+import { useBakedOut } from '../models'
 import { SEA } from './Sea'
 import { useGlbSkin } from '../../glb'
 
@@ -31,6 +31,7 @@ export function Rowboat() {
     return bakedOut(boat.map, boat.normalMap)
   }, [boat.map, boat.normalMap])
   useEffect(() => () => hullM.dispose(), [hullM])
+  const fisher = useBakedOut('fisher'), crew = useBakedOut('crew')
   const root = useRef<Group>(null!), hull = useRef<Group>(null!), torso = useRef<Group>(null!)
   const oars = useRef<(Group | null)[]>([null, null]), arms = useRef<(Mesh | null)[]>([null, null])
   const st = useRef({ amp: 0, phase: 0, bob: 0 })
@@ -68,18 +69,12 @@ export function Rowboat() {
           <Part geo={boat.geo} m={hullM} />
           {/* la flamme de la lanterne : elle s'allume le soir */}
           <Part geo={SPH} m={S.lamp} p={[0.7, 0.21, 0]} scale={0.026} castShadow={false} />
-          {/* ses jambes, bottes dans le fond de la barque */}
-          {[-0.075, 0.075].map((z) => (
-            <group key={z}>
-              <Part geo={rbox(0.32, 0.1, 0.11, 0.04)} m={S.slicker} p={[-0.14, 0.26, z]} />
-              <Part geo={rbox(0.11, 0.24, 0.1, 0.04)} m={S.slicker} p={[-0.3, 0.16, z]} />
-              <Part geo={rbox(0.17, 0.08, 0.11, 0.035)} m={S.boot} p={[-0.34, 0.08, z]} castShadow={false} />
-            </group>
-          ))}
+          {/* ses jambes en ciré et ses bottes, dans le fond de la barque (Blender : `crew`) */}
+          <Part geo={crew.geo} m={crew.m} />
         </Static>
-        {/* le buste d'une seule peau (il se penche à chaque coup) : ciré, capuche, suroît à long bord de nuque, mains sur les avirons */}
+        {/* le buste d'une seule peau (il se penche à chaque coup) : ciré, col relevé, barbe, suroît (scripts/blender/lighthouse/fisherman.py) */}
         <group ref={torso} position={[0.03, 0.28, 0]}>
-          <Part geo={FISHER} m={S.fisher} />
+          <Part geo={fisher.geo} m={fisher.m} />
         </group>
         {/* les deux avirons : pivot au tolet, la pelle dehors ; les bras sont dans le repère du tolet */}
         {[-1, 1].map((s, i) => (

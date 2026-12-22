@@ -14,7 +14,7 @@ import { FLAT_ROCKS, Rock } from '../../nature/Rock'
 import { onsen } from '../../../rooms/onsen'
 import { N, stream } from './materials'
 import { PATH, STREAM, groundColor, groundY, lineDist } from './ground'
-import { Bridge, Torii, Toro, toroGlowAt } from './Shrine'
+import { Bridge, Torii, Toros, toroGlowAt } from './Shrine'
 import { GlowPoints } from '../../objects/GlowPoints'
 import { BambooGrove, Maple, Pine } from './Trees'
 import { KotoPlayer } from './Koto'
@@ -106,10 +106,7 @@ export function Surroundings() {
         <Pine x={-7.4} z={2.0} s={1.1} />
         <Pine x={8.2} z={1.6} s={1.0} lean={-1} />
         <Torii x={-3.1} z={6.7} ry={0} />
-        <Toro x={-5.7} z={5.4} />
-        <Toro x={-2.2} z={5.4} />
-        <Toro x={3.9} z={-1.6} s={0.8} />
-        <Toro x={2.7} z={5.9} />
+        <Toros list={[[-5.7, 5.4], [-2.2, 5.4], [3.9, -1.6, 0.8], [2.7, 5.9]]} />
         <Bridge x={5.1} z={2.8} ry={-0.343} />
         {steps.map(([x, z], i) => (
           <Rock key={i} v={FLAT_ROCKS[i % 2]} p={[x, groundY(x, z) - 0.04, z]} s={[0.26, 0.1, 0.22]} ry={i * 1.3} m={N.rock} shadow={false} />

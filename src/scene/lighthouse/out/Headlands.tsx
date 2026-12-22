@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Shape, ShapeGeometry, type BufferGeometry, type Group } from 'three'
+import type { BufferGeometry, Group } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { reduceMotion } from '../../anim'
 import { LIVE, Static } from '../../Static'
-import { Part, SPH, cyl, noRay, rbox, type V3 } from '../../parts'
+import { Part, noRay, type V3 } from '../../parts'
 import { S } from './materials'
 import { SEA, ringGeo } from './Sea'
-import { archGeo, cliffGeo, trawlerGeo } from './Stacks'
+import { archGeo, cliffGeo } from './Stacks'
+import { useBakedOut } from '../models'
 
 // Le fond du phare : la côte de granit qui sort de la mer derrière la pièce (falaises d'un seul volume, strates peintes, calotte d'herbe),
 // l'arche et son aiguille tout au fond à gauche, des voiliers au large et un chalutier qui passe. Les falaises se posent à 8 à 16 du centre :
@@ -61,24 +62,10 @@ function CliffFoam({ list, plane }: { list: Spec[]; plane: Plane }) {
 
 const MATS = { near: 'cliff', far: 'cliffFar', veil: 'cliffVeil' } as const
 
-/** La voile triangulaire, dans le plan (x, y) : bord d'attaque vertical, bord de fuite en biais. */
-const sailGeo = (() => {
-  const s = new Shape()
-  s.moveTo(0, 0); s.lineTo(0, 1); s.quadraticCurveTo(0.48, 0.5, 0.52, 0.04); s.lineTo(0, 0)
-  return new ShapeGeometry(s, 8)
-})()
-
-/** Un voilier au large : coque, cabine, mât, grand-voile et foc. */
+/** Un voilier au large (scripts/blender/lighthouse/boats.py : `sailboat`). */
 function Sailboat({ p, ry, s = 1 }: { p: V3; ry: number; s?: number }) {
-  return (
-    <group position={p} rotation-y={ry} scale={s}>
-      <Part geo={SPH} m={S.hull} p={[0, 0.1, 0]} scale={[0.62, 0.2, 0.22]} castShadow={false} />
-      <Part geo={rbox(0.3, 0.1, 0.16, 0.04)} m={S.white} p={[-0.04, 0.33, 0]} castShadow={false} />
-      <Part geo={cyl(0.014, 0.014, 1.5, 6)} m={S.iron} p={[0.06, 0.88, 0]} castShadow={false} />
-      <mesh geometry={sailGeo} material={S.sail} position={[0.0, 0.3, 0]} scale={[1.0, 1.35, 1]} />
-      <mesh geometry={sailGeo} material={S.sailRed} position={[0.12, 0.33, 0]} scale={[0.7, 0.9, 1]} rotation-y={Math.PI} />
-    </group>
-  )
+  const { geo, m } = useBakedOut('sailboat')
+  return <Part geo={geo} m={m} p={p} rotation-y={ry} scale={s} castShadow={false} />
 }
 
 /**
@@ -88,7 +75,7 @@ function Sailboat({ p, ry, s = 1 }: { p: V3; ry: number; s?: number }) {
 const SX = Math.SQRT1_2, TRAWL_D = 8.4
 function Trawler() {
   const g = useRef<Group>(null!), t = useRef(0.3), ph = useRef(0)
-  const geo = useMemo(() => trawlerGeo(), [])
+  const { geo, m } = useBakedOut('trawler')
   useFrame((_, dt) => {
     if (reduceMotion) { g.current.position.set((-2 * 1 - TRAWL_D) * SX, SEA + 0.02, (2 - TRAWL_D) * SX); return }
     const d = Math.min(dt, 0.05)
@@ -101,7 +88,7 @@ function Trawler() {
   })
   return (
     <group ref={g} userData={LIVE}>
-      <mesh geometry={geo} material={S.trawler} scale={1.5} raycast={noRay} />
+      <mesh geometry={geo} material={m} scale={1.5} raycast={noRay} />
     </group>
   )
 }

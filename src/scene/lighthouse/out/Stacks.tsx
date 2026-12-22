@@ -92,19 +92,3 @@ export function isletGeo(cell = 0.1) {
   ]
   return blob(parts, { h: cell, k: 0.4, pad: 0.1, paint: paintRock(1.6, 9, 0) })
 }
-
-/** Un chalutier : coque bleue à liston rouge, château blanc, mât et mât de charge, d'une seule peau. Proue vers +x. */
-export function trawlerGeo() {
-  const HULL = 0x2f6f8c, RED = 0xd8404a, WHITE = 0xf4f0e8, IRON = 0x2a2e36
-  return blob([
-    ell([0, 0.1, 0], [0.9, 0.22, 0.32], { color: HULL, k: 0.12 }),
-    cone([0.5, 0.12, 0], [1.12, 0.3, 0], 0.22, 0.05, { color: HULL, k: 0.1 }),
-    ell([-0.7, 0.14, 0], [0.3, 0.2, 0.3], { color: HULL, k: 0.12 }),
-    ell([0, 0.3, 0], [0.9, 0.04, 0.34], { color: RED, k: 0.06 }),
-    ell([-0.35, 0.44, 0], [0.3, 0.17, 0.22], { color: WHITE, k: 0.08 }),
-    ell([-0.35, 0.58, 0], [0.22, 0.06, 0.2], { color: RED, k: 0.05 }),
-    cone([0.25, 0.3, 0], [0.25, 1.0, 0], 0.03, 0.02, { color: IRON, k: 0.04 }),
-    cone([0.25, 0.8, 0], [0.8, 0.45, 0], 0.016, 0.014, { color: IRON, k: 0.03 }),
-    cone([-0.35, 0.58, 0], [-0.35, 0.95, 0], 0.025, 0.018, { color: IRON, k: 0.03 }),
-  ], { h: 0.025, k: 0.08 })
-}

@@ -3,23 +3,16 @@ import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, PlaneGeometry, type Group, type Points, type PointsMaterial } from 'three'
 import { TAU, smooth } from '../../math'
 import { canvasTex, seeded } from '../paint'
-import { Part, SPH, cyl, noRay } from '../parts'
+import { Part, cyl, noRay } from '../parts'
 import { mood, reduceMotion, useWorldPointSize } from '../anim'
 import { bulbGlowTex } from '../textures'
 import { LIVE } from '../Static'
 import { O } from './materials'
-import { lathe } from './turned'
+import { preloadGlb } from '../glb'
+import { useBaked } from './baked'
 
-// le corps d'une lanterne de papier : des cerceaux de bambou qui font des plis serrés, plus larges au ventre, deux couronnes noires
-const RIBS = 11
-const CHOCHIN = lathe(
-  [[0.045, 0], ...Array.from({ length: RIBS * 2 + 1 }, (_, i): [number, number] => {
-    const u = i / (RIBS * 2), belly = Math.sin(u * Math.PI) ** 0.55
-    return [0.045 + 0.1 * belly - (i % 2 ? 0.014 * belly : 0), 0.015 + u * 0.4]
-  }), [0.045, 0.43]],
-  22,
-)
-const CAP = lathe([[0.062, 0], [0.07, 0.006], [0.07, 0.03], [0.06, 0.04], [0.046, 0.045]], 14)
+// La lanterne de papier (corps plissé, couronnes, cordon et gland) est un modèle Blender (scripts/blender/onsen/chochin.py).
+preloadGlb('onsen', ['chochin'])
 
 /** Le noren : rideau indigo fendu en deux, une bande rouge en haut, et le signe ゆ (« bain chaud ») en blanc, au pinceau. */
 const norenTex = canvasTex(256, 256, (x) => {
@@ -64,22 +57,17 @@ export function Noren() {
 /** Deux lanternes de papier rouge (chōchin) au bord de l'avant-toit, qui s'allument le soir et se balancent. */
 export function Chochin() {
   const g = useRef<Group[]>([])
+  // le papier rouge s'allume le soir : la lueur de sa propre texture monte avec la nuit
+  const lantern = useBaked('chochin', { roughness: 0.8, clearcoat: 0.1, sheen: 0 }, undefined, [0.12, 0.95])
   useFrame(({ clock }) => {
-    const e = smooth(mood.night), t = clock.elapsedTime
-    O.chochin.emissiveIntensity = 0.1 + e * 0.9
+    const t = clock.elapsedTime
     if (!reduceMotion) g.current.forEach((l, i) => (l.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.05))
   })
   return (
     <>
       {[-0.9, 1.55].map((z, i) => (
         <group key={z} ref={(el) => void (el && (g.current[i] = el))} userData={LIVE} position={[-1.62, 3.08, z]}>
-          <Part geo={cyl(0.004, 0.004, 0.18, 4)} m={O.ink} p={[0, -0.09, 0]} castShadow={false} />
-          <Part geo={CAP} m={O.ink} p={[0, -0.235, 0]} castShadow={false} />
-          <Part geo={CHOCHIN} m={O.chochin} p={[0, -0.64, 0]} castShadow={false} />
-          <Part geo={CAP} m={O.ink} p={[0, -0.64, 0]} rotation-x={Math.PI} castShadow={false} />
-          {/* le petit gland rouge qui pend sous la lanterne */}
-          <Part geo={cyl(0.003, 0.003, 0.06, 4)} m={O.ink} p={[0, -0.67, 0]} castShadow={false} />
-          <Part geo={SPH} m={O.red} scale={[0.012, 0.022, 0.012]} p={[0, -0.71, 0]} castShadow={false} />
+          <Part geo={lantern.geo} m={lantern.m} castShadow={false} />
         </group>
       ))}
     </>

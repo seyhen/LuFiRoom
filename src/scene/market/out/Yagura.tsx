@@ -7,9 +7,7 @@ import { reduceMotion, useSquash } from '../../anim'
 import { Busker, buskerMats } from '../../objects/Busker'
 import { Part, SPH, cyl, rbox, type V3 } from '../../parts'
 import { LIVE, Static } from '../../Static'
-import { far } from '../../materials'
-import { skyFade } from '../../outdoor'
-import { S } from './Stalls'
+import { S, useOutModel } from './Stalls'
 import { F } from './Zakkyo'
 
 // La yagura de la fête bon-odori, au bout de la rue : la petite tour de bois d'un quartier, ceinte de tissu rouge et blanc (kôhaku maku),
@@ -17,26 +15,7 @@ import { F } from './Zakkyo'
 // `bonodori`), le tambourinaire (en happi indigo) se balance, le tambour respire et les lanternes se balancent à peine.
 
 const MATS = buskerMats(F, { shirt: 0x27358c, pants: 0xf2e8d2, hair: 0x1c1c24 })
-const ROOF = skyFade(far(0x6b4a52, { roughness: 0.8 }), F) // tuiles brun-prune : le gris-bleu se confondait avec la chaussée sombre
 const DECK = 0.95
-const STRIPES = [-0.68, -0.34, 0, 0.34, 0.68]
-
-/** Un bandeau de tissu rouge et blanc autour du socle, sur la face tournée vers +z puis vers +x (les deux faces qu'on voit). */
-function Curtain() {
-  return (
-    <>
-      {STRIPES.map((o, i) => {
-        const m = i % 2 ? S.cream : S.red
-        return (
-          <group key={o}>
-            <Part geo={rbox(0.33, 0.7, 0.04, 0.012)} m={m} p={[o, 0.5, 0.865]} castShadow={false} />
-            <Part geo={rbox(0.04, 0.7, 0.33, 0.012)} m={m} p={[0.865, 0.5, o]} castShadow={false} />
-          </group>
-        )
-      })}
-    </>
-  )
-}
 
 /** Le taiko : fût de bois cerclé de clous, deux peaux, sur un support de bois en X. Centré sur son axe z, `y` : le centre. */
 function Taiko({ y }: { y: number }) {
@@ -82,6 +61,7 @@ export function Yagura({ at, ry }: { at: V3; ry: number }) {
   const root = useRef<Group>(null!), lamps = useRef<Group>(null!), drum = useRef<Group>(null!)
   const s = useRef({ amp: 0, sway: 0, beat: 0 })
   useSquash('yagura', root)
+  const [geo, m] = useOutModel('yagura')
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05), S2 = s.current
     S2.amp = approach(S2.amp, isActive(useStore.getState(), 'yagura') && !reduceMotion ? 1 : 0, dt * 1.2)
@@ -95,24 +75,8 @@ export function Yagura({ at, ry }: { at: V3; ry: number }) {
   })
   return (
     <group ref={root} position={at} rotation-y={ry} userData={{ id: 'yagura' }}>
-      <Static>
-        {/* la dalle, le socle de bois et sa ceinture de tissu rouge et blanc */}
-        <Part geo={rbox(2.0, 0.1, 2.0, 0.03)} m={S.iron} p={[0, 0.05, 0]} castShadow={false} />
-        <Part geo={rbox(1.7, 0.8, 1.7, 0.04)} m={S.wood} p={[0, 0.5, 0]} castShadow={false} />
-        <Curtain />
-        {/* le plancher du haut, les quatre poteaux, les gardes-corps (sauf devant, côté tambour) */}
-        <Part geo={rbox(1.9, 0.07, 1.9, 0.03)} m={S.woodPale} p={[0, 0.915, 0]} castShadow={false} />
-        {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => <Part key={`${sx}${sz}`} geo={cyl(0.045, 0.05, 1.55, 10)} m={S.wood} p={[sx * 0.88, DECK + 0.775, sz * 0.88]} castShadow={false} />)}
-        <Part geo={rbox(1.76, 0.05, 0.04, 0.015)} m={S.wood} p={[0, DECK + 0.42, -0.88]} castShadow={false} />
-        <Part geo={rbox(0.04, 0.05, 1.76, 0.015)} m={S.wood} p={[-0.88, DECK + 0.42, 0]} castShadow={false} />
-        <Part geo={rbox(0.04, 0.05, 1.76, 0.015)} m={S.wood} p={[0.88, DECK + 0.42, 0]} castShadow={false} />
-        {/* le toit de tuiles sombres en pyramide, son poteau et la bannière rouge */}
-        <Part geo={cyl(0.1, 1.48, 0.5, 4)} m={ROOF} p={[0, DECK + 1.8, 0]} rotation-y={Math.PI / 4} castShadow={false} />
-        <Part geo={cyl(0.02, 0.02, 0.75, 6)} m={S.wood} p={[0, DECK + 2.4, 0]} castShadow={false} />
-        <Part geo={rbox(0.42, 0.26, 0.02, 0.01)} m={S.red} p={[0.23, DECK + 2.62, 0]} castShadow={false} />
-        <Part geo={cyl(0.07, 0.07, 0.024, 12)} m={S.cream} p={[0.23, DECK + 2.62, 0]} rotation-x={Math.PI / 2} castShadow={false} />
-        <Part geo={rbox(0.9, 0.05, 0.05, 0.015)} m={S.wood} p={[0, DECK + 1.5, 0.88]} castShadow={false} />
-      </Static>
+      {/* la dalle, le socle et son bandeau, le plancher, les poteaux, les garde-corps, l'escalier, le toit et la bannière : modèle Blender `yagura` */}
+      <Part geo={geo} m={m} castShadow={false} />
       {/* les lanternes sous le toit : elles se balancent à peine quand le tambour joue */}
       <group position={[0, 0, 0]} ref={lamps} userData={LIVE}>
         {/* <Static> imbriqué : les lanternes ne bougent pas entre elles, seul leur groupe se balance */}

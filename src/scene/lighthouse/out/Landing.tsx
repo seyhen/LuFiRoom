@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { NoColorSpace, CatmullRomCurve3, TubeGeometry, Vector3, type Group } from 'three'
+import { NoColorSpace, type Group } from 'three'
 import { smooth } from '../../../math'
 import { mood, reduceMotion } from '../../anim'
 import { LIVE, Static } from '../../Static'
-import { Part, SPH, cyl, rbox, type V3 } from '../../parts'
+import { Part, SPH, cyl } from '../../parts'
+import { useBakedOut } from '../models'
 import { S, bakedOut } from './materials'
 import { useGlbSkin } from '../../glb'
 import { SEA } from './Sea'
-
-const tube = (pts: V3[], r: number) => new TubeGeometry(new CatmullRomCurve3(pts.map((p) => new Vector3(...p))), 30, r, 6, false)
 
 /**
  * Le ponton du gardien, contre la face +x du socle (côté caméra, entre la pièce et le phare) : son centre et son orientation. Le
@@ -29,7 +28,7 @@ export function Landing() {
     return bakedOut(skiff.map, skiff.normalMap)
   }, [skiff.map, skiff.normalMap])
   useEffect(() => () => skiffM.dispose(), [skiffM])
-  const rope = useMemo(() => tube([[0.45, SEA + 0.4, 0.3], [0.75, SEA + 0.12, 0.55], [1.05, SEA + 0.25, 0.85]], 0.014), [])
+  const dock = useBakedOut('dock')
   useFrame((_, dt) => {
     const st = smooth(mood.storm)
     if (!reduceMotion) ph.current += Math.min(dt, 0.05) * (1.1 + st * 1.4)
@@ -45,29 +44,10 @@ export function Landing() {
   return (
     <group position={[DOCK.x, 0, DOCK.z]} rotation-y={DOCK.ry}>
       <Static>
-        {/* l'échelle, de la pièce jusqu'au ponton */}
-        {[-0.2, 0.2].map((dx) => <Part key={dx} geo={cyl(0.025, 0.025, 2.2, 6)} m={S.iron} p={[-0.6 + dx, SEA + 1.05, -0.62]} rotation-x={0.18} castShadow={false} />)}
-        {Array.from({ length: 8 }, (_, i) => <Part key={i} geo={cyl(0.016, 0.016, 0.4, 5)} m={S.iron} p={[-0.6, SEA + 0.15 + i * 0.27, -0.78 + i * 0.048]} rotation-z={Math.PI / 2} castShadow={false} />)}
-        {/* le ponton sur ses pieux */}
-        <Part geo={rbox(1.5, 0.07, 0.95, 0.02)} m={S.wood} p={[0, SEA + 0.28, 0]} />
-        {[-0.62, 0.62].flatMap((dx) => [-0.38, 0.38].map((dz) => (
-          <Part key={`${dx}${dz}`} geo={cyl(0.06, 0.06, 0.85, 8)} m={S.woodDark} p={[dx, SEA + 0.0, dz]} castShadow={false} />
-        )))}
-        {Array.from({ length: 6 }, (_, i) => <Part key={i} geo={rbox(0.02, 0.075, 0.95, 0.008)} m={S.woodDark} p={[-0.62 + i * 0.25, SEA + 0.285, 0]} castShadow={false} />)}
-        <Part geo={cyl(0.06, 0.06, 0.2, 8)} m={S.iron} p={[0.45, SEA + 0.4, 0.3]} castShadow={false} />
-        <Part geo={rope} m={S.rope} castShadow={false} />
-        {/* la lanterne du ponton, sur un poteau au coin côté large : elle éclaire le plancher et la barque la nuit */}
-        <Part geo={cyl(0.03, 0.035, 0.95, 8)} m={S.woodDark} p={[0.62, SEA + 0.75, -0.38]} castShadow={false} />
-        <Part geo={rbox(0.2, 0.03, 0.04, 0.01)} m={S.iron} p={[0.7, SEA + 1.18, -0.38]} castShadow={false} />
-        <Part geo={cyl(0.008, 0.008, 0.08, 4)} m={S.iron} p={[0.78, SEA + 1.13, -0.38]} castShadow={false} />
-        <Part geo={cyl(0.07, 0.05, 0.05, 10)} m={S.iron} p={[0.78, SEA + 1.07, -0.38]} castShadow={false} />
+        {/* l'échelle, le plancher, les pieux, la bitte et l'aussière, le pneu-défense, le poteau de la lanterne, le casier, le cordage et
+            le seau : Blender (scripts/blender/lighthouse/dock.py) ; la lanterne qui s'allume reste ici */}
+        <Part geo={dock.geo} m={dock.m} p={[0, SEA, 0]} />
         <Part geo={cyl(0.055, 0.055, 0.14, 10)} m={S.dockLamp} p={[0.78, SEA + 0.97, -0.38]} castShadow={false} />
-        <Part geo={cyl(0.06, 0.06, 0.025, 10)} m={S.iron} p={[0.78, SEA + 0.89, -0.38]} castShadow={false} />
-        {/* un casier à homards sur le ponton */}
-        <group position={[-0.3, SEA + 0.43, 0.15]} rotation-y={0.3}>
-          <Part geo={rbox(0.42, 0.22, 0.3, 0.05)} m={S.woodDark} />
-          {[-0.12, 0, 0.12].map((dx) => <Part key={dx} geo={rbox(0.02, 0.23, 0.31, 0.008)} m={S.rope} p={[dx, 0, 0]} castShadow={false} />)}
-        </group>
       </Static>
       <sprite material={S.dockGlow} position={[0.78, SEA + 0.97, -0.38]} scale={1.6} renderOrder={4} raycast={() => null} />
       {/* la flaque de lumière de la lanterne sur le plancher et l'eau autour */}
@@ -86,6 +66,7 @@ export function Landing() {
 /** La bouée à cloche qui roule sur la houle : flotteur rouge et blanc, cage, cloche, lanterne verte. */
 export function BellBuoy({ x, z }: { x: number; z: number }) {
   const g = useRef<Group>(null!), ph = useRef(0)
+  const buoy = useBakedOut('bellbuoy')
   useFrame((_, dt) => {
     const st = smooth(mood.storm)
     if (!reduceMotion) ph.current += Math.min(dt, 0.05) * (0.9 + st)
@@ -96,15 +77,9 @@ export function BellBuoy({ x, z }: { x: number; z: number }) {
   return (
     <group ref={g} position={[x, SEA, z]} userData={LIVE}>
       <Static>
-        <Part geo={SPH} m={S.buoyRed} p={[0, 0.05, 0]} scale={[0.42, 0.24, 0.42]} />
-        <Part geo={cyl(0.42, 0.42, 0.1, 20)} m={S.buoyWhite} p={[0, 0.12, 0]} castShadow={false} />
-        {[0, 1, 2, 3].map((i) => {
-          const a = (i / 4) * Math.PI * 2 + 0.4
-          return <Part key={i} geo={cyl(0.025, 0.025, 0.9, 6)} m={S.buoyRed} p={[Math.cos(a) * 0.2, 0.6, Math.sin(a) * 0.2]} rotation={[Math.sin(a) * -0.2, 0, Math.cos(a) * 0.2]} castShadow={false} />
-        })}
-        <Part geo={SPH} m={S.brass} p={[0, 0.62, 0]} scale={[0.13, 0.15, 0.13]} />
-        <Part geo={cyl(0.1, 0.1, 0.06, 12)} m={S.buoyRed} p={[0, 1.06, 0]} castShadow={false} />
-        <Part geo={SPH} m={S.lamp} p={[0, 1.15, 0]} scale={0.07} castShadow={false} />
+        {/* le flotteur, la cage, la cloche et ses battants : Blender (scripts/blender/lighthouse/bellbuoy.py) ; le feu vert reste ici */}
+        <Part geo={buoy.geo} m={buoy.m} />
+        <Part geo={SPH} m={S.lamp} p={[0, 1.15, 0]} scale={0.06} castShadow={false} />
       </Static>
     </group>
   )

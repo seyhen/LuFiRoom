@@ -64,4 +64,73 @@ cyl('bombonne-col', 0.035, 0.05, (1.4, 0.48, -0.35), BRASS, seg=10, bevel=0.008,
 band('bombonne-collerette', 0.09, 0.012, 0.47, STEEL_D, pos=(1.4, 0, -0.35), seg=20, minor=6)
 cyl('vanne', 0.04, 0.02, (1.4, 0.53, -0.35), RED, seg=10, bevel=0.006)
 sweep('tuyau', [(1.4, 0.54, -0.35), (1.36, 0.72, -0.3), (1.2, 0.8, -0.1), (1.08, 0.7, 0.0)], 0.014, IRON, seg=8, sub=5)
+
+# ---- ce qui est posé sur le comptoir (repère de la carriole) : le réchaud du wok, les paniers vapeur, la pile de bols, la planche à découper,
+# les condiments, la théière et ses tasses, les bras des lanternes d'angle
+WX, WZ = -0.62, -0.12
+lathe('wok-rechaud', [(0.0001, 0.0), (0.22, 0.0), (0.225, 0.02), (0.2, 0.05), (0.15, 0.055), (0.11, 0.035), (0.0001, 0.035)], (WX, TOP + 0.04, WZ), IRON, seg=32, kind='metal')
+for i in range(3):
+    a = i / 3 * math.tau + 0.5
+    rbox('wok-patte', (0.03, 0.07, 0.03), (WX + math.cos(a) * 0.17, TOP + 0.125, WZ + math.sin(a) * 0.17), IRON, r=0.01, kind='metal')
+cyl('wok-manette', 0.028, 0.03, (WX, TOP + 0.065, WZ + 0.235), RED, rot=(math.pi / 2, 0, 0), seg=14, bevel=0.008)
+# trois paniers vapeur de bambou empilés, leur couvercle à bouton
+PX, PZ = -0.1, -0.3
+for i in range(3):
+    y = TOP + i * 0.075
+    cyl('panier', 0.13, 0.062, (PX, y + 0.035, PZ), WOOD_P, seg=28, bevel=0.008, kind='wood_v')
+    band('panier-cercle', 0.132, 0.008, y + 0.008, WOOD, pos=(PX, 0, PZ), seg=28, minor=6)
+    band('panier-cercle', 0.132, 0.007, y + 0.062, WOOD, pos=(PX, 0, PZ), seg=28, minor=6)
+lathe('panier-couvercle', [(0.0001, 0.0), (0.14, 0.0), (0.135, 0.02), (0.09, 0.04), (0.0001, 0.045)], (PX, TOP + 0.225, PZ), WOOD_P, seg=28, kind='wood')
+ell('panier-bouton', (0.025, 0.02, 0.025), (PX, TOP + 0.275, PZ), WOOD_D, seg=10)
+# la pile de bols propres, à liseré rouge
+BX, BZ = 0.2, -0.36
+for i in range(4):
+    vessel('bol-pile', 0.055, 0.1, 0.05, 0.006, (BX, TOP + 0.005 + i * 0.04, BZ), 0xf6f0e4, seg=28)
+    band('bol-liseré', 0.101, 0.004, TOP + 0.048 + i * 0.04, RED, pos=(BX, 0, BZ), seg=28, minor=5)
+# la planche à découper : oignons verts hachés, chashu en éventail, grand couteau
+m = mark()
+rbox('planche', (0.5, 0.035, 0.28), (0, 0.0175, 0), WOOD_P, r=0.012, kind='wood')
+rbox('planche-rainure', (0.44, 0.004, 0.006), (0, 0.036, 0.11), WOOD, r=0.002, seg=1)
+for i in range(14):
+    cyl('ciboule', 0.011, 0.012, (-0.17 + (i % 5) * 0.024 + (i // 5) * 0.008, 0.041, -0.06 + (i // 5) * 0.026), 0x6fcf6a, seg=8)
+for i in range(4):
+    place(cyl('chashu', 0.038, 0.012, (0, 0, 0), 0xe9a890, seg=16, bevel=0.003), (0.08 + i * 0.026, 0.045 + i * 0.006, 0.03), eul(0, 0, 0.25))
+    place(torus('chashu-gras', 0.034, 0.005, (0, 0, 0), 0xb06a4a, seg=16, minor=5), (0.08 + i * 0.026, 0.045 + i * 0.006, 0.03), eul(0, 0, 0.25))
+m2 = mark()
+rbox('lame', (0.22, 0.008, 0.05), (0.0, 0.0, 0.0), STEEL, r=0.003, seg=2, kind='metal')
+rbox('manche', (0.11, 0.022, 0.028), (0.16, 0.002, 0.0), WOOD_D, r=0.01, kind='wood')
+ell('mitre', (0.012, 0.014, 0.016), (0.105, 0.002, 0), STEEL, seg=8)
+group(m2, (0.04, 0.042, -0.08), Ry(0.3))
+group(m, (-0.02, TOP, 0.22), Ry(0.1))
+# les condiments au bout du comptoir : sauce soja, piment, poivre, pot de baguettes, boîte de mouchoirs
+CX, CZ = 1.0, 0.36
+lathe('soja', [(0.0001, 0), (0.035, 0), (0.037, 0.1), (0.03, 0.13), (0.014, 0.15), (0.0001, 0.152)], (CX - 0.1, TOP, CZ), 0xf6f0e4, seg=18)
+cyl('soja-bouchon', 0.03, 0.035, (CX - 0.1, TOP + 0.165, CZ), RED, seg=16, bevel=0.008)
+cyl('soja-etiquette', 0.0375, 0.04, (CX - 0.1, TOP + 0.06, CZ), 0x1d2b24, seg=18)
+cyl('piment', 0.03, 0.1, (CX - 0.02, TOP + 0.05, CZ), RED_D, seg=16, bevel=0.008)
+ell('piment-couvercle', (0.03, 0.02, 0.03), (CX - 0.02, TOP + 0.105, CZ), 0xf0e6d0, seg=12)
+vessel('pot-baguettes', 0.04, 0.046, 0.11, 0.006, (CX + 0.17, TOP, CZ - 0.02), 0x2f9a98, seg=20)
+for i in range(7):
+    a = i * 0.9
+    link('baguette', (CX + 0.17 + math.cos(a) * 0.012, TOP + 0.02, CZ - 0.02 + math.sin(a) * 0.012), (CX + 0.17 + math.cos(a) * 0.045, TOP + 0.26, CZ - 0.02 + math.sin(a) * 0.035), 0.0045, WOOD_P if i % 3 else RED, seg=5)
+rbox('mouchoirs', (0.16, 0.08, 0.1), (CX + 0.02, TOP + 0.04, CZ - 0.12), 0xf0e6d0, r=0.02)
+ell('mouchoir', (0.03, 0.03, 0.02), (CX + 0.02, TOP + 0.09, CZ - 0.12), 0xffffff, seg=10)
+# la théière de fonte sarcelle, ses deux tasses
+TX, TZ = -1.0, 0.3
+cyl('theiere-pied', 0.05, 0.015, (TX, TOP + 0.0075, TZ), IRON, seg=16, kind='metal')
+ell('theiere', (0.085, 0.066, 0.085), (TX, TOP + 0.07, TZ), 0x2f9a98, seg=22, kind='metal')
+for i in range(5):
+    band('theiere-picots', 0.07 - i * 0.004, 0.006, TOP + 0.07 + i * 0.016, 0x237a78, pos=(TX, 0, TZ), seg=22, minor=5)
+cyl('theiere-col', 0.04, 0.02, (TX, TOP + 0.13, TZ), IRON, seg=16, kind='metal')
+ell('theiere-bouton', (0.017, 0.015, 0.017), (TX, TOP + 0.15, TZ), IRON, seg=10)
+link('theiere-bec', (TX + 0.06, TOP + 0.06, TZ), (TX + 0.13, TOP + 0.12, TZ), 0.02, 0x2f9a98, r1=0.01, seg=10)
+sweep('theiere-anse', [(TX - 0.05, TOP + 0.13, TZ), (TX - 0.03, TOP + 0.2, TZ), (TX + 0.03, TOP + 0.2, TZ), (TX + 0.05, TOP + 0.13, TZ)], 0.007, IRON, seg=6)
+for i, x in enumerate((0.15, 0.23)):
+    vessel('tasse', 0.025, 0.033, 0.05, 0.005, (TX + x, TOP, TZ + i * 0.06 - 0.03), 0xf6f0e4, seg=18)
+    cyl('the', 0.026, 0.004, (TX + x, TOP + 0.036, TZ + i * 0.06 - 0.03), 0x9a8a3a, seg=14)
+# les bras des lanternes d'angle (les lanternes elles-mêmes restent en TSX), le bras de la grande lanterne
+for x in (-1.1, 1.1, 0.68):
+    rbox('bras', (0.03, 0.03, 0.3 if x != 0.68 else 0.56), (x, 2.55, -0.52 + (0.15 if x != 0.68 else 0.28)), WOOD_D, r=0.01, kind='wood')
+for x in (-1.1, 1.1):
+    cyl('corde', 0.006, 0.25, (x, 2.42, -0.3), IRON, seg=6)
 print('yatai', export(os.path.join(OUT, 'yatai.glb'), bake=BAKE), 'faces')

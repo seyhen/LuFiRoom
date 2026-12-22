@@ -8,6 +8,7 @@ import { Part, SPH, cyl } from '../parts'
 import { LIVE } from '../Static'
 import { reduceMotion, useSquash } from '../anim'
 import { T } from './materials'
+import { useTrain } from './models'
 
 const SAND = gummy(0xe8cf98, { roughness: 0.95, clearcoat: 0 })
 const FALL = 70 // secondes qu'il faut au sable pour passer d'un bulbe à l'autre
@@ -24,6 +25,7 @@ export function Hourglass({ position }: { position: [number, number, number] }) 
   const g = useRef<Group>(null!), turn = useRef<Group>(null!), up = useRef<Mesh>(null!), down = useRef<Mesh>(null!), stream = useRef<Mesh>(null!)
   // u : la part de sable dans le bulbe du haut du repère du sablier ; n : le nombre de retournements ; flip : le temps du retournement en cours
   const st = useRef({ u: 0.8, n: 0, flip: -1 })
+  const [frame, frameM] = useTrain('hourglass', 'glossy')
   useSquash('hourglass', g)
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05), s = st.current, on = isActive(useStore.getState(), 'hourglass') && !reduceMotion
@@ -55,15 +57,8 @@ export function Hourglass({ position }: { position: [number, number, number] }) 
     <group ref={g} userData={{ id: 'hourglass' }} position={position}>
       <group ref={turn} position={[0, 0.15, 0]}>
         <group position={[0, -0.15, 0]}>
-          {/* les deux disques de laiton, leur liseré doré, et trois colonnettes */}
-          <Part geo={cyl(0.075, 0.08, 0.018, 24)} m={T.brass} p={[0, 0.009, 0]} />
-          <Part geo={cyl(0.075, 0.075, 0.018, 24)} m={T.brass} p={[0, 0.291, 0]} />
-          <Part geo={cyl(0.06, 0.06, 0.012, 24)} m={T.gold} p={[0, 0.024, 0]} castShadow={false} />
-          <Part geo={cyl(0.06, 0.06, 0.012, 24)} m={T.gold} p={[0, 0.276, 0]} castShadow={false} />
-          {[0, 1, 2].map((i) => {
-            const a = (i / 3) * Math.PI * 2 + 0.5
-            return <Part key={i} geo={cyl(0.007, 0.007, 0.27, 8)} m={T.brass} p={[Math.cos(a) * 0.062, 0.15, Math.sin(a) * 0.062]} castShadow={false} />
-          })}
+          {/* la monture : deux disques moulurés, leurs liserés dorés, trois colonnettes tournées (hourglass.py) */}
+          <Part geo={frame} m={frameM} />
           {/* le sable : le tas du bulbe du haut et celui du bas */}
           <mesh ref={up} geometry={SPH} material={SAND} userData={LIVE} />
           <mesh ref={down} geometry={SPH} material={SAND} userData={LIVE} />

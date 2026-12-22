@@ -115,3 +115,41 @@ def assign_kinds(rules, default=None):
 def BK(n):
     """Taille du bake : seulement avec BAKE=1 dans l'environnement (les itérations se font sans texture)."""
     return n if os.environ.get('BAKE') else 0
+
+
+# --- passe 2 (2026-12-16) : sortie, palette du train et petites pièces partagées ---
+OUT = os.environ.get('TRAIN_OUT') or os.path.join(os.path.dirname(__file__), '../../../public/models/train/')
+MAHO, MAHO_D, MAHO_L = 0x7a3528, 0x5a2418, 0x96452f
+BR, GOLD, IRON, STEEL = 0xd9a84a, 0xe2b25a, 0x2a2730, 0xc9ccd2
+VEL, VEL_D, TEAL_V, NAVY_B = 0x8e2f3a, 0x6a1f2a, 0x2f6b6b, 0x2c3f6b
+SHEET_W, CREAM_W, WOOL_W, LEATH, LEATH_D = 0xfbf8f2, 0xf3e6cf, 0xe8dcc6, 0x8a5a3a, 0x5e3a26
+PORC, PORC_IN, RIM_B, INK = 0xf4f0e6, 0xe4dfd2, 0x2f4a8a, 0x2e2438
+LEAF_G, ROSE_R, ROSE_D, MUST, LILAC = 0x4f8a5a, 0xd9536a, 0x9c2f48, 0xd9a441, 0xb9a2d8
+PI2 = math.pi / 2
+
+
+def save(name, bake, **kw):
+    """Écrit public/models/train/<name>.glb (ou TRAIN_OUT) : texture cuite seulement avec BAKE=1."""
+    opts = dict(normal=0.5, pattern=0.3, bake_ao=0.45)
+    opts.update(kw)
+    print(name, export(OUT + name + '.glb', bake=BK(bake), **opts))
+
+
+def knob(name, x, y, z, color=0xd9a84a, r=0.02, axis='z'):
+    """Un bouton de tiroir : une rosace plate et une boule."""
+    rot = (PI2, 0, 0) if axis == 'z' else (0, 0, PI2)
+    d = r * 0.35
+    off = {'z': (0, 0, d), 'x': (d, 0, 0)}[axis]
+    cyl(name + '_ros', r * 1.25, r * 0.4, (x, y, z), color, rot=rot, seg=14, kind='metal')
+    ell(name, (r, r, r), (x + off[0] * 2.2, y, z + off[2] * 2.2), color, seg=12, kind='metal')
+
+
+def panel(name, w, h, center, color, face='z', depth=0.02, r=0.015, frame=None):
+    """Un panneau en relief (porte, tiroir) posé sur une façade : cadre mouluré et plate-bande."""
+    x, y, z = center
+    if face == 'z':
+        rbox(name, (w, h, depth), (x, y, z + depth / 2), color, r=r, seg=3, kind='wood')
+        rbox(name + '_pb', (w - 0.06, h - 0.06, depth), (x, y, z + depth / 2 + 0.008), frame or color, r=r * 1.5, seg=3, kind='wood')
+    else:
+        rbox(name, (depth, h, w), (x + depth / 2, y, z), color, r=r, seg=3, kind='wood')
+        rbox(name + '_pb', (depth, h - 0.06, w - 0.06), (x + depth / 2 + 0.008, y, z), frame or color, r=r * 1.5, seg=3, kind='wood')

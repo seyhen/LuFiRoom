@@ -9,14 +9,13 @@ import { glowTex } from '../textures'
 import { LIVE, Static } from '../Static'
 import { O } from './materials'
 import { preloadGlb } from '../glb'
-import { STONE, useBaked } from './baked'
+import { STONE, WOOD, useBaked } from './baked'
 import { leafTex } from './textures'
 import { Foliage } from '../nature/Foliage'
-import { Rock } from '../nature/Rock'
 
 // La lanterne de pierre (tōrō) moussue est un modèle Blender (scripts/blender/onsen/toro.py) : socle, fût, plateau, chambre du feu à six pans,
 // toit, joyau. Les fenêtres lumineuses, la lumière et le halo restent ici.
-preloadGlb('onsen', ['toro'])
+preloadGlb('onsen', ['toro', 'maple'])
 const bell = new SphereGeometry(0.083, 20, 10, 0, TAU, 0, Math.PI / 2)
 
 /** Le furin, clochette de verre pendue à l'avant-toit, et sa bande de papier qui prend le vent. */
@@ -115,6 +114,7 @@ const CANOPY: [number, number, number, number, number][] = [
  */
 export function Maple() {
   const g = useRef<Group>(null!), leaves = useParticles(), since = useRef(0)
+  const trunk = useBaked('maple', WOOD)
   useSquash('maple', g)
   useFrame((_, delta) => {
     if (reduceMotion) return
@@ -129,20 +129,11 @@ export function Maple() {
   return (
     <>
       <group ref={g} userData={{ id: 'maple' }} position={[2.75, 0, -2.75]}>
-        {/* le tronc qui s'incline vers le bassin, deux branches */}
-        <Part geo={cyl(0.07, 0.13, 1.5, 12)} m={O.bark} p={[-0.1, 0.72, 0.05]} rotation-z={0.15} />
-        <Part geo={cyl(0.05, 0.075, 1.2, 10)} m={O.bark} p={[-0.55, 1.8, 0.25]} rotation={[0.25, 0, 0.75]} />
-        <Part geo={cyl(0.04, 0.06, 1.0, 10)} m={O.bark} p={[-0.11, 1.95, 0.05]} rotation-z={-0.2} />
-        <Part geo={cyl(0.025, 0.04, 0.8, 8)} m={O.bark} p={[-1.09, 2.19, 0.43]} rotation={[0.6, 0, 1.0]} />
-        <Part geo={cyl(0.025, 0.035, 0.7, 8)} m={O.bark} p={[-0.72, 2.09, 0.16]} rotation={[-0.3, 0, 0.5]} />
-        {/* les racines qui affleurent */}
-        {[0.4, 2.2, 4.1].map((a, i) => (
-          <Part key={i} geo={cyl(0.02, 0.05, 0.36, 8)} m={O.bark} p={[Math.cos(a) * 0.14, 0.04, Math.sin(a) * 0.14]} rotation={[-Math.sin(a) * 1.3, 0, Math.cos(a) * 1.3]} castShadow={false} />
-        ))}
+        {/* le tronc tordu, les charpentières qui montent dans chaque masse, les racines dans la mousse, le nichoir : un modèle Blender */}
+        <Part geo={trunk.geo} m={trunk.m} />
         {CANOPY.map(([x, y, z, w, h], i) => (
           <Foliage key={i} v={i} p={[x, y, z]} s={[w, h, w * 0.9]} ry={i * 2.1} m={O.mapleF[i % 4]} shadow={i % 2 === 0} />
         ))}
-        <Rock v={7} p={[0, -0.03, 0]} s={[0.5, 0.05, 0.44]} m={O.moss} shadow={false} />
       </group>
       <group ref={leaves.group} />
     </>

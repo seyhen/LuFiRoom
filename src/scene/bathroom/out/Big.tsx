@@ -6,7 +6,7 @@ import { SPH_MID, noRay, type V3 } from '../../parts'
 import { bulbGlowTex } from '../../textures'
 import { O, bubbleMaterial } from './materials'
 import { ROOM, S, roomGap, type View } from './layout'
-import { candle, duck, monstera, soap, starfish, towels } from './things'
+import { preloadGlb, useGlb } from '../../glb'
 
 // Les grosses bulles : jusqu'à six, avec chacune une petite scène lisible en gros plan (un canard de bain, un monstera en pot, une bougie allumée,
 // des serviettes roulées, un savon, une étoile de mer). La bulle est une coque presque transparente (bords irisés, centre clair, sans écrire
@@ -92,14 +92,16 @@ export function bigSlots(v: View, foam: (x: number, z: number) => number): Layou
   return { slots, moon: m ? [m.sx, m.sy] : [v.l + 1.5, v.ut - 1.2] }
 }
 
-/** Le contenu de chaque bulle : sa géométrie (une peau), son échelle (pour le rayon de base), son décalage vers le bas et son cap. */
-const THINGS: Record<Kind, { make: () => BufferGeometry; s: number; lift: number; rot: V3 }> = {
-  duck: { make: duck, s: 6.0, lift: -0.72, rot: [0, -Math.PI / 4, 0] },
-  monstera: { make: monstera, s: 2.5, lift: -1.15, rot: [0, 0.5, 0] },
-  candle: { make: candle, s: 2.1, lift: -0.95, rot: [0, 0.4, 0] },
-  towels: { make: towels, s: 1.55, lift: -0.05, rot: [0, -0.62, 0] },
-  soap: { make: soap, s: 1.85, lift: -0.58, rot: [0, -0.5, 0] },
-  starfish: { make: starfish, s: 1.65, lift: 0, rot: [0, 0, 0] },
+/** Le contenu de chaque bulle : un modèle Blender en couleurs de sommets (scripts/blender/bathroom/bubbles.py → bub_<kind>.glb), son échelle (pour le rayon de base), son décalage vers le bas et son cap. */
+const KINDS: Kind[] = ['duck', 'monstera', 'candle', 'towels', 'soap', 'starfish']
+preloadGlb('bathroom', KINDS.map((k) => `bub_${k}`))
+const THINGS: Record<Kind, { s: number; lift: number; rot: V3 }> = {
+  duck: { s: 6.0, lift: -0.72, rot: [0, -Math.PI / 4, 0] },
+  monstera: { s: 2.5, lift: -1.15, rot: [0, 0.5, 0] },
+  candle: { s: 2.1, lift: -0.95, rot: [0, 0.4, 0] },
+  towels: { s: 1.55, lift: -0.05, rot: [0, -0.62, 0] },
+  soap: { s: 1.85, lift: -0.58, rot: [0, -0.5, 0] },
+  starfish: { s: 1.65, lift: 0, rot: [0, 0, 0] },
 }
 /** Une étoile de mer fait face à la caméra, un peu relevée. */
 const FACE = new Euler(-0.6, Math.PI / 4, 0.3, 'YXZ')
@@ -115,9 +117,9 @@ export function BigBubbles({ slots, onCaps }: { slots: Slot[]; onCaps: (f: () =>
     return g
   }, [n])
   const mat = useMemo(() => bubbleMaterial(10, 24), [])
-  const geos = useMemo(() => slots.map((s) => THINGS[s.kind].make()), [slots])
+  // les six modèles (géométries partagées, jamais transformées : la bulle place le groupe)
+  const models = { duck: useGlb('bathroom', 'bub_duck'), monstera: useGlb('bathroom', 'bub_monstera'), candle: useGlb('bathroom', 'bub_candle'), towels: useGlb('bathroom', 'bub_towels'), soap: useGlb('bathroom', 'bub_soap'), starfish: useGlb('bathroom', 'bub_starfish') } as Record<Kind, BufferGeometry>
   useEffect(() => () => { shell.dispose(); mat.dispose() }, [shell, mat])
-  useEffect(() => () => geos.forEach((g) => g.dispose()), [geos])
   const mesh = useRef<InstancedMesh>(null!), groups = useRef<(Group | null)[]>([]), flames = useRef<(Mesh | null)[]>([])
   const bob = useRef<{ ph: number; w: number; pos: V3 }[]>([])
   if (bob.current.length !== n) bob.current = slots.map((_, i) => ({ ph: i * 1.7, w: 0.32 + (i % 3) * 0.07, pos: [0, 0, 0] }))
@@ -152,7 +154,7 @@ export function BigBubbles({ slots, onCaps }: { slots: Slot[]; onCaps: (f: () =>
         const t = THINGS[s.kind]
         return (
           <group key={s.kind} ref={(g) => { groups.current[i] = g }} scale={t.s * (s.r / RADIUS[s.kind])} rotation={s.kind === 'starfish' ? FACE : t.rot}>
-            <mesh geometry={geos[i]} material={O.thing} receiveShadow raycast={noRay} />
+            <mesh geometry={models[s.kind]} material={O.thing} receiveShadow raycast={noRay} />
             {s.kind === 'candle' && (
               <>
                 <mesh ref={(m) => { flames.current[i] = m }} geometry={SPH_MID} material={O.flame} scale={[0.07, 0.19, 0.07]} position={[0, 0.74, 0]} raycast={noRay} />

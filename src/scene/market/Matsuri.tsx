@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
 import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
-import { Part, SPH, cyl, rbox, type V3 } from '../parts'
+import { Part, cyl, type V3 } from '../parts'
 import { School, type Swimmer } from './School'
-import { Vessel } from '../igloo/Vessel'
 import { K } from './materials'
 
 const POLE: V3 = [3.22, 0, -3.2]
@@ -35,44 +34,7 @@ function UtilityPole() {
   }, [px, pz])
   return (
     <group>
-      <group position={POLE}>
-        <Part geo={cyl(0.085, 0.115, 4.5, 14)} m={K.concrete} p={[0, 2.25, 0]} />
-        {/* les deux traverses, les isolateurs de porcelaine dessus */}
-        {[[4.32, 0.9], [3.96, 0.7]].map(([y, len]) => (
-          <group key={y} position={[0, y, 0]}>
-            <Part geo={rbox(0.07, 0.07, len, 0.02)} m={K.woodPale} />
-            {[-1, 0, 1].map((k) => (
-              <group key={k} position={[0, 0.035, k * len * 0.4]}>
-                <Part geo={cyl(0.018, 0.026, 0.05, 8)} m={K.cream} p={[0, 0.025, 0]} castShadow={false} />
-                <Part geo={SPH} m={K.cream} scale={[0.03, 0.022, 0.03]} p={[0, 0.06, 0]} castShadow={false} />
-              </group>
-            ))}
-          </group>
-        ))}
-        {/* le transformateur : fût gris, couvercle, deux bornes */}
-        <group position={[0.17, 3.45, 0.05]}>
-          <Part geo={cyl(0.13, 0.13, 0.46, 18)} m={K.steel} />
-          <Part geo={cyl(0.14, 0.14, 0.03, 18)} m={K.steelDark} p={[0, 0.24, 0]} castShadow={false} />
-          {[-0.05, 0.05].map((x) => <Part key={x} geo={cyl(0.012, 0.012, 0.07, 6)} m={K.iron} p={[x, 0.29, 0]} castShadow={false} />)}
-          <Part geo={rbox(0.05, 0.32, 0.03, 0.01)} m={K.steelDark} p={[-0.12, 0, 0.0]} castShadow={false} />
-        </group>
-        {/* les échelons de fer, un côté puis l'autre */}
-        {Array.from({ length: 8 }, (_, i) => (
-          <Part key={i} geo={cyl(0.011, 0.011, 0.2, 6)} m={K.iron} p={[0, 0.8 + i * 0.27, 0.0]} rotation-z={Math.PI / 2} rotation-y={i % 2 ? 0.9 : -0.9} castShadow={false} />
-        ))}
-        {/* la plaque jaune du poteau, et la bande rouge et blanche au pied */}
-        <Part geo={rbox(0.15, 0.22, 0.012, 0.004)} m={K.yellow} p={[0.0, 2.6, 0.112]} castShadow={false} />
-        <Part geo={cyl(0.117, 0.124, 0.28, 14)} m={K.red} p={[0, 0.34, 0]} castShadow={false} />
-        <Part geo={cyl(0.12, 0.126, 0.07, 14)} m={K.cream} p={[0, 0.34, 0]} castShadow={false} />
-        {/* le miroir de carrefour : un disque orange sur un bras */}
-        <group position={[0.08, 2.15, 0.1]} rotation-y={Math.PI / 4}>
-          <Part geo={cyl(0.012, 0.012, 0.22, 6)} m={K.iron} p={[0, 0, 0.1]} rotation-x={Math.PI / 2} castShadow={false} />
-          <group position={[0, 0.0, 0.25]}>
-            <Part geo={cyl(0.17, 0.17, 0.045, 24)} m={K.rust} rotation-x={Math.PI / 2} />
-            <Part geo={SPH} m={K.steel} scale={[0.155, 0.155, 0.04]} p={[0, 0, 0.012]} castShadow={false} />
-          </group>
-        </group>
-      </group>
+      {/* le poteau, ses traverses, le transformateur, les échelons et le miroir sont dans le modèle `facade` ; ici les fils seuls */}
       {wires.map((g, i) => <Part key={i} geo={g} m={K.iron} castShadow={false} />)}
     </group>
   )
@@ -96,29 +58,17 @@ function GoldfishPond({ position, ry = 0 }: { position: V3; ry?: number }) {
   const H = 0.17
   return (
     <group position={position} rotation-y={ry}>
-      <Vessel p={[0, 0.2, 0]} rt={0.44} rb={0.4} h={H} m={K.tub} inner={K.tubIn} />
-      {/* le tréteau bas sous le bassin */}
-      {[[-0.28, -0.2], [0.28, -0.2], [-0.28, 0.2], [0.28, 0.2]].map(([x, z]) => <Part key={`${x}${z}`} geo={cyl(0.025, 0.02, 0.2, 8)} m={K.woodPale} p={[x, 0.1, z]} castShadow={false} />)}
-      <Part geo={cyl(0.4, 0.4, 0.02, 24)} m={K.woodPale} p={[0, 0.19, 0]} castShadow={false} />
+      {/* la cuve, le tréteau, l'épuisette, le seau et le cadre de la pancarte sont dans le modèle `props` */}
       {/* l'eau, un peu sous le bord, et les poissons qui tournent */}
       <Part geo={cyl(0.385, 0.385, 0.01, 28)} m={K.pond} p={[0, 0.2 + H - 0.04, 0]} castShadow={false} />
       <group position={[0, 0.2 + H - 0.025, 0]}>
         <School kind="gold" swimmers={GOLD} />
       </group>
-      {/* l'épuisette : un anneau de plastique rouge, son papier, le manche posé sur le bord */}
-      <group position={[0.2, 0.2 + H + 0.012, 0.41]} rotation-y={0.5}>
-        <Part geo={cyl(0.07, 0.07, 0.008, 18)} m={K.red} castShadow={false} />
-        <Part geo={cyl(0.055, 0.055, 0.012, 18)} m={K.cream} p={[0, 0.003, 0]} castShadow={false} />
-        <Part geo={rbox(0.2, 0.012, 0.025, 0.006)} m={K.red} p={[0.14, 0, 0]} castShadow={false} />
-      </group>
       {/* la pancarte, plantée derrière sur deux piquets de bambou */}
       <group position={[-0.1, 0, -0.55]}>
-        {[-0.38, 0.38].map((x) => <Part key={x} geo={cyl(0.014, 0.016, 0.9, 6)} m={K.woodPale} p={[x, 0.45, 0]} castShadow={false} />)}
         <mesh material={K.kingyoSign} position={[0, 0.78, 0.02]} castShadow>
           <planeGeometry args={[0.8, 0.3]} />
         </mesh>
-        <Part geo={rbox(0.84, 0.03, 0.03, 0.01)} m={K.woodDark} p={[0, 0.94, 0.0]} castShadow={false} />
-        <Part geo={rbox(0.84, 0.03, 0.03, 0.01)} m={K.woodDark} p={[0, 0.62, 0.0]} castShadow={false} />
       </group>
     </group>
   )

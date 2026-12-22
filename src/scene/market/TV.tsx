@@ -1,11 +1,11 @@
 import { useMemo, useRef } from 'react'
 import { CanvasTexture, MeshBasicMaterial } from 'three'
-import { Part, SPH, cyl, rbox } from '../parts'
+import { Part } from '../parts'
 import { reduceMotion } from '../anim'
 import { useBeat } from '../objects/useBeat'
 import { makeCanvas } from '../textures'
 import { Static } from '../Static'
-import { K } from './materials'
+import { useBaked } from './baked'
 
 /** Le meuble télé : son pied au sol, contre le mur de gauche, tourné vers la caméra. */
 export const TV = { x: -2.4, z: 2.55 }
@@ -22,6 +22,7 @@ export function TVSet() {
     const tex = new CanvasTexture(c)
     return { map: tex, mat: new MeshBasicMaterial({ map: tex, color: 0x20232a }), ctx: x }
   }, [])
+  const [geo, m] = useBaked('tv', { roughness: 0.45, clearcoat: 0.6 })
   const lastRef = useRef({ t: -1 }), last = lastRef.current
   const { g, notes } = useBeat([TV.x, 1.2, TV.z], 0.55, (on, t, pulse) => {
     const level = on ? 0.8 + pulse * 0.2 : 0.12
@@ -50,35 +51,15 @@ export function TVSet() {
     <>
       <group position={[TV.x, 0, TV.z]} rotation-y={Math.PI / 4}>
         <Static>
-        {/* le meuble bas : caisson, tablette, cassettes vidéo, pieds */}
-        <Part geo={rbox(0.86, 0.5, 0.62, 0.05)} m={K.wood} p={[0, 0.34, 0]} />
-        {/* le tiroir, en saillie de 3 cm sur la façade (jamais au ras : ça grésille), avec sa poignée de laiton et deux joints */}
-        <Part geo={rbox(0.72, 0.17, 0.03, 0.012)} m={K.woodPale} p={[0, 0.34, 0.325]} castShadow={false} />
-        <Part geo={rbox(0.2, 0.025, 0.03, 0.01)} m={K.brass} p={[0, 0.34, 0.352]} castShadow={false} />
-        <Part geo={rbox(0.8, 0.012, 0.03, 0.004)} m={K.woodDark} p={[0, 0.2, 0.322]} castShadow={false} />
-        {[-0.36, 0.36].flatMap((x) => [-0.24, 0.24].map((z) => <Part key={`${x}${z}`} geo={cyl(0.03, 0.022, 0.1, 8)} m={K.woodDark} p={[x, 0.05, z]} />))}
+        {/* le meuble bas (caisson, tiroir, cassettes, pieds) est dans le modèle `izakaya` */}
         <group position={[0, 0.6, 0]}>
           <group ref={g} userData={{ id: 'radio' }}>
-            {/* le poste se fusionne dans son groupe (l'écran, seul de son matériau, reste à part) : une dizaine de tracés de moins */}
-            <Static>
-            {/* le coffre du poste, son cadre biseauté, l'écran bombé, les deux boutons, la grille du haut-parleur */}
-            <Part geo={rbox(0.78, 0.6, 0.56, 0.07)} m={K.woodDark} p={[0, 0.3, 0]} />
-            <Part geo={rbox(0.54, 0.44, 0.04, 0.03)} m={K.iron} p={[-0.07, 0.3, 0.28]} />
+            {/* le coffre, le cadre de l'écran, les boutons, la grille, les oreilles de lapin, le napperon et son chat : modèle Blender `tv` ;
+                l'écran peint, seul de son matériau, reste à part */}
+            <Part geo={geo} m={m} />
             <mesh material={mat} position={[-0.07, 0.3, 0.302]}>
               <planeGeometry args={[0.46, 0.35]} />
             </mesh>
-            <Part geo={cyl(0.03, 0.03, 0.03, 12)} m={K.steel} p={[0.27, 0.42, 0.285]} rotation-x={Math.PI / 2} castShadow={false} />
-            <Part geo={cyl(0.03, 0.03, 0.03, 12)} m={K.steel} p={[0.27, 0.32, 0.285]} rotation-x={Math.PI / 2} castShadow={false} />
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Part key={i} geo={rbox(0.1, 0.01, 0.01, 0.003)} m={K.iron} p={[0.27, 0.18 + i * 0.022, 0.285]} castShadow={false} />
-            ))}
-            {/* l'antenne : un socle, deux brins en V */}
-            <Part geo={SPH} m={K.iron} scale={[0.07, 0.03, 0.06]} p={[0, 0.62, 0]} castShadow={false} />
-            <Part geo={cyl(0.009, 0.009, 0.5, 6)} m={K.steel} p={[-0.12, 0.84, 0]} rotation-z={0.5} castShadow={false} />
-            <Part geo={cyl(0.009, 0.009, 0.46, 6)} m={K.steel} p={[0.12, 0.83, 0.02]} rotation-z={-0.5} castShadow={false} />
-            <Part geo={SPH} m={K.steel} scale={0.016} p={[-0.24, 1.06, 0]} castShadow={false} />
-            <Part geo={SPH} m={K.steel} scale={0.016} p={[0.23, 1.032, 0.02]} castShadow={false} />
-            </Static>
           </group>
         </group>
         </Static>

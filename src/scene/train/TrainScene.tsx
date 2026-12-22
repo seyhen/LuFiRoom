@@ -6,10 +6,10 @@ import { TrainView } from './TrainView'
 import { TrainWindow } from './TrainWindow'
 import { Table } from './Table'
 import { Bunks } from './Bunks'
-import { ClubChair, LuggageRack, OpenSuitcase, Slippers, TeaTrolley } from './Luggage'
+import { ClubChair, LuggageRack, OpenSuitcase, TeaTrolley } from './Luggage'
 import { Sideboard, Washstand } from './Corner'
 import { CardTable } from './CardTable'
-import { Cornice, MirrorConsole, StationClock, UmbrellaStand } from './Trim'
+import { Cornice, MirrorConsole, StationClock } from './Trim'
 import { PassingLights } from './PassingLights'
 import { Surroundings } from './out/Surroundings'
 import { CatBasket, ChessTable, Flowers, PersianRug, SteamerTrunk } from './Lounge'
@@ -26,7 +26,6 @@ export function TrainScene() {
       <TrainShell />
       <Cornice />
       <MirrorConsole />
-      <UmbrellaStand />
       <StationClock />
       <PersianRug />
       <TrainView />
@@ -36,10 +35,9 @@ export function TrainScene() {
       <Bunks />
       <ClubChair />
       <Sideboard />
-      <Gramophone position={[-2.55, 0.76, 1.5]} />
+      <Gramophone position={[-2.55, 0.766, 1.5]} />
       <OpenSuitcase />
       <TeaTrolley />
-      <Slippers />
       <Washstand />
       <PassingLights />
       <ChessTable />

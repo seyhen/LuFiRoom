@@ -3,13 +3,12 @@ import { useFrame } from '@react-three/fiber'
 import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Vector3, type Group, type Material } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { approach } from '../../math'
-import { SPH_MID as SPH } from '../igloo/spheres'
-import { Part, cyl, type V3 } from '../parts'
+import { Part, type V3 } from '../parts'
 import { LIVE, Static } from '../Static'
 import { reduceMotion, useSquash } from '../anim'
 import { Foliage } from '../nature/Foliage'
-import { Leaf } from '../nature/Leaf'
 import { T } from './materials'
+import { useBaked } from './baked'
 import { LIMB, TRUNK } from './layout'
 
 /**
@@ -73,31 +72,9 @@ const LIMBS: [V3[], number, number][] = [
   [[[TRUNK.x - 0.15, -1.7, TRUNK.z + 0.3], [-2.95, -1.45, 0.3], [LIMB.x - 0.05, -1.05, LIMB.z - 0.15], [LIMB.x, -0.2, LIMB.z], [LIMB.x, 1.2, LIMB.z], [LIMB.x + 0.03, 2.4, LIMB.z + 0.05], [LIMB.x + 0.2, 3.3, LIMB.z + 0.35]], LIMB.r + 0.03, 0.08],
 ]
 
-/** Un rameau de feuilles de chêne : une tige, des feuilles ovales en bouquet, un ou deux glands. */
-function Sprig({ p, ry = 0, tilt = 0.5, n = 7, acorns = 0, s = 1 }: { p: V3; ry?: number; tilt?: number; n?: number; acorns?: number; s?: number }) {
-  return (
-    <group position={p} rotation={[0, ry, tilt]} scale={s}>
-      <Part geo={cyl(0.012, 0.018, 0.5, 6)} m={T.barkDark} p={[0.0, -0.25, 0]} castShadow={false} />
-      {Array.from({ length: n }, (_, i) => {
-        const a = i * 2.4, y = -0.08 - i * 0.06
-        return (
-          <group key={i} position={[0, y, 0]} rotation-y={a}>
-            <Leaf kind="ovate" r={[0.6 + (i % 3) * 0.2, 0, 0]} w={0.07} l={0.17} m={i % 3 ? T.leaf : T.leafLight} />
-          </group>
-        )
-      })}
-      {Array.from({ length: acorns }, (_, i) => (
-        <group key={i} position={[0.04 * (i ? -1 : 1), -0.48, 0.02]}>
-          <Part geo={SPH} m={T.acorn} scale={[0.035, 0.05, 0.035]} castShadow={false} />
-          <Part geo={SPH} m={T.acornCap} scale={[0.04, 0.025, 0.04]} p={[0, 0.03, 0]} castShadow={false} />
-        </group>
-      ))}
-    </group>
-  )
-}
-
-/** Le chêne immobile : le tronc, ses branches maîtresses, quelques chicots coupés, la mousse au pied des branches, des rameaux. */
+/** Le chêne immobile : le tronc et ses branches maîtresses (écorce peinte), et ses détails (modèle Blender `oakbits`). */
 export function Oak() {
+  const bits = useBaked('oakbits', { roughness: 0.75, clearcoat: 0.1, sheen: 0.2 }, 1.05)
   const geos = useMemo(
     () => ({
       trunk: limb(TRUNK_PTS, (u) => (u < 0.35 ? 0.5 - (0.5 - TRUNK.r) * (u / 0.35) : TRUNK.r + (TRUNK.rTop - TRUNK.r) * ((u - 0.35) / 0.65)), 60, 22),
@@ -109,20 +86,9 @@ export function Oak() {
     <>
       <Part geometry={geos.trunk} m={T.bark} />
       {geos.limbs.map((g, i) => <Part key={i} geometry={g} m={T.bark} />)}
-      {/* un chicot coupé sur le tronc, sa tranche claire et ses cernes, au-dessus du hamac */}
-      <group position={[TRUNK.x + 0.32, 2.35, TRUNK.z + 0.22]} rotation={[0.5, 0.6, -1.0]}>
-        <Part geo={cyl(0.09, 0.11, 0.2, 14)} m={T.bark} />
-        <Part geo={cyl(0.085, 0.085, 0.01, 14)} m={T.cut} p={[0, 0.102, 0]} castShadow={false} />
-      </group>
-      {/* la mousse dans le creux des fourches, et au nord du tronc */}
-      <Part geo={SPH} m={T.moss} scale={[0.32, 0.12, 0.3]} p={[TRUNK.x - 0.18, 3.72, TRUNK.z - 0.08]} castShadow={false} />
-      <Part geo={SPH} m={T.moss} scale={[0.2, 0.5, 0.16]} p={[TRUNK.x - 0.3, 1.0, TRUNK.z - 0.22]} castShadow={false} />
-      <Part geo={SPH} m={T.moss} scale={[0.14, 0.3, 0.12]} p={[LIMB.x - 0.12, 0.6, LIMB.z - 0.1]} castShadow={false} />
-      {/* des rameaux de feuilles qui pendent dans la cabane, au-dessus du hamac et devant le toit */}
-      <Sprig p={[LIMB.x - 0.2, 2.95, LIMB.z + 0.3]} ry={-0.4} tilt={0.5} acorns={2} />
-      <Sprig p={[LIMB.x - 0.25, 2.5, LIMB.z - 0.05]} ry={0.6} tilt={0.4} n={6} />
-      <Sprig p={[1.9, 4.2, -2.6]} ry={0.9} tilt={0.3} n={8} acorns={1} s={1.2} />
-      <Sprig p={[-3.0, 4.55, -0.9]} ry={1.4} tilt={-0.3} n={7} s={1.1} />
+      {/* le chicot coupé, la mousse des fourches, les rameaux qui pendent, la mousse et la fougère au pied de la branche, les tours de corde
+          du hamac, les feuilles tombées sur les planches : le modèle Blender `oakbits` */}
+      <Part geo={bits.geo} m={bits.m} />
     </>
   )
 }

@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, Object3D, Shape, ShapeGeometry, Vector3, type BufferGeometry, type InstancedMesh, type Mesh } from 'three'
+import { Color, Object3D, type MeshStandardMaterial, Shape, ShapeGeometry, Vector3, type BufferGeometry, type InstancedMesh, type Mesh } from 'three'
 import { TAU, seeded, smooth } from '../../../math'
 import { mood, reduceMotion } from '../../anim'
 import { LIVE } from '../../Static'
-import { Part, cyl, noRay, rbox, type V3 } from '../../parts'
+import { Part, noRay, rbox, type V3 } from '../../parts'
+import { preloadGlb } from '../../glb'
+import { farOf } from '../../materials'
+import { snowTop } from '../../snowTop'
+import { useBaked } from '../baked'
 import { blob, cone, ell, type Blob } from '../../blob'
-import { noise, sstep } from '../../outdoor'
+import { noise, skyFade, sstep } from '../../outdoor'
 import type { Fir } from '../../nature/firs'
 import { N } from './materials'
-import { lathe } from './turned'
 import { groundY } from './ground'
 
 // Le fond de l'onsen : une vallée d'érables en automne. Devant, des collines aux masses de feuillage rouge, orange et or, piquées de
@@ -109,32 +112,20 @@ export const HILL_FIRS: Fir[] = (() => {
   return out
 })()
 
-/** La pagode : cinq étages qui rétrécissent, toits à quatre pans relevés aux coins, papiers qui s'éclairent, pointe de laiton. */
-const ROOF = lathe([[0, 0.3], [0.18, 0.28], [0.48, 0.17], [0.76, 0.07], [0.93, 0.07], [1.03, 0.14], [1.0, 0.13], [0.9, 0.02], [0.5, 0.02], [0, 0.02]], 4)
-ROOF.rotateY(Math.PI / 4)
+// La pagode (soubassement, poteaux, balustrades, consoles, toits aux coins relevés, clochettes, sōrin) est un modèle Blender
+// (scripts/blender/onsen/pagoda.py) ; les corps de papier de chaque étage, qui s'allument le soir, restent ici.
+preloadGlb('onsen', ['pagoda'])
+const outFar = (m: MeshStandardMaterial) => skyFade(snowTop(farOf(m), 0.6, 0.4, 0.8), { c: [0, 0], r0: 9, r1: 16.5 })
 
 function Pagoda({ p, s = 1 }: { p: V3; s?: number }) {
-  const tiers = [0, 1, 2, 3, 4]
-  let y = 0
+  const { geo, m } = useBaked('pagoda', { roughness: 0.5, clearcoat: 0.2, sheen: 0 }, outFar)
   return (
     <group position={p} scale={s}>
-      <Part geo={rbox(1.5, 0.16, 1.5, 0.05)} m={N.lantern} p={[0, 0.08, 0]} castShadow={false} />
-      {tiers.map((i) => {
-        const k = 1 - i * 0.14, bodyH = 0.34, base = y
-        y += bodyH + 0.1
-        const half = 0.5 * k
-        return (
-          <group key={i} position={[0, 0.16 + base, 0]}>
-            <Part geo={rbox(1.0 * k, bodyH, 1.0 * k, 0.03)} m={N.paper} p={[0, bodyH / 2, 0]} castShadow={false} />
-            {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => (
-              <Part key={`${sx}${sz}`} geo={cyl(0.035, 0.035, bodyH + 0.02, 6)} m={N.vermilion} p={[sx * half, bodyH / 2, sz * half]} castShadow={false} />
-            ))}
-            <Part geo={ROOF} m={N.tile} p={[0, bodyH - 0.02, 0]} scale={[1.0 * k, 1, 1.0 * k]} castShadow={false} />
-          </group>
-        )
+      <Part geo={geo} m={m} castShadow={false} />
+      {[0, 1, 2, 3, 4].map((i) => {
+        const k = 1 - i * 0.14
+        return <Part key={i} geo={rbox(0.96 * k, 0.33, 0.96 * k, 0.03)} m={N.paper} p={[0, 0.16 + i * 0.44 + 0.17, 0]} castShadow={false} />
       })}
-      <Part geo={cyl(0.03, 0.045, 0.9, 8)} m={N.brass} p={[0, 0.16 + y + 0.3, 0]} castShadow={false} />
-      {[0.16, 0.36, 0.56].map((o) => <Part key={o} geo={cyl(0.1 - o * 0.1, 0.1 - o * 0.1, 0.03, 10)} m={N.brass} p={[0, 0.16 + y + 0.05 + o, 0]} castShadow={false} />)}
     </group>
   )
 }

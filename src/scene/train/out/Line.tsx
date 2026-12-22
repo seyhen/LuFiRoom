@@ -8,7 +8,12 @@ import { Batch, Part, SPH, cyl, noRay, rbox, type Item, type V3 } from '../../pa
 import { Firs, type Fir } from '../../nature/firs'
 import { Foliage } from '../../nature/Foliage'
 import { Rock } from '../../nature/Rock'
-import { R, gravel, meadow } from './materials'
+import { R, gravel, meadow, out } from './materials'
+import { far } from '../../materials'
+import { sharedMat, useVcGlb } from '../models'
+
+/** Le matériau partagé des modèles du dehors à couleurs de sommets (poteaux, signal, chalets) : il prend le fondu et la neige. */
+const vc = () => sharedMat('train-out-vc', () => out(far(0xffffff, { vertexColors: true, roughness: 0.7, clearcoat: 0.1 }), [0.85, 0.45, 0.8]))
 import { RAILS, SPEED } from '../TrainShell'
 import { GlowPoints } from '../../objects/GlowPoints'
 
@@ -65,44 +70,23 @@ function wires() {
   return out
 }
 
-/** Un poteau : fût de bois, traverse, deux isolateurs de verre turquoise, une jambe de force. */
+/** Un poteau (pole.py) : fût de bois cerclé, traverse, isolateurs de verre turquoise en cloche, jambe de force, échelons. */
 function Pole({ x }: { x: number }) {
-  return (
-    <group position={[x, GROUND, POLE_Z]}>
-      <Part geo={cyl(0.07, 0.09, 3.6, 10)} m={R.pole} p={[0, 1.75, 0]} />
-      <Part geo={rbox(0.09, 0.09, 1.0, 0.03)} m={R.pole} p={[0, 3.32, 0]} />
-      <Part geo={cyl(0.02, 0.02, 0.6, 6)} m={R.iron} p={[0, 3.05, 0.2]} rotation-x={-0.7} castShadow={false} />
-      {INS.map((dz) => (
-        <group key={dz} position={[0, 3.38, dz]}>
-          <Part geo={cyl(0.012, 0.012, 0.08, 6)} m={R.iron} p={[0, 0.02, 0]} castShadow={false} />
-          <Part geo={cyl(0.035, 0.05, 0.08, 10)} m={R.insulator} p={[0, 0.08, 0]} castShadow={false} />
-          <Part geo={SPH} m={R.insulator} p={[0, 0.12, 0]} scale={[0.035, 0.025, 0.035]} castShadow={false} />
-        </group>
-      ))}
-    </group>
-  )
+  const geo = useVcGlb('train', 'pole')
+  return <Part geo={geo} m={vc()} p={[x, GROUND, POLE_Z]} castShadow={false} />
 }
 
 /** Le signal du canton : un mât, une cible noire à deux feux sous leurs visières ; le vert s'allume le soir. Derrière la voie : devant, il passait devant la pièce. */
 export const SIGNAL = { x: 15.5, z: -3.95 }
 function Signal() {
+  const geo = useVcGlb('train', 'signal')
   return (
     <group position={[SIGNAL.x, GROUND, SIGNAL.z]}>
-      <Part geo={rbox(0.36, 0.14, 0.36, 0.04)} m={R.stone} p={[0, 0.07, 0]} />
-      <Part geo={cyl(0.045, 0.05, 2.7, 10)} m={R.black} p={[0, 1.45, 0]} />
-      <group position={[0, 2.75, 0.04]}>
-        <Part geo={rbox(0.34, 0.66, 0.08, 0.12)} m={R.black} />
-        <Part geo={rbox(0.38, 0.7, 0.04, 0.13)} m={R.white} p={[0, 0, -0.05]} castShadow={false} />
-        {[[0.15, R.lens], [-0.15, R.lensRed]].map(([dy, m], i) => (
-          <group key={i} position={[0, dy as number, 0.045]}>
-            <Part geo={cyl(0.085, 0.085, 0.03, 18)} m={m as typeof R.lens} rotation-x={Math.PI / 2} castShadow={false} />
-            <Part geo={cyl(0.1, 0.1, 0.11, 18)} m={R.black} p={[0, 0.06, 0.04]} rotation-x={Math.PI / 2} scale={[1, 1, 0.5]} castShadow={false} />
-          </group>
-        ))}
-      </group>
-      {/* une petite échelle de service */}
-      {[-0.1, 0.1].map((dx) => <Part key={dx} geo={cyl(0.012, 0.012, 1.6, 5)} m={R.iron} p={[dx, 1.6, -0.1]} castShadow={false} />)}
-      {Array.from({ length: 6 }, (_, i) => <Part key={i} geo={cyl(0.01, 0.01, 0.2, 5)} m={R.iron} p={[0, 0.9 + i * 0.26, -0.1]} rotation-z={Math.PI / 2} castShadow={false} />)}
+      {/* le mât, la cible, les visières, l'échelle et sa plateforme (pole.py) ; les deux lentilles restent ici (la verte s'allume) */}
+      <Part geo={geo} m={vc()} castShadow={false} />
+      {[[0.15, R.lens], [-0.15, R.lensRed]].map(([dy, m], i) => (
+        <Part key={i} geo={cyl(0.085, 0.085, 0.03, 18)} m={m as typeof R.lens} p={[0, 2.75 + (dy as number), 0.085]} rotation-x={Math.PI / 2} castShadow={false} />
+      ))}
     </group>
   )
 }
@@ -111,50 +95,29 @@ function Signal() {
 export const CHALET = { x: 7.5, z: -6.6 }
 function Chalet() {
   const W = 2.2, D = 1.8, H = 1.5
+  const geo = useVcGlb('train', 'chalet')
   return (
     <group position={[CHALET.x, GROUND, CHALET.z]}>
-      <Part geo={rbox(W + 0.1, 0.5, D + 0.1, 0.06)} m={R.stone} p={[0, 0.25, 0]} />
-      <Part geo={rbox(W, H, D, 0.05)} m={R.wood} p={[0, 0.5 + H / 2, 0]} />
+      {/* socle de pierres, madriers croisés, toit de bardeaux, cheminée, balcon fleuri, tas de bois, banc (chalet.py) ; la façade peinte s'allume */}
+      <Part geo={geo} m={vc()} />
       <mesh position={[0, 0.5 + H / 2, D / 2 + 0.006]} material={R.chalet} receiveShadow raycast={noRay}>
         <planeGeometry args={[W - 0.08, H - 0.06]} />
       </mesh>
-      {/* le pignon, côté +x : un triangle de bois sous le toit */}
-      {[-1, 1].map((s) => (
-        <group key={s} position={[0, 0.5 + H + 0.42, s * D * 0.27]} rotation-x={s * 0.72}>
-          <Part geo={rbox(W + 0.5, 0.1, D * 0.7, 0.04)} m={R.chaletRoof} />
-        </group>
-      ))}
-      <Part geo={rbox(W - 0.1, 0.6, D * 0.5, 0.05)} m={R.wood} p={[0, 0.5 + H + 0.25, 0]} />
-      <Part geo={rbox(0.26, 0.6, 0.26, 0.04)} m={R.stone} p={[0.55, 0.5 + H + 0.7, -0.35]} />
-      {/* le balcon de bois, devant */}
-      <Part geo={rbox(W + 0.2, 0.06, 0.4, 0.02)} m={R.wood} p={[0, 0.5 + 0.55, D / 2 + 0.2]} />
-      {Array.from({ length: 9 }, (_, i) => <Part key={i} geo={rbox(0.05, 0.36, 0.04, 0.015)} m={R.wood} p={[-W / 2 - 0.05 + i * ((W + 0.1) / 8), 0.5 + 0.76, D / 2 + 0.38]} castShadow={false} />)}
-      <Part geo={rbox(W + 0.2, 0.06, 0.06, 0.02)} m={R.wood} p={[0, 0.5 + 0.96, D / 2 + 0.38]} castShadow={false} />
-      {/* le tas de bois contre le mur */}
-      {Array.from({ length: 6 }, (_, i) => <Part key={i} geo={cyl(0.07, 0.07, 0.5, 10)} m={R.trunk} p={[W / 2 + 0.16, 0.57 + Math.floor(i / 3) * 0.13, -0.3 + (i % 3) * 0.15]} rotation-z={Math.PI / 2} castShadow={false} />)}
     </group>
   )
 }
 
-/** La cabane du cantonnier, devant la voie : socle de pierre, planches, porte, petite fenêtre qui s'allume, toit à deux pans, cheminée, pile de bûches. */
+/** La cabane du cantonnier, devant la voie (chalet.py) : la même facture en plus petit, sa porte et sa petite fenêtre qui s'allume. */
 function Keeper() {
-  const W = 1.7, D = 1.3, H = 1.1
+  const D = 1.3
+  const geo = useVcGlb('train', 'keeper')
   return (
     <group position={[14.2, GROUND, 11.0]} rotation-y={0.12}>
-      <Part geo={rbox(W + 0.1, 0.22, D + 0.1, 0.05)} m={R.stone} p={[0, 0.11, 0]} />
-      <Part geo={rbox(W, H, D, 0.05)} m={R.wood} p={[0, 0.22 + H / 2, 0]} />
+      <Part geo={geo} m={vc()} castShadow={false} />
       <Part geo={rbox(0.42, 0.78, 0.05, 0.03)} m={R.chaletRoof} p={[0.35, 0.22 + 0.39, D / 2 + 0.02]} />
       <mesh position={[-0.42, 0.22 + 0.62, D / 2 + 0.012]} material={R.chalet} raycast={noRay}>
         <planeGeometry args={[0.4, 0.4]} />
       </mesh>
-      {[-1, 1].map((s) => (
-        <group key={s} position={[0, 0.22 + H + 0.26, s * D * 0.27]} rotation-x={s * 0.62}>
-          <Part geo={rbox(W + 0.36, 0.09, D * 0.66, 0.03)} m={R.chaletRoof} />
-        </group>
-      ))}
-      <Part geo={rbox(W - 0.1, 0.4, D * 0.42, 0.04)} m={R.wood} p={[0, 0.22 + H + 0.12, 0]} />
-      <Part geo={rbox(0.22, 0.5, 0.22, 0.04)} m={R.stone} p={[-0.5, 0.22 + H + 0.62, -0.2]} />
-      {Array.from({ length: 5 }, (_, i) => <Part key={i} geo={cyl(0.06, 0.06, 0.42, 9)} m={R.trunk} p={[W / 2 + 0.15, 0.3 + Math.floor(i / 3) * 0.11, -0.25 + (i % 3) * 0.13]} rotation-z={Math.PI / 2} castShadow={false} />)}
     </group>
   )
 }

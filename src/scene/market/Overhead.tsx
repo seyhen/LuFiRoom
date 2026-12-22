@@ -57,15 +57,12 @@ function Nobori({ position, ph }: { position: V3; ph: number }) {
   })
   return (
     <group position={position}>
-      <Part geo={cyl(0.13, 0.15, 0.1, 14)} m={K.steelDark} p={[0, 0.05, 0]} />
-      <Part geo={cyl(0.016, 0.02, 2.3, 8)} m={K.woodPale} p={[0, 1.2, 0]} />
-      <Part geo={cyl(0.012, 0.012, 0.36, 6)} m={K.woodPale} p={[0.16, 2.28, 0]} rotation-z={Math.PI / 2} castShadow={false} />
+      {/* le pied lesté, la perche et la traverse sont dans le modèle `props` */}
       <group ref={flag} userData={LIVE} position={[0.16, 2.27, 0]}>
         <mesh material={K.nobori} position={[0, -0.62, 0]} castShadow>
           <planeGeometry args={[0.3, 1.2]} />
         </mesh>
       </group>
-      <Part geo={SPH} m={K.woodPale} scale={0.025} p={[0, 2.36, 0]} castShadow={false} />
     </group>
   )
 }
