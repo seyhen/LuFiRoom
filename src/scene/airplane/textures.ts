@@ -49,40 +49,6 @@ export const runnerTex = canvasTex(128, 128, (x) => {
   for (const py of [34, 94]) { x.beginPath(); x.moveTo(44, py - 22); x.lineTo(84, py); x.lineTo(44, py + 22); x.stroke() }
 }, [1, 1])
 
-/** L'étoffe des sièges : bleu nuit, des constellations tissées en fil plus clair, un point d'étoile aux nœuds. Tuile de 1. */
-export const seatTex = canvasTex(256, 256, (x) => {
-  const r = seeded(21)
-  x.fillStyle = '#27366b'; x.fillRect(0, 0, 256, 256)
-  for (let i = 0; i < 1500; i++) { x.fillStyle = `rgba(255,255,255,${r() * 0.04})`; x.fillRect(r() * 256, r() * 256, 1 + r() * 3, 1) }
-  x.strokeStyle = 'rgba(160,178,238,.38)'; x.lineWidth = 1.4; x.fillStyle = 'rgba(205,216,255,.75)'
-  for (const pts of [
-    [[30, 50], [62, 34], [90, 58], [118, 44]],
-    [[150, 160], [182, 140], [214, 168], [236, 150], [226, 196]],
-    [[40, 190], [70, 214], [102, 198]],
-    [[170, 36], [200, 62], [188, 96]],
-  ]) {
-    x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.stroke()
-    pts.forEach(([px, py], i) => { x.beginPath(); x.arc(px, py, i % 2 ? 2.6 : 3.6, 0, TAU); x.fill() })
-  }
-  // un tissage : un fin quadrillage
-  x.fillStyle = 'rgba(0,0,10,.07)'
-  for (let i = 0; i < 256; i += 4) { x.fillRect(i, 0, 1, 256); x.fillRect(0, i, 256, 1) }
-}, [1, 1])
-
-/** La housse blanche des appuie-têtes : coton ivoire, une couture, le logo brodé en bleu nuit (u : de gauche à droite de la housse). */
-export const coverTex = canvasTex(256, 128, (x) => {
-  const r = seeded(5)
-  x.fillStyle = '#f0ecdf'; x.fillRect(0, 0, 256, 128)
-  for (let i = 0; i < 700; i++) { x.fillStyle = `rgba(150,140,120,${r() * 0.06})`; x.fillRect(r() * 256, r() * 128, 2, 1) }
-  x.fillStyle = 'rgba(150,140,120,.2)'; x.fillRect(0, 118, 256, 2)
-  // le logo : un croissant et deux étoiles, LUFI AIR en capitales
-  x.fillStyle = '#31407c'
-  x.beginPath(); x.arc(110, 52, 16, 0, TAU); x.fill()
-  x.fillStyle = '#f0ecdf'; x.beginPath(); x.arc(118, 48, 14, 0, TAU); x.fill()
-  x.fillStyle = '#31407c'
-  for (const [px, py, s] of [[140, 40, 4], [150, 58, 3]]) { x.beginPath(); x.arc(px, py, s, 0, TAU); x.fill() }
-  x.font = 'bold 15px "Nunito", Arial, sans-serif'; x.textAlign = 'center'; x.fillText('LUFI AIR', 128, 90)
-})
 
 /** La face des coffres à bagages : plastique ivoire, des portes de 1,2, la poignée creuse, le numéro de rangée. Tuile 2,4 × 1. */
 export const binTex = canvasTex(512, 256, (x) => {
@@ -173,20 +139,6 @@ export const posterTex = canvasTex(384, 512, (x) => {
   x.font = '18px "Nunito", sans-serif'; x.fillStyle = '#6a6f8c'; x.fillText('Paris  ·  Tokyo', 192, 484)
 })
 
-/** La façade de la porte du chariot : aluminium brossé, une poignée creuse, des évents, le loquet. 2 : 1. */
-export const cartTex = canvasTex(512, 256, (x) => {
-  const r = seeded(19)
-  x.fillStyle = '#c9ced6'; x.fillRect(0, 0, 512, 256)
-  for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '90,100,120'},${0.04 + r() * 0.05})`; x.fillRect(0, r() * 256, 512, 1) }
-  x.fillStyle = '#a7aeb9'; rr(x, 22, 22, 468, 212, 14); x.fill()
-  x.fillStyle = '#d4d9e0'; rr(x, 30, 30, 452, 196, 10); x.fill()
-  // les évents : trois fentes en haut, la poignée au milieu, le loquet rouge
-  x.fillStyle = '#7e8693'; for (let i = 0; i < 3; i++) rr(x, 60, 56 + i * 16, 110, 8, 4), x.fill()
-  x.fillStyle = '#8a92a0'; rr(x, 196, 108, 120, 34, 17); x.fill()
-  x.fillStyle = '#5a6270'; rr(x, 204, 116, 104, 18, 9); x.fill()
-  x.fillStyle = '#d65a52'; rr(x, 400, 120, 40, 18, 8); x.fill()
-  x.fillStyle = '#31407c'; x.font = 'bold 22px "Nunito", sans-serif'; x.textAlign = 'center'; x.fillText('LUFI AIR · SERVICE', 256, 206)
-})
 
 /** La porte de secours (1,1 × 2,9) : peinture ivoire, la plaque rouge de la poignée à y = 1,1, le bandeau jaune et noir, la mention du bas. */
 export const doorTex = canvasTex(256, 676, (x) => {
@@ -233,39 +185,8 @@ export const curtainTex = canvasTex(256, 256, (x) => {
   x.fillStyle = 'rgba(20,28,60,.35)'; x.fillRect(0, 240, 256, 16)
 }, [1, 1])
 
-/** Le plateau du repas : plastique crème, des alvéoles dessinées par une ombre légère, le logo de la compagnie. 3 : 4 (portrait, u le long de z). */
-export const trayTex = canvasTex(384, 512, (x) => {
-  x.fillStyle = '#e9e1cf'; x.fillRect(0, 0, 384, 512)
-  x.fillStyle = 'rgba(120,104,76,.14)'
-  for (const [px, py, w, h] of [[20, 20, 200, 260], [230, 20, 134, 120], [230, 150, 134, 130], [20, 292, 150, 200], [180, 292, 184, 200]]) { rr(x, px, py, w, h, 16); x.fill() }
-  x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 3; rr(x, 8, 8, 368, 496, 22); x.stroke()
-  x.fillStyle = 'rgba(49,64,124,.45)'; x.font = 'bold 22px "Nunito", sans-serif'; x.textAlign = 'center'; x.fillText('LUFI AIR', 262, 486)
-})
 
-/** La table d'harmonie du violoncelle : épicéa roux vernis, f dessinés, filet de contour. u : de gauche à droite de la caisse, v : de bas en haut. */
-export const celloPlate = canvasTex(256, 512, (x) => {
-  const r = seeded(61)
-  const g = x.createLinearGradient(0, 0, 256, 0)
-  g.addColorStop(0, '#9a4a22'); g.addColorStop(0.5, '#c06a34'); g.addColorStop(1, '#9a4a22')
-  x.fillStyle = g; x.fillRect(0, 0, 256, 512)
-  // les veines du bois : de longues fibres verticales, plus serrées au centre
-  for (let i = 0; i < 180; i++) { const px = 128 + (r() - 0.5) * 220; x.fillStyle = `rgba(${r() < 0.5 ? '255,210,150' : '70,26,8'},${0.05 + r() * 0.08})`; x.fillRect(px, 0, 1 + r() * 1.4, 512) }
-  // les ouïes en f, de chaque côté du chevalet
-  x.fillStyle = '#2a140a'; x.lineCap = 'round'
-  for (const s of [-1, 1]) {
-    x.save(); x.translate(128 + s * 44, 300); x.scale(s, 1)
-    x.beginPath(); x.moveTo(-3, -44); x.bezierCurveTo(8, -34, -2, -22, 4, -8); x.bezierCurveTo(10, 8, 0, 20, -6, 44); x.lineTo(-1, 44); x.bezierCurveTo(8, 20, 14, 8, 8, -8); x.bezierCurveTo(2, -22, 10, -34, 2, -44); x.closePath(); x.fill()
-    x.beginPath(); x.arc(-3, -46, 5, 0, TAU); x.fill(); x.beginPath(); x.arc(-5, 46, 5, 0, TAU); x.fill()
-    x.restore()
-  }
-})
 
-/** Un papier d'étiquette de bagage : bandeau bleu nuit, texte « TYO ». */
-export const tagTex = canvasTex(128, 64, (x) => {
-  x.fillStyle = '#f2e7c9'; x.fillRect(0, 0, 128, 64)
-  x.fillStyle = '#31407c'; x.fillRect(0, 0, 128, 16)
-  x.fillStyle = '#31407c'; x.font = 'bold 30px "DM Mono", monospace'; x.textAlign = 'center'; x.fillText('TYO', 64, 52)
-})
 
 /** Un dégradé vertical sur plan : plein en haut, nul en bas (faisceaux, lueurs de bandeau). `up` : plein en bas. */
 export function fadeTex(up = false) {

@@ -7,19 +7,17 @@ import { isActive, useStore } from '../../state/store'
 import { reduceMotion, useSquash } from '../anim'
 import { blob, cone, ell, pair, type Parts } from '../blob'
 import { beads } from '../objects/beads'
-import { Leaf } from '../nature/Leaf'
-import { Vines } from '../nature/Vines'
 import { Part, SPH, cyl, rbox, type V3 } from '../parts'
 import { LIVE, Static } from '../Static'
-import { Vessel, innerR } from '../igloo/Vessel'
+import { innerR } from '../igloo/Vessel'
 import { G } from './materials'
+import { useBaked } from './models'
 
 // La volière : une cage de fer forgé blanc à toit de pagode vert-de-gris, sur un pied tourné, au fond de la serre à droite. Repère :
 // le pied du pied en (0, 0, 0). La porte regarde la caméra (azimut 45°, entre +x et +z).
 const R = 0.46 // le rayon de la cage (axe des barreaux)
 const FLOOR = 0.52 // le dessus du plateau
-const BAR0 = FLOOR + 0.03, H = 0.95, Y0 = BAR0 + H // le bas et le haut des barreaux
-const DOME = 0.42 // la hauteur du dôme de nervures au-dessus des barreaux
+const BAR0 = FLOOR + 0.03 // le bas des barreaux
 const LITTER = FLOOR + 0.012 // le dessus du papier du fond
 const PA = 0.83, PB = 1.18, PERCH = 0.016 // la hauteur des deux perchoirs (leur axe) et leur rayon
 const BARS = Array.from({ length: 8 }, (_, i) => ((22.5 + i * 45) * Math.PI) / 180)
@@ -36,7 +34,7 @@ const SLOTS: Slot[] = [
   { p: [0.105, LITTER + 0.062, -0.12], face: 0, reach: [1, 2, 5] }, // 4 : le bord de la mangeoire, le bec vers les graines
   { p: [-0.02, LITTER + 0.066, 0.06], face: Math.PI, reach: [0, 2, 4] }, // 5 : le bord de la coupelle d'eau, le bec vers l'eau
 ]
-const FEEDER: V3 = [0.2, 0, -0.12], BATH: V3 = [-0.12, 0, 0.06]
+const BATH: V3 = [-0.12, 0, 0.06] // la coupelle d'eau (la mangeoire est en (0,2 ; −0,12))
 
 interface Species {
   body: number; belly: number; head: number; wing: number; tail: number; beak: number; leg: number
@@ -117,30 +115,6 @@ interface Bird {
 
 const wrap = (a: number) => a - TAU * Math.round(a / TAU)
 
-/** Une feuille de lierre : ovale, un peu penchée. */
-function Ivy({ at, up = 0 }: { at: V3; up?: number }) {
-  return (
-    <group position={at} rotation-y={up}>
-      <Leaf kind="heart" r={[0.5, 0, 0]} w={0.026} l={0.07} m={G.leaf} />
-    </group>
-  )
-}
-
-/** Le lierre qui grimpe sur un barreau : une tige, des feuilles qui alternent de chaque côté. */
-function Climber({ angle }: { angle: number }) {
-  const r = R + 0.026, c = Math.cos(angle), s = Math.sin(angle)
-  const ys = [0.2, 0.32, 0.44, 0.56, 0.68, 0.8]
-  return (
-    <group>
-      <Part geo={cyl(0.007, 0.009, 0.7, 5)} m={G.leaf} p={[c * r, BAR0 + 0.4, s * r]} castShadow={false} />
-      {ys.map((y, i) => {
-        const side = i % 2 ? 1 : -1, ry = Math.atan2(-s, c) + Math.PI / 2 + side * (0.9 + (i % 3) * 0.2)
-        return <Ivy key={i} at={[c * (r + 0.005), BAR0 + y - 0.1, s * (r + 0.005)]} up={ry} />
-      })}
-    </group>
-  )
-}
-
 /**
  * La volière de la serre, objet « oiseaux de la forêt » : une cage ronde de fer forgé blanc (huit barreaux gros comme le doigt, trois
  * anneaux) à toit de pagode vert-de-gris et perles de laiton, sur un pied tourné et un plateau. Dedans : deux perchoirs de bois
@@ -151,6 +125,7 @@ function Climber({ angle }: { angle: number }) {
  * décoller ; une plume tombe de temps en temps ; la porte oscille un peu. `position` est le pied du pied.
  */
 export function Aviary({ position }: { position: V3 }) {
+  const [cage, cageM] = useBaked('aviary', { roughness: 0.4, clearcoat: 0.55 }, 1.2)
   const g = useRef<Group>(null!), door = useRef<Group>(null!), feather = useRef<Mesh>(null!)
   const birdRefs = useRef<Group[]>([]), headRefs = useRef<Group[]>([])
   useSquash('aviary', g)
@@ -293,93 +268,12 @@ export function Aviary({ position }: { position: V3 }) {
     }
   })
 
-  const ringAt = (a: number, r: number): V3 => [Math.cos(a) * r, 0, Math.sin(a) * r]
   return (
     <group ref={g} userData={{ id: 'aviary' }} position={position}>
       <Static>
-        {/* le pied : socle de pierre, bague, bulbe tourné, fût, collerette, plateau de fer */}
-        <Part geo={cyl(0.6, 0.64, 0.07, 32)} m={G.stone} p={[0, 0.035, 0]} />
-        <Part m={G.verdi} p={[0, 0.082, 0]} rotation-x={Math.PI / 2}>
-          <torusGeometry args={[0.56, 0.024, 8, 32]} />
-        </Part>
-        <Part geo={SPH} m={G.verdi} scale={[0.15, 0.075, 0.15]} p={[0, 0.17, 0]} />
-        <Part geo={cyl(0.055, 0.075, 0.2, 14)} m={G.verdi} p={[0, 0.3, 0]} />
-        <Part m={G.brass} p={[0, 0.235, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.07, 0.014, 8, 20]} />
-        </Part>
-        <Part geo={SPH} m={G.verdi} scale={[0.12, 0.045, 0.12]} p={[0, 0.42, 0]} />
-        <Part geo={cyl(0.62, 0.6, 0.06, 32)} m={G.verdi} p={[0, FLOOR - 0.03, 0]} />
-        <Part m={G.brass} p={[0, FLOOR - 0.03, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.617, 0.011, 6, 32]} />
-        </Part>
-
-        {/* le fond de la cage : un papier clair, des plumes tombées, un petit tas de graines */}
-        <Part geo={cyl(R, R, 0.012, 28)} m={G.cream} p={[0, FLOOR + 0.006, 0]} castShadow={false} />
-        <Part geo={SPH} m={G.seed} scale={[0.05, 0.008, 0.012]} p={[0.22, LITTER + 0.004, 0.2]} rotation-y={0.6} castShadow={false} />
-        <Part geo={SPH} m={G.cage} scale={[0.04, 0.007, 0.011]} p={[-0.24, LITTER + 0.004, -0.22]} rotation-y={2.2} />
-        {[[0.06, 0.14], [0.12, 0.17], [0.03, 0.23]].map(([x, z], i) => (
-          <Part key={i} geo={SPH} m={G.seed} scale={[0.02, 0.008, 0.012]} p={[x, LITTER + 0.004, z]} rotation-y={i * 1.7} castShadow={false} />
-        ))}
-
-        {/* la cage : l'anneau du bas, huit barreaux, un anneau au milieu, un en haut */}
-        <Part m={G.cage} p={[0, BAR0, 0]} rotation-x={Math.PI / 2}>
-          <torusGeometry args={[R, 0.026, 8, 40]} />
-        </Part>
-        {BARS.map((a, i) => (
-          <Part key={i} geo={cyl(0.02, 0.02, H, 8)} m={G.cage} p={[Math.cos(a) * R, BAR0 + H / 2, Math.sin(a) * R]} />
-        ))}
-        <Part m={G.cage} p={[0, BAR0 + 0.4, 0]} rotation-x={Math.PI / 2}>
-          <torusGeometry args={[R, 0.017, 6, 40]} />
-        </Part>
-        <Part m={G.cage} p={[0, Y0, 0]} rotation-x={Math.PI / 2}>
-          <torusGeometry args={[R, 0.024, 8, 40]} />
-        </Part>
-        {/* les perchoirs : du bois clair, d'un barreau à l'autre, bouts de laiton */}
-        <Part geo={cyl(PERCH, PERCH, 0.86, 8)} m={G.perch} p={[0, PA, 0.176]} rotation-z={Math.PI / 2} castShadow={false} />
-        <Part geo={cyl(PERCH, PERCH, 0.86, 8)} m={G.perch} p={[-0.176, PB, 0]} rotation-x={Math.PI / 2} castShadow={false} />
-        {/* les barreaux qui recevront les perchoirs : un anneau de laiton à chaque bout */}
-        {[[-0.4, PA, 0.176, 'x'], [0.4, PA, 0.176, 'x'], [-0.176, PB, -0.4, 'z'], [-0.176, PB, 0.4, 'z']].map(([x, y, z, ax], i) => (
-          <Part key={i} geo={cyl(0.024, 0.024, 0.02, 10)} m={G.brass} p={[x as number, y as number, z as number]} rotation-z={ax === 'x' ? Math.PI / 2 : 0} rotation-x={ax === 'z' ? Math.PI / 2 : 0} castShadow={false} />
-        ))}
-        {/* la mangeoire et la coupelle d'eau sur le papier */}
-        <Vessel p={[FEEDER[0], LITTER, FEEDER[2]]} rt={0.09} rb={0.07} h={0.055} m={G.verdi} inner={G.bowlIn} rim={G.brass} t={0.008} />
-        <Part geo={SPH} m={G.seed} scale={[0.068, 0.034, 0.068]} p={[FEEDER[0], LITTER + 0.034, FEEDER[2]]} castShadow={false} />
-        <Vessel p={[BATH[0], LITTER, BATH[2]]} rt={0.1} rb={0.08} h={0.06} m={G.cream} inner={G.bowlIn} rim={G.cream} t={0.008} />
+        {/* le pied, le plateau, la cage, le dôme, les perchoirs, la mangeoire, la coupelle, la clochette, le pot de lierre (aviary.py) */}
+        <Part geo={cage} m={cageM} />
         <Part geo={cyl(innerR(0.1, 0.08, 0.06, 0.044, 0.008), innerR(0.1, 0.08, 0.06, 0.044, 0.008), 0.008, 22)} m={G.barrelWater} p={[BATH[0], LITTER + 0.044, BATH[2]]} castShadow={false} />
-
-        {/* la clochette de laiton, pendue sous le toit au bout d'une cordelette */}
-        <Part geo={cyl(0.004, 0.004, 0.2, 5)} m={G.perch} p={[0.12, Y0 - 0.1, -0.02]} castShadow={false} />
-        <Part geo={SPH} m={G.brass} scale={[0.03, 0.034, 0.03]} p={[0.12, Y0 - 0.22, -0.02]} castShadow={false} />
-        <Part geo={SPH} m={G.brass} scale={0.009} p={[0.12, Y0 - 0.255, -0.02]} castShadow={false} />
-
-        {/* le dôme : huit nervures qui se rejoignent au sommet, une couronne de laiton, une perle au bout de chaque barreau ; au sommet, un petit toit de pagode */}
-        {BARS.map((a, i) => (
-          <group key={i} position={[0, Y0, 0]} rotation-y={-a} scale={[1, DOME / R, 1]}>
-            <Part m={G.cage}>
-              <torusGeometry args={[R, 0.02, 6, 16, Math.PI / 2]} />
-            </Part>
-          </group>
-        ))}
-        <Part m={G.brass} p={[0, Y0 + DOME * 0.62, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[R * 0.785, 0.013, 6, 32]} />
-        </Part>
-        {BARS.map((a, i) => (
-          <Part key={i} geo={SPH} m={G.brass} scale={0.032} p={[Math.cos(a) * R, Y0 + 0.03, Math.sin(a) * R]} castShadow={false} />
-        ))}
-        <Part geo={cyl(0.02, 0.17, 0.1, 24)} m={G.verdi} p={[0, Y0 + DOME + 0.04, 0]} />
-        <Part geo={cyl(0.18, 0.18, 0.016, 24)} m={G.brass} p={[0, Y0 + DOME - 0.004, 0]} castShadow={false} />
-        <Part geo={cyl(0.012, 0.03, 0.07, 14)} m={G.verdi} p={[0, Y0 + DOME + 0.115, 0]} />
-        <Part geo={SPH} m={G.brass} scale={0.04} p={[0, Y0 + DOME + 0.17, 0]} castShadow={false} />
-        <Part geo={cyl(0.004, 0.012, 0.1, 6)} m={G.brass} p={[0, Y0 + DOME + 0.24, 0]} castShadow={false} />
-
-        {/* le pot de lierre au bord du plateau : terre, tiges qui retombent, une tige qui grimpe le long d'un barreau */}
-        <group position={[ringAt(BARS[7], 0.555)[0], FLOOR, ringAt(BARS[7], 0.555)[2]]}>
-          <Part geo={cyl(0.06, 0.045, 0.075, 16)} m={G.terracotta} p={[0, 0.0375, 0]} castShadow={false} />
-          <Part geo={cyl(0.066, 0.066, 0.016, 16)} m={G.terracotta} p={[0, 0.072, 0]} castShadow={false} />
-          <Part geo={cyl(0.052, 0.052, 0.006, 16)} m={G.terracotta} p={[0, 0.078, 0]} castShadow={false} />
-          <Vines p={[0.03, 0.07, 0.03]} strands={[[0.03, 0.03, 0.42], [0.025, 0.0, 0.3]]} m={G.leaf} m2={G.leafDark} size={0.07} crown={4} seed={7} />
-        </group>
-        <Climber angle={BARS[7]} />
       </Static>
 
       {/* la porte : un cadre de fer sur une charnière, entre deux barreaux, face à la caméra ; elle oscille un peu */}

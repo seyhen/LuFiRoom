@@ -1,15 +1,15 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Curve, ExtrudeGeometry, Object3D, Path, PlaneGeometry, Quaternion, Shape, TubeGeometry, Vector3, type Group, type Mesh } from 'three'
+import { ExtrudeGeometry, Object3D, Path, Quaternion, Shape, Vector3, type Group, type Mesh } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { TAU, approach } from '../../math'
-import { Batch, Part, SPH, cyl, noRay, rbox, type V3 } from '../parts'
+import { Batch, Part, SPH, cyl, noRay, type V3 } from '../parts'
 import { reduceMotion, useSquash } from '../anim'
 import { LIVE, Static } from '../Static'
 import { seeded } from '../paint'
 import { I } from './materials'
-import { SPH_LO, SPH_MID } from './spheres'
-import { Vessel } from './Vessel'
+import { useBaked, WOODY } from './models'
+import { SPH_LO } from './spheres'
 
 const HOLE = 0.3
 const TOP = 0.07 // le dessus de la glace dégagée
@@ -39,31 +39,6 @@ function sheetGeometry() {
   return g
 }
 
-/** La lame de la tarière : une bande en hélice (de r0 à r1 autour de l'axe), `turns` tours sur la hauteur `h`. */
-function helicoid(r0: number, r1: number, h: number, turns: number) {
-  const g = new PlaneGeometry(1, 1, 96, 1), p = g.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5, a = u * turns * TAU, r = r0 + (r1 - r0) * v
-    p.setXYZ(i, Math.cos(a) * r, u * h, -Math.sin(a) * r)
-  }
-  g.computeVertexNormals()
-  return g
-}
-/** Le bord de la lame : la même hélice, au rayon extérieur (un tube suit cette courbe). */
-class Helix extends Curve<Vector3> {
-  r: number; h: number; turns: number
-  constructor(r: number, h: number, turns: number) {
-    super()
-    this.r = r; this.h = h; this.turns = turns
-  }
-  getPoint(u: number, out = new Vector3()) {
-    const a = u * this.turns * TAU
-    return out.set(Math.cos(a) * this.r, u * this.h, -Math.sin(a) * this.r)
-  }
-}
-const AUGER = helicoid(0.016, 0.058, 0.32, 3)
-const AUGER_EDGE = new TubeGeometry(new Helix(0.058, 0.32, 3), 120, 0.005, 5)
-
 /**
  * Le coin de pêche, au devant à droite : un trou percé dans la glace du lac. Autour, la glace a été dégagée à la pelle (une plaque
  * bleue et vernie, ses fêlures et ses bulles) et la neige repoussée en bourrelet ; le trou a sa paroi de glace, l'eau sombre plus bas,
@@ -78,21 +53,15 @@ export function FishingHole({ position }: { position: V3 }) {
   const tip = useRef<Group>(null!), tipEnd = useRef<Object3D>(null!), flag = useRef<Group>(null!)
   const st = useRef({ seen: useStore.getState().pulses.icehole ?? 0, t: 9, ph: 0, k: 0, swim: 0, flag: 0 })
   const sheet = useMemo(sheetGeometry, [])
-  // la neige repoussée autour de la plaque, et les éclats de glace qui flottent dans le trou
-  const { berm, slush } = useMemo(() => {
+  // les éclats de glace qui flottent dans le trou (le bourrelet de neige est dans le modèle)
+  const slush = useMemo(() => {
     const r = seeded(41)
-    // des tas de tailles et de hauteurs différentes, qui se chevauchent, plus hauts là où la pelle a jeté plus de neige
-    const berm = Array.from({ length: 30 }, (_, i) => {
-      const t = (i / 30) * TAU + (r() - 0.5) * 0.15, d = edge(t) + 0.04 + r() * 0.07, w = 0.07 + r() * 0.13
-      const heap = 0.6 + 0.4 * Math.sin(t * 2 + 0.7)
-      return { p: [Math.cos(t) * d, 0.01, Math.sin(t) * d] as V3, s: [w, (0.025 + r() * 0.035) * (0.6 + heap), w * (0.6 + r() * 0.4)] as V3, r: [0, -t + (r() - 0.5) * 0.6, 0] as V3 }
-    })
-    const slush = Array.from({ length: 7 }, () => {
+    return Array.from({ length: 7 }, () => {
       const t = r() * TAU, d = 0.06 + r() * 0.17, w = 0.012 + r() * 0.02
       return { p: [Math.cos(t) * d, WATER + 0.003, Math.sin(t) * d] as V3, s: [w, 0.004, w * 0.8] as V3, r: [0, r() * TAU, 0] as V3 }
     })
-    return { berm, slush }
   }, [])
+  const [geo, m] = useBaked('fishing', WOODY, 1.03)
   useSquash('icehole', g)
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05), s = st.current, store = useStore.getState(), on = isActive(store, 'icehole')
@@ -139,7 +108,6 @@ export function FishingHole({ position }: { position: V3 }) {
       <Static>
         {/* la plaque de glace dégagée, et la neige repoussée en bourrelet tout autour */}
         <mesh geometry={sheet} material={I.lakeIce} castShadow receiveShadow />
-        <Batch geo={SPH_MID} m={I.snow} items={berm} shadow />
         {/* la paroi du trou, dans l'épaisseur de la glace, et son bord arrondi */}
         <mesh material={I.holeWall} position={[0, (TOP + WATER) / 2, 0]}>
           <cylinderGeometry args={[HOLE, HOLE, TOP - WATER, 32, 1, true]} />
@@ -147,15 +115,10 @@ export function FishingHole({ position }: { position: V3 }) {
         <Part m={I.iceRim} p={[0, TOP, 0]} rotation-x={Math.PI / 2} castShadow={false}>
           <torusGeometry args={[HOLE, 0.016, 8, 40]} />
         </Part>
-        {/* les éclats tirés du trou par la tarière, posés sur la glace */}
-        {[[0.6, 0.42, 0.05], [1.7, 0.44, 0.04], [2.6, 0.4, 0.055], [3.9, 0.43, 0.045], [5.2, 0.41, 0.05]].map(([t, d, s], i) => (
-          <Part key={i} geo={rbox(s * 1.4, s * 0.7, s, s * 0.3)} m={i % 2 ? I.iceRim : I.snow} p={[Math.cos(t) * d, TOP + s * 0.3, Math.sin(t) * d]} rotation-y={t * 1.7} castShadow={false} />
-        ))}
+        {/* le modèle Blender (fishing.py) : bourrelet de neige, éclats, tarière, support et canne, boîte d'appâts, écumoire */}
+        <Part geo={geo} m={m} />
         {/* le support en X de la canne, posé sur la glace */}
         <group position={[0.5, TOP, -0.25]} rotation-y={0.55}>
-          {[-1, 1].map((sd) => (
-            <Part key={sd} geo={cyl(0.012, 0.014, 0.3, 6)} m={I.wood} p={[0, 0.12, 0]} rotation-z={sd * 0.55} castShadow={false} />
-          ))}
           {/* le drapeau d'alerte : sa tige de ressort, replié contre le support */}
           <group ref={flag} position={[0, 0.07, 0.03]} userData={LIVE}>
             <Part geo={cyl(0.006, 0.006, 0.3, 5)} m={I.darkSteel} p={[0, 0.15, 0]} castShadow={false} />
@@ -163,41 +126,6 @@ export function FishingHole({ position }: { position: V3 }) {
               <planeGeometry args={[0.1, 0.07]} />
             </mesh>
           </group>
-        </group>
-        {/* la tarière qui a percé le trou, plantée dans la neige : la spirale de sa mèche, le tube, la poignée en T et ses
-            poignées rouges */}
-        <group position={[-0.72, 0, 0.42]} rotation={[0.1, 0, 0.12]}>
-          <Part geo={cyl(0.018, 0.018, 0.75, 8)} m={I.steel} p={[0, 0.375, 0]} />
-          {/* la mèche : une lame en hélice continue autour de la tige, son bord roulé */}
-          <Part geo={AUGER} m={I.auger} p={[0, 0.04, 0]} castShadow={false} />
-          <Part geo={AUGER_EDGE} m={I.steel} p={[0, 0.04, 0]} castShadow={false} />
-          <Part geo={cyl(0.012, 0.012, 0.4, 8)} m={I.steel} p={[0, 0.75, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-          {[-1, 1].map((sd) => (
-            <Part key={sd} geo={cyl(0.022, 0.022, 0.1, 10)} m={I.collar} p={[sd * 0.16, 0.75, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-          ))}
-          {/* un peu de neige au pied, là où elle est plantée */}
-          <Part geo={SPH} m={I.snow} scale={[0.09, 0.035, 0.08]} p={[0, 0.01, 0]} castShadow={false} />
-        </group>
-        {/* la boîte d'appâts ouverte, son couvercle à côté, les boulettes orange dedans */}
-        <group position={[0.36, TOP, 0.48]} rotation-y={0.4}>
-          <Vessel p={[0, 0, 0]} rt={0.07} rb={0.07} h={0.045} m={I.steel} inner={I.steelIn} />
-          <Part geo={cyl(0.06, 0.06, 0.004, 18)} m={I.bark} p={[0, 0.03, 0]} castShadow={false} />
-          {[[0.025, 0.012], [-0.018, 0.026], [0.004, -0.026], [-0.028, -0.008], [0.0, 0.0]].map(([x, z], i) => (
-            <Part key={i} geo={SPH} m={I.bait} scale={0.015} p={[x, 0.036, z]} castShadow={false} />
-          ))}
-          {/* le couvercle, posé à plat à côté, retourné */}
-          <Part geo={cyl(0.073, 0.073, 0.012, 18)} m={I.steel} p={[0.16, 0.006, 0.0]} castShadow={false} />
-          <Part m={I.darkSteel} p={[0.16, 0.012, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-            <torusGeometry args={[0.066, 0.004, 4, 20]} />
-          </Part>
-        </group>
-        {/* l'écumoire à glace, posée sur la glace : son anneau, son fond percé, son manche */}
-        <group position={[-0.48, TOP + 0.004, 0.28]} rotation-y={0.9}>
-          <Part m={I.darkSteel} rotation-x={Math.PI / 2} castShadow={false}>
-            <torusGeometry args={[0.07, 0.008, 6, 20]} />
-          </Part>
-          <Part geo={cyl(0.067, 0.067, 0.004, 20)} m={I.grille} p={[0, -0.003, 0]} castShadow={false} />
-          <Part geo={cyl(0.008, 0.008, 0.3, 6)} m={I.wood} p={[0.22, 0, 0]} rotation-z={Math.PI / 2} castShadow={false} />
         </group>
       </Static>
       {/* l'eau au fond du trou, les éclats qui flottent, l'ombre du poisson juste sous la surface */}
@@ -218,21 +146,6 @@ export function FishingHole({ position }: { position: V3 }) {
       </mesh>
       {/* la canne : le manche de liège, le moulinet, le corps rouge ; le scion qui plie, et son bout, d'où part la ligne */}
       <group position={ROD.p} rotation={[0, ROD.ry, ROD.rz]}>
-       <Static>
-        <Part geo={cyl(0.022, 0.024, 0.18, 10)} m={I.cork} p={[-0.04, 0, 0]} rotation-z={Math.PI / 2} />
-        <Part geo={cyl(0.026, 0.026, 0.02, 10)} m={I.darkSteel} p={[-0.14, 0, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-        <group position={[-0.08, -0.045, 0]}>
-          <Part geo={cyl(0.035, 0.035, 0.03, 16)} m={I.darkSteel} rotation-x={Math.PI / 2} castShadow={false} />
-          <Part geo={rbox(0.01, 0.045, 0.008, 0.003)} m={I.steel} p={[0.015, 0, 0.02]} castShadow={false} />
-          <Part geo={SPH} m={I.cork} scale={0.009} p={[0.015, 0.02, 0.025]} castShadow={false} />
-        </group>
-        <Part geo={cyl(0.007, 0.01, ROD.butt - 0.15, 6)} m={I.rust} p={[-(0.15 + ROD.butt) / 2, 0, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-        {[-0.3, -0.48].map((x) => (
-          <Part key={x} m={I.steel} p={[x, -0.013, 0]} rotation-y={Math.PI / 2} castShadow={false}>
-            <torusGeometry args={[0.011, 0.002, 4, 10]} />
-          </Part>
-        ))}
-       </Static>
         <group ref={tip} position={[-ROD.butt, 0, 0]}>
           <Part geo={cyl(0.004, 0.007, ROD.tip, 6)} m={I.rust} p={[-ROD.tip / 2, 0, 0]} rotation-z={Math.PI / 2} castShadow={false} />
           <Part m={I.steel} p={[-ROD.tip + 0.01, -0.008, 0]} rotation-y={Math.PI / 2} castShadow={false}>

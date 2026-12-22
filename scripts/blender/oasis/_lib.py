@@ -226,3 +226,117 @@ def raw(name, verts, faces, color, pos=(0, 0, 0), rot=(0, 0, 0), r=0.0, seg=3, k
     obj = _mesh_obj(name, bm)
     _place(obj, pos, rot)
     return _keep(obj, color, r, seg, kind)
+
+
+# --- seconde passe (2026-12-15) : rotations dans l'ordre de three et sous-ensembles déplacés d'un bloc ---------------------------------
+from mathutils import Matrix as _M
+
+_T4 = T2B.to_4x4()
+
+
+def m3(rot):
+    """Matrice de rotation dans l'ordre d'Euler de three (Rx·Ry·Rz), repère three."""
+    rx, ry, rz = rot
+    return _M.Rotation(rx, 4, 'X') @ _M.Rotation(ry, 4, 'Y') @ _M.Rotation(rz, 4, 'Z')
+
+
+def turn(obj, rot):
+    """Tourne un objet (déjà placé) comme `rotation={[rx, ry, rz]}` de three, autour de sa position."""
+    loc = obj.location.copy()
+    obj.matrix_basis = _M.Translation(loc) @ _T4 @ m3(rot) @ _T4.inverted()
+    return obj
+
+
+def begin():
+    """Marque le début d'un sous-ensemble : tout ce qui est créé ensuite sera déplacé par `end`."""
+    return len(_g._objs)
+
+
+def end(i0, pos=(0, 0, 0), rot=(0, 0, 0), scale=1.0):
+    """Déplace d'un bloc les objets créés depuis `begin()` : comme un <group position rotation scale> de three."""
+    s = scale if isinstance(scale, (tuple, list)) else (scale, scale, scale)
+    S = _M.Diagonal((s[0], s[1], s[2], 1.0))
+    G = _M.Translation(T2B @ Vector(pos)) @ _T4 @ m3(rot) @ S @ _T4.inverted()
+    for o in _g._objs[i0:]:
+        o.matrix_basis = G @ o.matrix_basis
+
+
+def leaf(name, pos, length, width, color, rot=(0, 0, 0), thick=0.006, fold=0.25, kind=None, seg=6):
+    """Une feuille épaisse : un fuseau plat, nervure creusée (repliée de `fold`), pointe arrondie. Elle part de `pos` le long de +z puis `rot` (ordre three)."""
+    n = seg
+    verts, faces = [], []
+    rows = 9
+    for i in range(rows + 1):
+        t = i / rows
+        w = width * math.sin(math.pi * min(1.0, t * 1.05)) ** 0.8 + 0.002
+        z = length * t
+        for j in range(n + 1):
+            u = j / n * 2 - 1
+            x = u * w
+            y = fold * abs(u) * w + thick * (1 - u * u) ** 0.5
+            verts.append((x, y, z))
+        for j in range(n + 1):
+            u = j / n * 2 - 1
+            x = u * w
+            y = fold * abs(u) * w - thick * (1 - u * u) ** 0.5
+            verts.append((x, y, z))
+    W = 2 * (n + 1)
+    for i in range(rows):
+        a, b = i * W, (i + 1) * W
+        for j in range(n):
+            faces.append((a + j, a + j + 1, b + j + 1, b + j))
+            faces.append((a + n + 1 + j + 1, a + n + 1 + j, b + n + 1 + j, b + n + 1 + j + 1))
+        faces.append((a, b, b + n + 1, a + n + 1))
+        faces.append((a + n, a + 2 * n + 1, b + 2 * n + 1, b + n))
+    faces.append(tuple(range(0, n + 1))[::-1] + tuple(range(n + 1, 2 * n + 2)))
+    o = raw(name, verts, faces, color, kind=kind)
+    o.location = T2B @ Vector(pos)
+    return turn(o, rot)
+
+
+def frond(name, pos, length, width, color, rot=(0, 0, 0), droop=0.35, n_leaf=11, rachis=None, kind=None, lift=0.35):
+    """Une palme pennée épaisse : une nervure (tube qui s'arque) et des folioles en V de chaque côté. Part de `pos` vers +z, puis `rot`."""
+    i0 = begin()
+    pts = [(0, -droop * (t ** 2) * length + 0.12 * length * t * (1 - t), length * t) for t in (0, 0.25, 0.5, 0.75, 1.0)]
+    tube(name + '_n', pts, 0.018 * length ** 0.5, rachis or color, seg=6, r_end=0.006, steps=3, kind=kind)
+    for k in range(n_leaf):
+        t = 0.12 + 0.86 * k / (n_leaf - 1)
+        y = -droop * t * t * length + 0.12 * length * t * (1 - t)
+        L = width * (0.55 + 0.6 * math.sin(math.pi * min(1, t * 1.1)))
+        for s in (-1, 1):
+            leaf(f'{name}_f', (0, y, length * t), L, 0.035 * length ** 0.4, color, rot=(-lift - 0.4 * t * lift / 0.35, s * 1.05, s * 0.5 * lift / 0.35), thick=0.004, fold=0.1, kind=kind, seg=3)
+    end(i0, pos, rot)
+
+
+def last():
+    """Le dernier objet créé."""
+    return _g._objs[-1]
+
+
+def capsule(name, a, b, r1, r2, color, seg=14, kind=None):
+    """Un fuseau arrondi de `a` à `b` (rayons r1 puis r2), comme le `cone` des blobs : un tube et deux bouts ronds."""
+    tube(name, [a, b], r1, color, seg=seg, r_end=r2, steps=4, kind=kind)
+    ell(name, (r1, r1, r1), a, color, seg=seg, kind=kind)
+    ell(name, (r2, r2, r2), b, color, seg=seg, kind=kind)
+
+
+def fuse(i0, size=0.03, kind=None):
+    """Fond en une seule peau lisse (remaillage voxel, comme l'union des `blob`) les objets créés depuis `begin()` ; le reste du modèle ne bouge pas."""
+    objs = _g._objs[i0:]
+    for o in objs:
+        bpy.context.view_layer.objects.active = o
+        for m in list(o.modifiers):
+            bpy.ops.object.modifier_apply(modifier=m.name)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    obj = bpy.context.active_object
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    _g._blend(obj, size)
+    if kind is not None:
+        _g.set_kind(obj, kind)
+    del _g._objs[i0:]
+    _g._objs.append(obj)
+    return obj

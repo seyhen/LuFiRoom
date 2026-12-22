@@ -4,9 +4,10 @@ import { PlaneGeometry, type BufferGeometry, type Group } from 'three'
 import { approach } from '../../math'
 import { isActive, useStore } from '../../state/store'
 import { reduceMotion, useSquash } from '../anim'
-import { Part, SPH, cyl, orient, rbox, type V3 } from '../parts'
+import { Part, SPH, cyl, type V3 } from '../parts'
 import { LIVE } from '../Static'
 import { D } from './materials'
+import { WOODY, useBaked } from './baked'
 
 /** Le point où l'auvent s'accroche au mur de gauche, la pente, sa longueur (du mur au bord libre) et sa largeur (le long du mur). */
 export const AWN = { at: [-2.97, 2.2, -1.7] as V3, tilt: -0.18, L: 2.5, W: 2.5, beam: 0.92 }
@@ -79,30 +80,9 @@ export function Awning() {
   )
 }
 
-/** Les deux perches de l'auvent, leurs pierres de calage et le hauban : immobiles, hors de l'objet interactif (il rebondit sans elles). */
+/** Les deux perches de l'auvent, leurs pierres de calage, le hauban et la gourde de peau pendue à la poutre (modèle Blender `poles`, repère de la
+ * pièce) : immobiles, hors de l'objet interactif (il rebondit sans elles). */
 export function AwningPoles() {
-  const top = (z: number): V3 => [BEAM[0], BEAM[1] - 0.05, z]
-  const poles: [number, number][] = [[-0.5, 0], [-2.9, 0]]
-  const peg: V3 = [BEAM[0] + 0.8, 0.0, -0.5 + 0.95]
-  const a = top(-0.5), d: V3 = [peg[0] - a[0], peg[1] - a[1], peg[2] - a[2]], len = Math.hypot(...d)
-  return (
-    <>
-      {poles.map(([z]) => {
-        const t = top(z)
-        return (
-          <group key={z}>
-            <Part geo={cyl(0.042, 0.052, t[1], 12)} m={D.pole} p={[t[0], t[1] / 2, z]} />
-            <Part geo={cyl(0.056, 0.056, 0.08, 12)} m={D.rope} p={[t[0], t[1] - 0.16, z]} castShadow={false} />
-            <Part geo={cyl(0.052, 0.046, 0.05, 12)} m={D.iron} p={[t[0], t[1] + 0.0, z]} castShadow={false} />
-            {/* le pied : trois pierres plates de calage */}
-            {[0, 1, 2].map((k) => <Part key={k} geo={rbox(0.16, 0.06, 0.12, 0.03)} m={D.stone} p={[t[0] + Math.cos(k * 2.1 + z) * 0.11, 0.03, z + Math.sin(k * 2.1 + z) * 0.11]} rotation-y={k * 1.1} castShadow={false} />)}
-          </group>
-        )
-      })}
-      {/* le hauban de la perche de devant : une corde tendue jusqu'à un piquet, sa planchette de tension */}
-      <Part geo={cyl(0.013, 0.013, len, 6)} m={D.rope} p={[(a[0] + peg[0]) / 2, (a[1] + peg[1]) / 2, (a[2] + peg[2]) / 2]} rotation={orient(d)} castShadow={false} />
-      <Part geo={rbox(0.12, 0.04, 0.05, 0.015)} m={D.pole} p={[a[0] + d[0] * 0.6, a[1] + d[1] * 0.6, a[2] + d[2] * 0.6]} rotation={orient(d, [0, 0, 1])} castShadow={false} />
-      <Part geo={cyl(0.022, 0.027, 0.3, 7)} m={D.pole} p={[peg[0] + 0.04, 0.11, peg[2] + 0.03]} rotation={[0.3, 0, 0.5]} castShadow={false} />
-    </>
-  )
+  const [geo, mat] = useBaked('poles', WOODY, 1.1)
+  return <Part geo={geo} m={mat} />
 }

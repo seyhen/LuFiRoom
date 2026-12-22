@@ -1,5 +1,5 @@
 """Le fauteuil crapaud lie-de-vin (repère de TubChair.tsx : pied à l'origine, face avant vers +z) : coque en demi-baquet (dossier et
-accoudoirs d'un seul tenant), plinthe sombre, assise et son coussin, coussin crème à bouton sarcelle. Pieds et clous de laiton : TSX."""
+accoudoirs d'un seul tenant), plinthe sombre, assise et son coussin, coussin crème à bouton sarcelle. Quatre pieds tournés de laiton à boule, une rangée de clous sur la plinthe."""
 from _lib import *
 
 reset()
@@ -28,4 +28,9 @@ cyl('jonc', 0.014, 0.58, (0, 0.44, 0.405), WINE, rot=(0, 0, PI2), seg=10, kind='
 rbox('coussin', (0.34, 0.26, 0.10), (0.04, 0.86, -0.22), CREAM, r=0.05, seg=6, rot=(-0.3, 0.12, 0.08), kind='fabric')
 ell('coussin_h', (0.15, 0.115, 0.045), (0.04, 0.855, -0.185), CREAM, seg=18, rot=(-0.3, 0.12, 0.08), kind='fabric')
 ell('coussin_b', (0.024, 0.024, 0.02), (0.04, 0.86, -0.15), TEAL, seg=10, rot=(-0.3, 0.12, 0.08), kind='fabric')
+FOOT = [(0.03, 0), (0.04, 0.02), (0.045, 0.045), (0.032, 0.09), (0.028, 0.14), (0.036, 0.18), (0.034, 0.21), (0.0, 0.21)]
+for x, z in ((-0.36, -0.34), (0.36, -0.34), (-0.36, 0.34), (0.36, 0.34)):
+    lathe('pied', [(0.0001, 0)] + FOOT, (x, 0, z), BRASS, seg=14, kind='metal')
+for i in range(9):
+    ell('clou', (0.02, 0.02, 0.012), (-0.36 + i * 0.09, 0.3, 0.436), BRASS, seg=8, kind='metal')
 finish('tubchair', 256)

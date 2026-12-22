@@ -7,23 +7,7 @@ import { reduceMotion, useSquash } from '../anim'
 import { Part, SPH, cyl, rbox, type V3 } from '../parts'
 import { LIVE, Static } from '../Static'
 import { G } from './materials'
-
-/** La table de lecture : plateau rond de bois, un pied tourné, trois pieds en griffe. */
-function ReadingTable({ top }: { top: number }) {
-  return (
-    <Static>
-      <Part geo={cyl(0.42, 0.42, 0.04, 28)} m={G.woodDark} p={[0, top - 0.02, 0]} />
-      <Part geo={cyl(0.4, 0.4, 0.012, 28)} m={G.inlay} p={[0, top + 0.001, 0]} castShadow={false} />
-      <Part geo={cyl(0.04, 0.06, top - 0.1, 12)} m={G.woodDark} p={[0, (top - 0.1) / 2 + 0.04, 0]} />
-      <Part geo={SPH} m={G.woodDark} scale={[0.07, 0.05, 0.07]} p={[0, top * 0.5, 0]} castShadow={false} />
-      {[0, 1, 2].map((i) => (
-        <group key={i} rotation-y={(i / 3) * TAU + 0.4}>
-          <Part geo={rbox(0.32, 0.04, 0.05, 0.015)} m={G.woodDark} p={[0.17, 0.03, 0]} rotation-z={0.15} castShadow={false} />
-        </group>
-      ))}
-    </Static>
-  )
-}
+import { useBaked } from './models'
 
 /**
  * La boîte à musique, objet « berceuse » : un coffret de bois verni aux incrustations claires, le couvercle ouvert sur le peigne de
@@ -31,7 +15,10 @@ function ReadingTable({ top }: { top: number }) {
  * note entendue (`pulses.musicbox`), le cylindre avance d'un cran, la danseuse fait une petite révérence. Sur la table, à côté, une
  * tasse de thé sur sa soucoupe et un livre ouvert.
  */
-export function MusicBox({ position, top = 0.7 }: { position: V3; top?: number }) {
+export function MusicBox({ position }: { position: V3 }) {
+  const top = 0.7
+  const [table, tableM] = useBaked('reading', { roughness: 0.4, clearcoat: 0.6 }, 1.2)
+  const [box, boxM] = useBaked('musicbox', { roughness: 0.3, clearcoat: 0.85 }, 1.2)
   const g = useRef<Group>(null!), dancer = useRef<Group>(null!), cyl_ = useRef<Group>(null!), key = useRef<Group>(null!), st = useRef({ seen: useStore.getState().pulses.musicbox ?? 0, step: 0, bow: 0, ph: 0 })
   useSquash('musicbox', g)
   useFrame((_, delta) => {
@@ -51,38 +38,17 @@ export function MusicBox({ position, top = 0.7 }: { position: V3; top?: number }
   return (
     <>
       <group position={[position[0], 0, position[2]]}>
-        <ReadingTable top={top} />
-        {/* un livre ouvert, face vers le haut, et la tasse de thé sur sa soucoupe */}
+        {/* le guéridon, le livre ouvert, la tasse de thé, les lunettes (scripts/blender/greenhouse/reading.py) */}
         <Static>
-          <Part geo={rbox(0.26, 0.02, 0.19, 0.008)} m={G.paper} p={[-0.2, top + 0.02, -0.12]} rotation-y={0.35} castShadow={false} />
-          <Part geo={rbox(0.135, 0.012, 0.19, 0.005)} m={G.cushion2} p={[-0.2, top + 0.008, -0.12]} rotation-y={0.35} castShadow={false} />
-          <Part geo={cyl(0.07, 0.07, 0.012, 20)} m={G.cream} p={[0.2, top + 0.008, 0.18]} castShadow={false} />
-          <Part geo={cyl(0.045, 0.036, 0.06, 18)} m={G.cream} p={[0.2, top + 0.045, 0.18]} castShadow={false} />
-          <Part geo={cyl(0.04, 0.04, 0.008, 18)} m={G.lacquer} p={[0.2, top + 0.072, 0.18]} castShadow={false} />
-          <Part m={G.cream} p={[0.2, top + 0.045, 0.235]} rotation-y={Math.PI / 2} castShadow={false}>
-            <torusGeometry args={[0.022, 0.007, 6, 12, Math.PI]} />
-          </Part>
+          <Part geo={table} m={tableM} />
         </Static>
       </group>
       <group ref={g} userData={{ id: 'musicbox' }} position={[position[0], top, position[2]]} rotation-y={-0.5}>
        {/* un peu plus grande que nature, pour se lire de loin */}
        <group scale={1.5}>
+        {/* le coffret, le couvercle ouvert et son miroir, le peigne, les paliers, le pivot (scripts/blender/greenhouse/musicbox.py) */}
         <Static>
-          {/* le coffret : socle, couvercle ouvert en arrière, incrustation et filet de laiton */}
-          <Part geo={rbox(0.34, 0.1, 0.24, 0.025)} m={G.lacquer} p={[0, 0.05, 0]} />
-          <Part geo={rbox(0.36, 0.014, 0.26, 0.008)} m={G.inlay} p={[0, 0.103, 0]} castShadow={false} />
-          <Part geo={rbox(0.3, 0.008, 0.06, 0.004)} m={G.inlay} p={[0.015, 0.06, 0.122]} castShadow={false} />
-          <Part geo={rbox(0.04, 0.025, 0.012, 0.006)} m={G.brass} p={[0.175, 0.095, 0]} castShadow={false} />
-          {/* le couvercle relevé : une planche inclinée vers l'arrière, sa face intérieure claire, un miroir ovale */}
-          <group position={[-0.17, 0.11, 0]} rotation-z={-1.7}>
-            <Part geo={rbox(0.2, 0.02, 0.24, 0.01)} m={G.lacquer} p={[0.1, 0, 0]} />
-            <Part geo={SPH} m={G.steel} scale={[0.07, 0.003, 0.09]} p={[0.1, 0.012, 0]} castShadow={false} />
-          </group>
-          {/* le peigne de laiton : une lame de dents fines devant le cylindre */}
-          <Part geo={rbox(0.2, 0.012, 0.04, 0.004)} m={G.horn} p={[-0.02, 0.125, 0.06]} castShadow={false} />
-          {Array.from({ length: 9 }, (_, i) => <Part key={i} geo={cyl(0.003, 0.003, 0.03, 4)} m={G.horn} p={[-0.1 + i * 0.022, 0.131, 0.045]} rotation-x={Math.PI / 2} castShadow={false} />)}
-          {/* le pivot de la danseuse, sur le dessus */}
-          <Part geo={cyl(0.03, 0.03, 0.012, 14)} m={G.brass} p={[0.07, 0.118, -0.04]} castShadow={false} />
+          <Part geo={box} m={boxM} />
         </Static>
         {/* le cylindre à picots, qui avance à chaque note */}
         <group ref={cyl_} position={[-0.02, 0.145, -0.03]} rotation-z={Math.PI / 2}>

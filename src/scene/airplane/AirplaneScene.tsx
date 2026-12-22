@@ -3,7 +3,7 @@ import { Belongings } from './Belongings'
 import { Ocarina } from './Ocarina'
 import { PetCarrier } from './PetCarrier'
 import { Static } from '../Static'
-import { Bulkhead, Trolley } from './Galley'
+import { Bulkhead } from './Galley'
 import { CabinLights } from './CabinLights'
 import { Cello } from './Cello'
 import { CabinDetails } from './Details'
@@ -11,11 +11,11 @@ import { ExitDoor } from './Door'
 import { Headphones } from './Headphones'
 import { Hublots } from './Hublot'
 import { Overhead } from './Overhead'
-import { BookAndPouch, Duffel, PillowBag, Suitcase } from './Props'
+import { Luggage, PillowBag } from './Props'
 import { ReadingLight } from './ReadingLight'
 import { Seats } from './Seats'
 import { Shell } from './Shell'
-import { MealTray, Tablet, TrayTable, TY } from './Table'
+import { MealTray, Tablet, TY } from './Table'
 import { ROW_X, SEAT_Z } from './layout'
 import { Surroundings } from './out/Surroundings'
 
@@ -39,21 +39,14 @@ export function AirplaneScene() {
       <Hublots />
       <ExitDoor />
       <Bulkhead />
-      <Trolley position={[-1.3, 0, 0.55]} />
-      {/* rangée 2, sièges A, B, C : le violoncelle, le plateau repas (B), la tablette du casque (C) : le casque et le violoncelle restent à 44 px l'un de l'autre sur un téléphone */}
+      {/* rangée 2, sièges A, B, C : le violoncelle, le plateau repas (B) et les deux tablettes (modèle `meal`), la tablette du casque (C) : le casque et le violoncelle restent à 44 px l'un de l'autre sur un téléphone */}
       <Cello position={[r2 - 0.11, 0.605, SEAT_Z.A]} />
-      <Static>
-        <TrayTable position={[r2, 0, SEAT_Z.B]} />
-        <TrayTable position={[r2, 0, SEAT_Z.C]} />
-      </Static>
       <Headphones position={[r2 + 0.62, TY, SEAT_Z.C - 0.2]} />
       <Tablet position={[r2 + 0.48, TY, SEAT_Z.C + 0.2]} />
       <MealTray position={[r2, 0, SEAT_Z.B]} />
-      {/* rangée 1 : le livre et la trousse, le plaid et l'oreiller sous plastique */}
-      <BookAndPouch position={[r1, 0, SEAT_Z.B]} />
+      {/* rangée 1 : le plastique du plaid et de l'oreiller (eux, le livre et la trousse sont dans `belongings`) ; les bagages de l'allée */}
       <PillowBag position={[r1, 0, SEAT_Z.C]} />
-      <Suitcase position={[2.55, 0, 0.6]} />
-      <Duffel position={[2.3, 0, 2.4]} />
+      <Luggage />
       {/* les affaires des passagers du bloc du couloir : le chaton dans son sac sur le siège E de la rangée 1, l'ocarina sur le siège E de la
           rangée 2 (au sol entre les rangées, le sac passait sous le dossier de la rangée 2 et son bouton à 42 px de celui de l'ocarina) */}
       <PetCarrier position={[r1 + 0.03, 0.512, SEAT_Z.E]} ry={Math.PI / 2 + 0.08} />

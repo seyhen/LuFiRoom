@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { smooth } from '../../../math'
 import { mood } from '../../anim'
 import { Static } from '../../Static'
-import { Part, SPH, cyl, noRay, rbox, type V3 } from '../../parts'
+import { Part, cyl, noRay, rbox, type V3 } from '../../parts'
 import { Foliage } from '../../nature/Foliage'
 import { SkyFadeClock } from '../../outdoor'
 import { OutdoorPrecip } from '../../objects/OutdoorPrecip'
@@ -14,7 +14,8 @@ import { Fountain } from './Fountain'
 import { Bandstand, BANDSTAND_LAMP_Y } from './Bandstand'
 import { RoseArch, archLeaves, disposeArch } from './Arch'
 import { ChimneySmoke, Butterflies } from './Life'
-import { BUD, balusterGeo, disposeForms, hedgeGeo, lampCapGeo, lampPostGeo, lanternGeo, moundGeo, oakGeo, pagodaGeo, poplarGeo, urnGeo } from './forms'
+import { BUD, disposeForms, hedgeGeo, lanternGeo, moundGeo, oakGeo, pagodaGeo, poplarGeo, urnGeo } from './forms'
+import { usePlant } from '../models'
 import { GROUND, M } from './mats'
 
 // Le dehors de la serre : un parc à l'anglaise, un soir de pluie dans la brume. La serre est au bout du parc : des haies taillées, des buis
@@ -54,6 +55,11 @@ function Evening() {
 const SMOKES: V3[] = [[-0.84, 6.5, -13.9], [3.33, 5.35, -12.8]]
 
 export function Surroundings() {
+  // le mobilier du parc : des modèles Blender en couleurs de sommets (scripts/blender/greenhouse/park.py), un seul tracé avec les arbres
+  const park = {
+    fountain: usePlant('park_fountain'), bandstand: usePlant('park_bandstand'), lamp: usePlant('park_lamp'), bench: usePlant('park_bench'),
+    urn: usePlant('park_urn'), balustrade: usePlant('park_balustrade'), arch: usePlant('park_arch'),
+  }
   const lampHeads: V3[] = LAMPS.map(([x, , z]) => [x, LAMP_TOP, z])
   // les formes molles se calculent à la première visite et se libèrent à la dernière (voir `forms.ts`)
   useMemo(() => {
@@ -78,14 +84,8 @@ export function Surroundings() {
         <Part geo={rbox(1.8, 0.03, 9, 0.012)} m={M.gravel} p={[-4.8, GROUND + 0.015, -6.2]} castShadow={false} />
         {/* le soubassement du parc autour de la serre : une marge de pierre */}
         <Part geo={rbox(7.2, 0.1, 7.2, 0.04)} m={M.stone} p={[-0.07, GROUND + 0.05, -0.07]} castShadow={false} />
-        {/* la balustrade de pierre qui ferme le parterre, derrière à droite : balustres tournés, main courante, soubassement */}
-        {Array.from({ length: 7 }, (_, i) => (
-          <Part key={i} geo={balusterGeo()} m={M.stone} p={[1.2 + i * 0.7, GROUND + 0.06, -7.4]} castShadow={false} />
-        ))}
-        <Part geo={rbox(5.0, 0.1, 0.24, 0.03)} m={M.stone} p={[3.5, GROUND + 0.82, -7.4]} castShadow={false} />
-        <Part geo={rbox(5.0, 0.07, 0.28, 0.03)} m={M.stone} p={[3.5, GROUND + 0.04, -7.4]} castShadow={false} />
-        {[1.0, 5.9].map((x) => <Part key={x} geo={rbox(0.3, 0.9, 0.3, 0.05)} m={M.stoneLight} p={[x, GROUND + 0.45, -7.4]} castShadow={false} />)}
-        {[1.0, 5.9].map((x) => <Part key={x + 'c'} geo={SPH} m={M.stoneLight} p={[x, GROUND + 1.0, -7.4]} scale={[0.14, 0.12, 0.14]} castShadow={false} />)}
+        {/* la balustrade de pierre qui ferme le parterre, derrière à droite : balustres tournés, main courante, piliers à boule (modèle) */}
+        <Part geo={park.balustrade} m={M.crown} p={[3.5, GROUND, -7.4]} castShadow={false} />
         {/* les haies taillées (une seule peau : un cœur et une rangée de bosses inégales), les buis en pagode, les boules de buis */}
         {HEDGES.map(([x, z, len, dir], i) => <Part key={i} geo={hedgeGeo(len, i)} m={M.crown} p={[x, GROUND, z]} rotation-y={dir === 'x' ? 0 : Math.PI / 2} castShadow={false} />)}
         {PAGODAS.map(([x, z, k], i) => (
@@ -117,37 +117,28 @@ export function Surroundings() {
             })}
           </group>
         ))}
-        {/* les bancs de pierre, le dossier côté fond */}
+        {/* les bancs de lattes de bois sur leurs joues de fonte, le dossier côté fond (modèle) */}
         {BENCHES.map(([x, z, dir], i) => (
-          <group key={i} position={[x, GROUND, z]} rotation-y={dir === 'x' ? 0 : Math.PI / 2}>
-            <Part geo={rbox(1.5, 0.1, 0.46, 0.04)} m={M.stone} p={[0, 0.42, 0]} castShadow={false} />
-            <Part geo={rbox(0.14, 0.4, 0.4, 0.04)} m={M.stone} p={[-0.62, 0.2, 0]} castShadow={false} />
-            <Part geo={rbox(0.14, 0.4, 0.4, 0.04)} m={M.stone} p={[0.62, 0.2, 0]} castShadow={false} />
-            <Part geo={rbox(1.4, 0.34, 0.08, 0.03)} m={M.stone} p={[0, 0.7, -0.2]} castShadow={false} />
-            {[-0.6, 0.6].map((dx) => <Part key={dx} geo={rbox(0.1, 0.22, 0.06, 0.02)} m={M.stone} p={[dx, 0.52, -0.2]} castShadow={false} />)}
-          </group>
+          <Part key={i} geo={park.bench} m={M.crown} p={[x, GROUND, z]} rotation-y={dir === 'x' ? 0 : Math.PI / 2} castShadow={false} />
         ))}
-        {/* les urnes de pierre tournées sur leur socle, une touffe dedans */}
+        {/* les urnes de pierre à godrons et anses sur leur socle à panneaux (modèle), une touffe dedans */}
         {URNS.map(([x, z], i) => (
           <group key={i} position={[x, GROUND, z]}>
-            <Part geo={rbox(0.5, 0.3, 0.5, 0.05)} m={M.stone} p={[0, 0.15, 0]} castShadow={false} />
-            <Part geo={urnGeo()} m={M.stoneLight} p={[0, 0.3, 0]} scale={1.15} castShadow={false} />
+            <Part geo={park.urn} m={M.crown} castShadow={false} />
             <Foliage v={i} p={[0, 0.88, 0]} s={[0.3, 0.26, 0.3]} m={i ? M.hedgeLight : M.hedge} style="clipped" shadow={false} />
           </group>
         ))}
-        {/* les lampadaires de fonte tournés : pied cannelé, bagues, colonne qui s'effile, lanterne à six pans, toit pointu et bouton */}
+        {/* les lampadaires de fonte (modèle : pied cannelé, bague dorée, consoles, chapeau à six pans) ; la lanterne qui s'allume */}
         {LAMPS.map(([x, , z], i) => (
           <group key={i} position={[x, GROUND, z]}>
-            <Part geo={lampPostGeo()} m={M.iron} castShadow={false} />
+            <Part geo={park.lamp} m={M.crown} castShadow={false} />
             <Part geo={lanternGeo()} m={M.lantern} p={[0, LAMP_TOP, 0]} castShadow={false} />
-            <Part geo={lampCapGeo()} m={M.iron} p={[0, LAMP_TOP + 0.15, 0]} castShadow={false} />
-            <Part geo={SPH} m={M.gold} p={[0, LAMP_TOP + 0.47, 0]} scale={0.04} castShadow={false} />
           </group>
         ))}
         {/* la treille de roses sur l'allée de devant */}
-        <RoseArch at={[-3.0, 0, 5.0]} />
+        <RoseArch at={[-3.0, 0, 5.0]} geo={park.arch} />
         {/* le kiosque à musique au fond à droite, le manoir tout au fond */}
-        <Bandstand at={KIOSK} />
+        <Bandstand at={KIOSK} geo={park.bandstand} />
         <Chateau />
       </Static>
       {glowPoints.slice(0, lampHeads.length).map((p, i) => (
@@ -155,7 +146,7 @@ export function Surroundings() {
       ))}
       <sprite position={glowPoints[glowPoints.length - 1]} scale={1.9} material={M.glow} raycast={noRay} renderOrder={4} />
       {/* la fontaine du parc, à gauche : interactive (son `fountain`), donc hors du <Static> */}
-      <Fountain at={[-7.2, GROUND, 0.0]} />
+      <Fountain at={[-7.2, GROUND, 0.0]} geo={park.fountain} />
       {SMOKES.map((p, i) => <ChimneySmoke key={i} at={p} every={2.1 + i * 0.5} />)}
       <Butterflies />
       <GlowPoints key={glowKey} points={glowPoints} color={0xffd490} size={0.6} level={() => M.glow.opacity} />

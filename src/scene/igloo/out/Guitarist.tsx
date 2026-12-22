@@ -1,7 +1,8 @@
 import { far } from '../../materials'
 import { skyFade } from '../../outdoor'
 import { Busker, buskerMats } from '../../objects/Busker'
-import { Part, SPH, cyl, rbox, type V3 } from '../../parts'
+import { Part, SPH, rbox, type V3 } from '../../parts'
+import { useFarBaked } from '../models'
 
 // Le guitariste de la banquise : un voisin en parka rouge au capuchon de fourrure, debout sur sa plaque de glace, qui joue de la guitare
 // nylon pour personne, son étui ouvert à ses pieds, une lanterne de neige à côté. Interactif (`guitar`, objet `guitarist`) : touché, il
@@ -16,10 +17,6 @@ const SPRUCE = f(0xd9a066, { roughness: 0.4, clearcoat: 0.6 })
 const DARK = f(0x2a1c18, { roughness: 0.45, clearcoat: 0.4 })
 const ROSETTE = f(0xe8d2a0, { roughness: 0.5 })
 const WOOD = f(0x7a4a2c, { roughness: 0.5, clearcoat: 0.5 })
-const STRAP = f(0x2f6a62, { roughness: 0.8 })
-const CASE = f(0x2c2a34, { roughness: 0.6 })
-const LINING = f(0xa83a4a, { roughness: 0.9 })
-const STICKER = [f(0xf0c040), f(0x58b8a8), f(0xf4efe6)]
 const LAMP = skyFade(far(0xfff0c8, { roughness: 0.4, emissive: 0xffb84a, emissiveIntensity: 0.9 }), FADE)
 
 /** La guitare : deux courbes (haute et basse), la rosace, le chevalet, un long manche vers sa gauche (+x) et la sangle. Centre : sous ses mains. */
@@ -60,33 +57,6 @@ function Hood() {
   )
 }
 
-/** L'étui ouvert, posé de travers sur la glace : doublure rouge, deux autocollants, un quart de cacao dedans. `p` : le centre au sol. */
-function OpenCase({ p }: { p: V3 }) {
-  return (
-    <group position={p} rotation-y={0.5}>
-      <Part geo={rbox(0.7, 0.1, 0.28, 0.035)} m={CASE} p={[0, 0.05, 0]} castShadow={false} />
-      <Part geo={rbox(0.62, 0.02, 0.2, 0.01)} m={LINING} p={[0, 0.108, 0]} castShadow={false} />
-      <group position={[0, 0.1, -0.14]} rotation-x={-1.1}>
-        <Part geo={rbox(0.7, 0.26, 0.04, 0.02)} m={CASE} p={[0, 0.13, 0]} castShadow={false} />
-        {[[-0.2, 0.12], [0.1, 0.17], [0.24, 0.08]].map(([x, y], i) => <Part key={i} geo={cyl(0.035, 0.035, 0.008, 10)} m={STICKER[i]} p={[x, y, 0.024]} rotation-x={Math.PI / 2} castShadow={false} />)}
-      </group>
-      <Part geo={cyl(0.045, 0.04, 0.07, 10)} m={STRAP} p={[0.18, 0.14, 0.02]} castShadow={false} />
-    </group>
-  )
-}
-
-/** Une lanterne de neige : un cône de blocs empilés, une bougie qui rougeoie dans l'arche. */
-function SnowLantern({ p }: { p: V3 }) {
-  return (
-    <group position={p} scale={1.5}>
-      <Part geo={cyl(0.12, 0.15, 0.1, 10)} m={FUR} p={[0, 0.05, 0]} castShadow={false} />
-      <Part geo={cyl(0.09, 0.12, 0.1, 10)} m={FUR} p={[0, 0.15, 0]} castShadow={false} />
-      <Part geo={SPH} m={LAMP} p={[0, 0.11, 0.125]} scale={[0.045, 0.055, 0.03]} castShadow={false} />
-      <Part geo={SPH} m={FUR} p={[0, 0.24, 0]} scale={0.07} castShadow={false} />
-    </group>
-  )
-}
-
 /** Le guitariste lui-même (interactif : hors du <Static> de la plaque). `at` : les pieds sur la glace, dans le repère de la plaque ; `ry` : l'orientation. */
 export function Guitarist({ at, ry, scale = 0.7 }: { at: V3; ry: number; scale?: number }) {
   return (
@@ -96,12 +66,16 @@ export function Guitarist({ at, ry, scale = 0.7 }: { at: V3; ry: number; scale?:
   )
 }
 
-/** Ce qui ne bouge pas autour de lui (à mettre dans le <Static> de la plaque) : l'étui ouvert et la lanterne de neige, au même repère. */
+/**
+ * Ce qui ne bouge pas autour de lui (à mettre dans le <Static> de la plaque), au même repère : l'étui ouvert et sa doublure, le quart de
+ * cacao, la lanterne de neige (modèle Blender floes.py) ; la bougie de la lanterne, qui luit, reste ici.
+ */
 export function GuitarCamp({ at, ry, scale = 0.7 }: { at: V3; ry: number; scale?: number }) {
+  const [geo, m] = useFarBaked('guitarcamp', FADE, { roughness: 0.6 })
   return (
     <group position={at} rotation-y={ry} scale={scale}>
-      <OpenCase p={[-0.95, 0, 0.7]} />
-      <SnowLantern p={[1.0, 0, 0.5]} />
+      <Part geo={geo} m={m} castShadow={false} />
+      <Part geo={SPH} m={LAMP} p={[1.0, 0.11 * 1.5, 0.5 + 0.125 * 1.5]} scale={[0.045 * 1.5, 0.055 * 1.5, 0.03 * 1.5]} castShadow={false} />
     </group>
   )
 }

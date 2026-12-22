@@ -134,3 +134,87 @@ def slat_crate(w, d, top, brass=True):
         for sx in (-1, 1):
             for sz in (-1, 1):
                 ell('clou', (0.008, 0.005, 0.008), (sx * (w / 2 - 0.03), top + 0.004, sz * (d / 2 - 0.025)), BRASS, seg=8)
+
+
+# ---- seconde passe (2026-12-15) : boudins à rayon variable (sac de couchage, couverture, corps d'animaux) et peinture par sommet
+def repaint(obj, fn):
+    """Repeint chaque coin du maillage : `fn(p, c)` reçoit la position du sommet (repère three, avant placement) et la couleur hex
+    actuelle de la pièce, et rend une couleur hex (ou None pour garder)."""
+    me = obj.data
+    attr = me.color_attributes['Col']
+    inv = T2B.inverted()
+    base = obj.get('gummy_color', 0xffffff)
+    for li, loop in enumerate(me.loops):
+        p = inv @ me.vertices[loop.vertex_index].co
+        c = fn(p, base)
+        if c is not None:
+            attr.data[li].color = (((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, 1.0)
+    return obj
+
+
+def mix(a, b, t):
+    """Mélange de deux couleurs hex (t de 0 à 1)."""
+    t = max(0.0, min(1.0, t))
+    out = 0
+    for sh in (16, 8, 0):
+        ca, cb = (a >> sh) & 255, (b >> sh) & 255
+        out |= int(round(ca + (cb - ca) * t)) << sh
+    return out
+
+
+def puff(name, pts, rfn, color, up=1.0, down=1.0, n=48, radial=20, phi0=None, phi1=None, thick=0.0, kind=None, sub=8):
+    """Un boudin qui suit la courbe passant par `pts` (repère three), de rayon `rfn(u)` (u de 0 à 1) ; section en ellipse aplatie
+    (`up` au-dessus, `down` en dessous). `phi0`/`phi1` ouvrent la section (une couverture jetée), `thick` lui donne une épaisseur.
+    Fermé, ses deux bouts sont bouchés."""
+    path = curve(pts, sub)
+    # rééchantillonne à pas régulier
+    L = [0.0]
+    for a, b in zip(path, path[1:]):
+        L.append(L[-1] + (b - a).length)
+    tot = L[-1]
+    P = []
+    j = 0
+    for i in range(n + 1):
+        s = tot * i / n
+        while j < len(L) - 2 and L[j + 1] < s:
+            j += 1
+        t = (s - L[j]) / max(1e-9, L[j + 1] - L[j])
+        P.append(path[j].lerp(path[j + 1], t))
+    closed = phi0 is None
+    if closed:
+        phi0, phi1 = -math.pi / 2, 1.5 * math.pi
+    bm = bmesh.new()
+    Y = Vector((0, 1, 0))
+    rings = []
+    for i, p in enumerate(P):
+        u = i / n
+        T = (P[min(i + 1, n)] - P[max(i - 1, 0)]).normalized()
+        N = (Y - T * Y.dot(T)).normalized()
+        B = T.cross(N).normalized()
+        r = rfn(u)
+        ring = []
+        cnt = radial if closed else radial + 1
+        for k in range(cnt):
+            f = phi0 + (phi1 - phi0) * k / radial
+            c, s = math.cos(f), math.sin(f)
+            kk = up if s > 0 else down
+            ring.append(bm.verts.new(T2B @ (p + B * (r * c) + N * (r * s * kk))))
+        rings.append(ring)
+    cnt = len(rings[0])
+    for i in range(n):
+        for k in range(cnt if closed else cnt - 1):
+            k2 = (k + 1) % cnt
+            bm.faces.new((rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]))
+    if closed:
+        for ring, rev in ((rings[0], True), (rings[-1], False)):
+            c = bm.verts.new(sum((v.co for v in ring), Vector()) / len(ring))
+            for k in range(cnt):
+                a, b = ring[k], ring[(k + 1) % cnt]
+                bm.faces.new((c, b, a) if rev else (c, a, b))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = _mesh_obj(name, bm)
+    if thick:
+        m = obj.modifiers.new('solid', 'SOLIDIFY')
+        m.thickness = thick
+        m.offset = 0
+    return _keep(obj, color, 0, 1, kind)

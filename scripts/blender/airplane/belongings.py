@@ -108,5 +108,32 @@ base = T(1.78, 0, 1.42) @ Matrix.Scale(1.6, 4)
 group(sneaker, base @ Ry(0.5))
 group(sneaker, base @ T(0.06, 0, 0.16) @ Rx(PI2 - 0.1) @ Ry(-0.3) @ T(0, -0.055, 0))
 
+# ---- rangée 1, siège B : un livre de poche posé ouvert en toit, une trousse de toilette jaune à la tirette ouverte
+BOOKC, PAGESC, POUCH, POUCH_L = 0x4a8f86, 0xf4ecdc, 0xf4d27c, 0xf8dc92
+def book():
+    for sg in (-1, 1):
+        rbox('couv', (0.16, 0.008, 0.22), (sg * 0.07, 0.03, 0), BOOKC, r=0.004, rot=(0, 0, -sg * 0.5), seg=2, kind='leather')
+        rbox('pages', (0.13, 0.03, 0.2), (sg * 0.052, 0.02, 0), PAGESC, r=0.006, rot=(0, 0, -sg * 0.5), seg=2)
+    rbox('dos', (0.03, 0.03, 0.22), (0, 0.062, 0), BOOKC, r=0.012, seg=3, kind='leather')
+    rbox('titre', (0.032, 0.01, 0.08), (0, 0.075, 0.04), CREAM, r=0.004, seg=1)
+group(book, T(-1.5 + 0.02, 0.512, -1.42 - 0.12) @ Ry(0.35))
+def pouch():
+    ell('trousse', (0.13, 0.055, 0.075), (0, 0.05, 0), POUCH, seg=22, kind='fabric')
+    ell('trousse_h', (0.12, 0.03, 0.06), (0, 0.075, 0), POUCH_L, seg=18, kind='fabric')
+    cyl('zip', 0.006, 0.22, (0, 0.104, 0), 0x2a3354, rot=(0, 0, PI2), seg=6)
+    rbox('tirette', (0.035, 0.012, 0.024), (0.08, 0.108, 0.0), STEEL, r=0.005, seg=2, kind='metal')
+    ell('anse', (0.03, 0.02, 0.012), (-0.135, 0.06, 0), CO, seg=10)
+group(pouch, T(-1.5 - 0.02, 0.512, -1.42 + 0.2) @ Ry(-0.3))
+# ---- rangée 1, siège C : le plaid plié et l'oreiller de la compagnie, dans leurs sachets (le plastique reste dans Props.tsx)
+def bagged():
+    rbox('plaid_p', (0.34, 0.08, 0.28), (0, 0.045, 0), LI, r=0.035, seg=5, kind='knit')
+    rbox('plaid_b', (0.345, 0.082, 0.05), (0, 0.045, 0.06), CREAM, r=0.03, seg=4, kind='knit')
+group(bagged, T(-1.5 - 0.02, 0.512, -0.54) @ Ry(0.1))
+def pillowb():
+    rbox('oreiller', (0.3, 0.075, 0.24), (0, 0.13, 0), 0xfffcf2, r=0.035, seg=5, kind='fabric')
+    ell('oreiller_b', (0.13, 0.02, 0.1), (0, 0.168, 0), 0xf3efe2, seg=16, kind='fabric')
+    rbox('oreiller_l', (0.06, 0.006, 0.04), (0.08, 0.17, 0.07), 0x9fdcc6, r=0.003, seg=1)
+group(pillowb, T(-1.5, 0.512, -0.54 + 0.02) @ Ry(-0.15))
+
 n = export(os.path.join(os.path.dirname(__file__), '../../../public/models/airplane/belongings.glb'), bake=512, normal=0.4, pattern=0.35)
 print('belongings', n)

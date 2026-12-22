@@ -8,9 +8,10 @@ import { Changer } from './Changer'
 import { FoldingTable } from './FoldingTable'
 import { Boombox } from './Boombox'
 import { Counter } from './Counter'
-import { Bench, Bin, Cart, CatBasket, FloorSheen, Plant, Shelf, WallDecor, WetFloor } from './Props'
+import { Bench, CatBasket, FloorSheen, Shelf, WallDecor, WetFloor } from './Props'
 import { BackRoom } from './BackRoom'
-import { FloorBits, LaundryBasket, MachineTops, Poster, PressingRail, Umbrellas, WallTrim } from './Details'
+import { WallTrim } from './Details'
+import { Zones } from './Zones'
 import { Surroundings } from './out/Surroundings'
 
 /** Le pied des lave-linge : le dessus de l'estrade carrelée, au ras du mur de gauche. */
@@ -41,22 +42,14 @@ export function LaundromatScene() {
       <Washer position={[MX, STEP, 0.35]} num={3} open />
       <Washer position={[MX, STEP, 1.25]} num={4} />
       <Boombox position={[MX + 0.06, STEP + WASHER.H, 1.22]} />
-      <Plant position={[-2.68, 0, 2.82]} />
-      <Bin position={[-1.85, 0, -2.62]} />
       <Bench position={[0.0, 0, -2.4]} />
       <Changer position={[2.72, 0, -2.75]} />
       <FoldingTable position={[0.15, 0, 0.35]} />
-      <Cart position={[1.75, 0, -0.95]} ry={0.25} />
       <CatBasket position={[-1.55, 0, 2.4]} />
       <WetFloor position={[0.3, 0, 2.45]} />
       <BackRoom />
       <WallTrim />
-      <FloorBits />
-      <Poster at={[-3.0 + 0.016, 2.45, -1.55]} />
-      <LaundryBasket position={[0.72, 0, 1.5]} ry={0.5} />
-      <Umbrellas position={[1.1, 0, -2.78]} />
-      <PressingRail position={[2.6, 0, -0.55]} />
-      <MachineTops top={STEP + WASHER.H} />
+      <Zones />
       <Counter position={[2.55, 0, 1.85]} />
       <Motes colors={[0xe8f6ff, 0xbfe6ff]} opacity={[0.25, 0.45]} n={20} />
     </Static>

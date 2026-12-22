@@ -4,10 +4,9 @@ import { CircleGeometry, type Group, type Mesh } from 'three'
 import { approach } from '../../math'
 import { isActive, useStore } from '../../state/store'
 import { reduceMotion, useSquash } from '../anim'
-import { Leaf } from '../nature/Leaf'
 import { Part, cyl, noRay, type V3 } from '../parts'
 import { LIVE, Static } from '../Static'
-import { Vessel, innerR } from '../igloo/Vessel'
+import { innerR } from '../igloo/Vessel'
 import { STONY, useBaked } from './baked'
 import { D } from './materials'
 
@@ -20,37 +19,8 @@ const LIP_Y = 0.56
 const SPLASH: V3 = [0.5 + 0.1, WATER_Y + 0.004, -0.5 + 0.1]
 const DISC = new CircleGeometry(1, 44)
 
-/** Un bouquet de roseaux : des lames lancéolées qui partent en éventail, certaines retombant, d'autres sèches ; quelques massettes. */
-function Reeds({ p, n = 9, s = 1, seed = 0, cattails = 2 }: { p: V3; n?: number; s?: number; seed?: number; cattails?: number }) {
-  const mats = [D.reed, D.reed2, D.reedDry]
-  return (
-    <group position={p} scale={s}>
-      {Array.from({ length: n }, (_, i) => {
-        const az = (i / n) * Math.PI * 2 + seed + i * 0.3, lean = 1.05 + ((i * 7 + seed * 3) % 5) * 0.08, len = 0.75 + ((i * 5 + seed) % 4) * 0.14
-        return (
-          <group key={i} rotation-y={az}>
-            <Leaf kind="lance" w={0.034} l={len} m={mats[(i + seed) % 3]} p={[0, 0, 0.03 + (i % 3) * 0.02]} r={[-lean, 0, 0]} />
-          </group>
-        )
-      })}
-      {Array.from({ length: cattails }, (_, i) => {
-        const az = i * 2.4 + seed * 2, h = 0.95 + i * 0.12
-        return (
-          <group key={`c${i}`} rotation-y={az} position={[0, 0, 0]}>
-            <group position={[0.06, 0, 0.02]} rotation-z={-0.07 - i * 0.03}>
-              <Part geo={cyl(0.008, 0.011, h, 6)} m={D.reedDry} p={[0, h / 2, 0]} castShadow={false} />
-              <Part geo={cyl(0.026, 0.024, 0.17, 8)} m={D.cattail} p={[0, h - 0.04, 0]} castShadow={false} />
-              <Part geo={cyl(0.004, 0.012, 0.08, 6)} m={D.reedDry} p={[0, h + 0.09, 0]} castShadow={false} />
-            </group>
-          </group>
-        )
-      })}
-    </group>
-  )
-}
-
 /**
- * La mare (objet « source » : le clapotis) : une petite nappe turquoise bordée de sable mouillé, de galets plats et de deux
+ * La mare (objet « source » : le clapotis) : une petite nappe turquoise bordée de sable mouillé, de galets plats et de trois
  * bouquets de roseaux avec leurs massettes, quatre nénuphars, un seau de cuir au bord ; au fond, un chaos de grès roux d'où tombe un
  * filet d'eau (il s'amincit quand le son se tait). Quand la source joue, des ronds s'élargissent à l'endroit où le filet touche l'eau.
  * `position` est le centre de la mare, au sol.
@@ -83,24 +53,11 @@ export function Pond() {
   return (
     <group ref={g} userData={{ id: 'waterhole' }} position={POND.at}>
       <Static>
-        {/* les pierres (modèle Blender `pondrocks`) : la couronne de galets plats autour de l'eau, le chaos de grès roux d'où sort la source, son bec de pierre */}
+        {/* le modèle Blender `pondrocks` : la couronne de galets plats autour de l'eau, le chaos de grès roux d'où sort la source et son bec de
+            pierre, trois bouquets de roseaux et leurs massettes, quatre nénuphars (une fleur), le seau de cuir cousu */}
         <Part geo={rocksGeo} m={rocksMat} />
-        {/* les roseaux de chaque côté, les nénuphars sur l'eau */}
-        <Reeds p={[-0.88, 0, -0.32]} n={10} s={1.1} seed={1} cattails={3} />
-        <Reeds p={[0.98, 0, 0.18]} n={8} s={0.9} seed={4} cattails={2} />
-        <Reeds p={[-0.15, 0, -0.78]} n={6} s={0.85} seed={7} cattails={0} />
-        {[[-0.35, 0.18, 0.4, 0], [-0.08, 0.34, 0.3, 1.7], [0.28, 0.12, 0.32, 3.3], [-0.52, -0.1, 0.26, 2.2]].map(([x, z, w, ry], i) => (
-          <group key={i} position={[x, WATER_Y + 0.012, z]} rotation-y={ry}>
-            <Leaf kind="round" w={w * 0.38} l={w * 0.38} m={D.lily} p={[0, 0, -w * 0.18]} />
-          </group>
-        ))}
-        {/* le seau de cuir au bord de l'eau : un cylindre cousu, une anse de corde, un peu d'eau dedans */}
-        <group position={[-0.62, 0, 0.62]} rotation-y={0.4}>
-          <Vessel p={[0, 0.0, 0]} rt={0.12} rb={0.095} h={0.2} m={D.leather} inner={D.leatherDark} rim={D.leatherDark} t={0.008} />
-          <Part geo={cyl(innerR(0.12, 0.095, 0.2, 0.12, 0.008), innerR(0.12, 0.095, 0.2, 0.12, 0.008), 0.004, 20)} m={D.water} p={[0, 0.12, 0]} castShadow={false} />
-          <Part m={D.rope} p={[0, 0.2, 0]} rotation-y={Math.PI / 2} castShadow={false}><torusGeometry args={[0.12, 0.007, 6, 20, Math.PI]} /></Part>
-          {[0.06, 0.13].map((y) => <Part key={y} geo={cyl(0.1 + y * 0.2, 0.1 + y * 0.2, 0.012, 20)} m={D.rope} p={[0, y + 0.01, 0]} castShadow={false} />)}
-        </group>
+        {/* l'eau du seau de cuir (le seau, ses cerclages et son anse sont dans le modèle) */}
+        <Part geo={cyl(innerR(0.12, 0.095, 0.2, 0.12, 0.008), innerR(0.12, 0.095, 0.2, 0.12, 0.008), 0.004, 20)} m={D.water} p={[-0.62, 0.12, 0.62]} castShadow={false} />
       </Static>
       <mesh geometry={DISC} material={D.wet} position={[0, 0.006, 0]} rotation-x={-Math.PI / 2} scale={[POND.wx, POND.wz, 1]} raycast={noRay} />
       <group userData={LIVE}>

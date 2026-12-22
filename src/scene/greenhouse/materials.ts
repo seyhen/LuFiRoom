@@ -81,6 +81,9 @@ export const G = {
   bird: skin({ roughness: 0.5, clearcoat: 0.45 }),
   // les formes d'une seule peau (blob) : osier du fauteuil, coussins, sac de terreau ; la couleur vient des sommets
   soft: skin({ roughness: 0.82, clearcoat: 0.05, sheen: 0.3, emissive: 0xffffff, emissiveIntensity: 0.08 }),
+  // les plantes et les petits modèles Blender en couleurs de sommets (scripts/blender/greenhouse/_plants.py) : un seul matériau, donc un
+  // seul tracé pour toute la verdure de la pièce ; elles luisent un peu de leur couleur la nuit (voir `PlantGlow` dans models.ts)
+  plant: skin({ roughness: 0.55, clearcoat: 0.3, sheen: 0.15, emissive: 0xffffff, emissiveIntensity: 0.06 }),
   // la lanterne
   lanternGlass: gummy(0xfff2cf, { roughness: 0.2, clearcoat: 0.8, emissive: 0xffc36a, emissiveIntensity: 0.1 }),
 }
@@ -90,3 +93,5 @@ G.soft.onBeforeCompile = (sh) => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n\ttotalEmissiveRadiance *= vColor.rgb;\n#endif')
 }
 G.soft.customProgramCacheKey = () => 'greenhouse-soft-glow'
+G.plant.onBeforeCompile = G.soft.onBeforeCompile
+G.plant.customProgramCacheKey = () => 'greenhouse-plant-glow'

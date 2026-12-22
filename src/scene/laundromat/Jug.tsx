@@ -27,3 +27,17 @@ export function Jug({ p, ry = 0, body, cap, label, w = 0.12, h = 0.2, d = 0.15 }
 }
 export const JUG_BLUE = { body: L.bottleBlue, cap: L.capBlue, label: L.labelBlue }
 export const JUG_PINK = { body: L.bottlePink, cap: L.capPink, label: L.labelPink }
+
+/** Les deux étiquettes peintes d'un bidon modélisé dans Blender (`jug` de scripts/blender/laundromat/_kit.py) : mêmes cotes que `Jug`. */
+export function JugLabel({ p, ry = 0, label, w = 0.12, h = 0.2, d = 0.15 }: { p: V3; ry?: number; label: Material; w?: number; h?: number; d?: number }) {
+  return (
+    <group position={p} rotation-y={ry}>
+      <mesh material={label} position={[w / 2 + 0.003, h * 0.45, 0]} rotation-y={Math.PI / 2} raycast={noRay}>
+        <planeGeometry args={[d * 0.8, h * 0.5]} />
+      </mesh>
+      <mesh material={label} position={[0, h * 0.45, d / 2 + 0.003]} raycast={noRay}>
+        <planeGeometry args={[w * 0.8, h * 0.5]} />
+      </mesh>
+    </group>
+  )
+}

@@ -5,9 +5,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { TAU, rand, seeded, smooth } from '../../../math'
 import { mood, reduceMotion } from '../../anim'
 import { LIVE, Static } from '../../Static'
-import { Part, SPH, SPH_LO, cyl, noRay, rbox } from '../../parts'
-import { blob, cone, ell, pair } from '../../blob'
-import { CURRENT, D, caustic } from './materials'
+import { Part, SPH, SPH_LO, SPH_MID, cyl, noRay } from '../../parts'
+import { CURRENT, D, caustic, useSeaModel } from './materials'
 import { floorY } from './Seabed'
 
 const dummy = new Object3D()
@@ -47,10 +46,11 @@ export function Kelp() {
 
 /** Un poisson : corps en goutte, queue en éventail, nageoire dorsale (couleur dans les sommets, teinte par banc). */
 function fishGeo() {
-  const b = SPH.clone().scale(0.16, 0.08, 0.05).toNonIndexed()
+  // sphères allégées : 52 poissons en SPH (2 080 triangles le corps, autant chaque œil) faisaient 330 000 triangles par image
+  const b = SPH_MID.clone().scale(0.16, 0.08, 0.05).toNonIndexed()
   const tail = cyl(0.001, 0.07, 0.12, 8).clone().rotateZ(Math.PI / 2).scale(1, 1, 0.3).translate(-0.19, 0, 0).toNonIndexed()
   const fin = cyl(0.001, 0.04, 0.06, 6).clone().scale(1.4, 1, 0.3).translate(0.02, 0.08, 0).toNonIndexed()
-  const eye = SPH.clone().scale(0.018, 0.018, 0.018).translate(0.1, 0.02, 0.04).toNonIndexed()
+  const eye = SPH_LO.clone().scale(0.018, 0.018, 0.018).translate(0.1, 0.02, 0.04).toNonIndexed()
   const eye2 = eye.clone().translate(0, 0, -0.08)
   const paint = (g: BufferGeometry, c: number) => { const col = new Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.toArray(a, i * 3); g.setAttribute('color', new Float32BufferAttribute(a, 3)); return g }
   for (const g of [b, tail, fin, eye, eye2]) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k)
@@ -93,19 +93,6 @@ export function Schools() {
   )
 }
 
-/** La baleine : une seule peau (corps, tête, ventre clair à sillons, nageoires, nageoire caudale), qui passe au loin, très lentement. */
-const WHALE = blob([
-  ell([0, 0, 0], [1.4, 0.55, 0.6], { color: 0x4a6e8a }),
-  ell([1.1, -0.05, 0], [0.75, 0.45, 0.52], { color: 0x4a6e8a, k: 0.25 }),
-  ell([0.6, -0.32, 0], [1.3, 0.22, 0.44], { color: 0xd8e4ea, k: 0.2 }),
-  ell([-1.4, 0.05, 0], [0.7, 0.28, 0.3], { color: 0x4a6e8a, k: 0.3 }),
-  ell([-2.0, 0.1, 0], [0.4, 0.14, 0.18], { color: 0x4a6e8a, k: 0.2 }),
-  ...pair(ell([-2.35, 0.12, 0.32], [0.3, 0.05, 0.3], { color: 0x3e5e78, rot: [0, 0.4, 0], k: 0.12 })),
-  ...pair(ell([0.7, -0.35, 0.62], [0.4, 0.06, 0.22], { color: 0x3e5e78, rot: [0.3, -0.5, 0], k: 0.1 })),
-  ...pair(ell([1.45, 0.08, 0.44], [0.06, 0.06, 0.06], { color: 0x1a2430, k: 0.02 })),
-  cone([0.5, 0.48, 0], [0.2, 0.62, 0], 0.08, 0.02, { color: 0x4a6e8a, k: 0.1 }),
-], { h: 0.06, k: 0.2 })
-
 /**
  * La course de la baleine, dans le repère de l'écran : elle glisse de gauche à droite (u, en mètres à l'écran) un peu derrière la
  * pièce (recul D), en arc : basse sur les côtés, où l'eau est libre, elle passe juste au-dessus du coin du fond au milieu, plus haut
@@ -116,8 +103,10 @@ const SX = Math.SQRT1_2
 /** Hauteur à l'écran au-dessus du centre visé (y = 1,85), le long de la course. */
 const whaleSy = (u: number) => 5.25 - 2.4 * (u / 12) ** 2
 
+/** La baleine (scripts/blender/submarine/whale.py) : corps fuselé, ventre clair à sillons, pectorales, caudale, œil, évent, balanes. */
 export function Whale() {
   const g = useRef<Group>(null!), t = useRef(0.42)
+  const whale = useSeaModel('whale', { roughness: 0.5 })
   useFrame((_, dt) => {
     if (!reduceMotion) t.current = (t.current + Math.min(dt, 0.05) * 0.011) % 1
     const u = -WHALE_U + t.current * WHALE_U * 2, sw = Math.sin(t.current * 14)
@@ -131,7 +120,7 @@ export function Whale() {
   })
   return (
     <group ref={g} userData={LIVE}>
-      <mesh geometry={WHALE} material={D.whale} scale={1.05} raycast={noRay} />
+      <mesh geometry={whale.geo} material={whale.m} scale={1.05} raycast={noRay} />
     </group>
   )
 }
@@ -207,12 +196,8 @@ export function HullGear() {
   return (
     <>
       <Static>
-        {/* l'arbre d'hélice et son carénage */}
-        <Part geo={cyl(0.1, 0.22, 0.7, 16)} m={D.hull} p={[-3.75, -1.2, 0]} rotation-z={Math.PI / 2} />
-        {/* le projecteur sur la proue (+x) */}
-        <Part geo={cyl(0.22, 0.26, 0.3, 18)} m={D.brass} p={[3.6, -0.35, 0.9]} rotation-z={Math.PI / 2} />
+        {/* la lentille du projecteur de proue (+x) : son boîtier et le carénage de l'hélice sont dans le modèle de la coque (hull.py) */}
         <Part geo={cyl(0.19, 0.19, 0.02, 18)} m={D.lens} p={[3.76, -0.35, 0.9]} rotation-z={Math.PI / 2} castShadow={false} />
-        <Part geo={rbox(0.2, 0.1, 0.3, 0.03)} m={D.brass} p={[3.48, -0.5, 0.9]} castShadow={false} />
       </Static>
       <group ref={prop} position={[-4.15, -1.2, 0]} userData={LIVE}>
         <Static>

@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import { MeshBasicMaterial, Object3D, SphereGeometry, type Group, type InstancedMesh } from 'three'
 import { isActive, useStore } from '../../state/store'
 import { TAU, approach, rand } from '../../math'
-import { Part, SPH, cyl, noRay, rbox } from '../parts'
+import { Part, cyl, noRay, rbox } from '../parts'
+import { useBaked, METAL } from './baked'
 import { reduceMotion, useSquash } from '../anim'
 import { DOT, S } from './materials'
 import { LIVE, Static } from '../Static'
@@ -27,6 +28,7 @@ export function ValveTank() {
   const g = useRef<Group>(null!), wheel = useRef<Group>(null!), water = useRef<Group>(null!), bubbles = useRef<InstancedMesh>(null!)
   const k = useRef(0), spin = useRef(0)
   useSquash('valve', g)
+  const model = useBaked('valvetank', METAL)
   const items = useMemo(() => Array.from({ length: N }, (_, i) => ({ y: rand(0, 1), v: rand(0.18, 0.34), s: rand(0.018, 0.045), a: rand(0, TAU), r: rand(0.02, 0.17), w: rand(1.2, 2.6), d: i })), [])
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05), t = clock.elapsedTime, on = isActive(useStore.getState(), 'valve')
@@ -51,10 +53,8 @@ export function ValveTank() {
   return (
     <group ref={g} userData={{ id: 'valve' }} position={[TANK.x, 0, TANK.z]}>
       <Static>
-      {/* le socle de fonte et le chapeau du bas */}
-      <Part geo={cyl(0.46, 0.5, 0.12, 32)} m={S.hullDark} p={[0, 0.06, 0]} />
-      <Part geo={cyl(0.4, 0.4, 0.07, 32)} m={S.band} p={[0, 0.155, 0]} castShadow={false} />
-      <Part geo={cyl(0.34, 0.36, 0.2, 32)} m={S.brass} p={[0, 0.27, 0]} />
+      {/* le socle, les chapeaux, les tirants, la jauge, le tuyau et la vanne : le modèle (scripts/blender/submarine/valvetank.py) */}
+      <Part geo={model.geo} m={model.m} />
       {/* l'eau et la vitre : l'eau est dessous, la vitre un peu plus large ; l'eau ne monte pas jusqu'en haut, sa surface claire
           (un ménisque et un liseré) se voit sous la bulle d'air, ce qui la distingue d'un verre vide */}
       <group ref={water} position={[0, 0.37, 0]} userData={LIVE}>
@@ -65,24 +65,9 @@ export function ValveTank() {
         </Part>
       </group>
       <Part geo={cyl(0.29, 0.29, wh - 0.5, 28)} m={S.tube} p={[0, 0.37 + (wh - 0.5) / 2, 0]} castShadow={false} />
-      {/* le chapeau du haut, avec sa soupape et son anneau */}
-      <Part geo={cyl(0.34, 0.36, 0.2, 32)} m={S.brass} p={[0, wh - 0.1, 0]} />
-      <Part geo={cyl(0.4, 0.4, 0.07, 32)} m={S.band} p={[0, wh + 0.04, 0]} castShadow={false} />
-      <Part geo={cyl(0.07, 0.07, 0.2, 14)} m={S.copper} p={[0, wh + 0.17, 0]} />
-      <Part geo={SPH} m={S.brass} scale={0.07} p={[0, wh + 0.3, 0]} castShadow={false} />
-      {/* les quatre tirants */}
-      {[0, 1, 2, 3].map((i) => {
-        const a = (i / 4) * TAU + Math.PI / 4
-        return <Part key={i} geo={cyl(0.015, 0.015, wh - 0.1, 8)} m={S.steel} p={[Math.cos(a) * 0.37, 0.35 + (wh - 0.1) / 2 - 0.25, Math.sin(a) * 0.37]} castShadow={false} />
-      })}
       {/* les bulles qui montent dans l'eau */}
       <instancedMesh ref={bubbles} args={[dot, bubbleMat, N]} frustumCulled={false} raycast={noRay} renderOrder={2} />
-      {/* le tuyau de cuivre vers l'avant, le coude et la vanne à volant rouge */}
-      <Part geo={cyl(0.05, 0.05, 0.55, 14)} m={S.copper} p={[0, 0.27, 0.46]} rotation-x={Math.PI / 2} />
-      <Part geo={SPH} m={S.copper} scale={0.075} p={[0, 0.27, 0.74]} />
-      <Part geo={cyl(0.05, 0.05, 0.3, 14)} m={S.copper} p={[0, 0.45, 0.74]} />
-      <Part geo={cyl(0.085, 0.085, 0.1, 18)} m={S.brass} p={[0, 0.66, 0.74]} />
-      <Part geo={cyl(0.012, 0.012, 0.16, 6)} m={S.steel} p={[0, 0.76, 0.74]} castShadow={false} />
+      {/* le volant rouge (il tourne) */}
       <group ref={wheel} position={[0, 0.82, 0.74]} userData={LIVE}>
         <Part m={S.red} rotation-x={Math.PI / 2}>
           <torusGeometry args={[0.2, 0.025, 10, 32]} />

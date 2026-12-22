@@ -6,9 +6,9 @@ import { Part, SPH, cyl, rbox, type V3 } from '../parts'
 import { LIVE, Static } from '../Static'
 import { reduceMotion } from '../anim'
 import { I } from './materials'
-import { Vessel } from './Vessel'
 import { Trout } from './Trout'
 import { FABRIC, MITT, SCARF, SOCKS } from './Soft'
+import { useBaked, WOODY } from './models'
 
 // Ce qui sèche sur le séchoir : [x le long de la barre, sorte, couleur].
 const LAUNDRY: [number, 'sock' | 'mitten' | 'scarf', 'red' | 'wool' | 'grey'][] = [
@@ -28,21 +28,13 @@ export function DryingRack({ position, ry = 0 }: { position: V3; ry?: number }) 
       g.rotation.x = Math.sin(ph.current[i]) * 0.05
     })
   })
+  const [frame, frameM] = useBaked('rack', WOODY)
   const mat = (c: 'red' | 'wool' | 'grey') => (c === 'red' ? I.woolRed : c === 'wool' ? I.wool : I.greyFur)
   return (
     <group position={position} rotation-y={ry}>
+      {/* le modèle Blender (rack.py) : les cadres en A, les barres, la ficelle, les bottes de feutre qui sèchent dessous */}
       <Static>
-        {/* les deux cadres en A (pieds évasés vers le bas) et leurs barres */}
-        {[-0.42, 0.42].map((x) => (
-          <group key={x} position={[x, 0, 0]}>
-            {[-1, 1].map((s) => (
-              <Part key={s} geo={cyl(0.016, 0.018, 0.92, 8)} m={I.wood} p={[0, 0.44, s * 0.11]} rotation-x={-s * 0.25} castShadow={false} />
-            ))}
-            <Part geo={cyl(0.012, 0.012, 0.18, 8)} m={I.wood} p={[0, 0.3, 0]} rotation-x={Math.PI / 2} castShadow={false} />
-          </group>
-        ))}
-        <Part geo={cyl(0.014, 0.014, 0.92, 8)} m={I.wood} p={[0, 0.86, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-        <Part geo={cyl(0.012, 0.012, 0.92, 8)} m={I.wood} p={[0, 0.3, 0]} rotation-z={Math.PI / 2} castShadow={false} />
+        <Part geo={frame} m={frameM} />
       </Static>
       {LAUNDRY.map(([x, kind, c], i) => (
         <group key={x} ref={(el) => void (el && (sway.current[i] = el))} position={[x, 0.86, 0]} userData={LIVE}>
@@ -84,34 +76,12 @@ export function DryingRack({ position, ry = 0 }: { position: V3; ry?: number }) 
  * la queue dépasse.
  */
 export function FishBucket({ position }: { position: V3 }) {
+  // le seau lui-même (ouvert, son anse) est dans le modèle `yard` ; ici l'eau et la truite
   return (
     <group position={position}>
-      <Vessel p={[0, 0, 0]} rt={0.15} rb={0.12} h={0.26} m={I.steel} inner={I.steelIn} rim={I.darkSteel} t={0.012} />
-      <Part m={I.darkSteel} p={[0, 0.26, 0]} rotation={[0, 0.5, 0]} castShadow={false}>
-        <torusGeometry args={[0.15, 0.006, 6, 20, Math.PI]} />
-      </Part>
       <Part geo={cyl(0.129, 0.127, 0.01, 24)} m={I.water} p={[0, 0.215, 0]} castShadow={false} />
       {/* la truite : d'une seule peau (voir Trout.tsx), le corps qui sort de l'eau en biais, la queue en l'air */}
       <Trout />
-    </group>
-  )
-}
-
-/** Le tabouret pliant du pêcheur, sa toile kaki tendue entre deux paires de pieds croisés, au bord du trou. */
-export function FishingStool({ position, ry = 0 }: { position: V3; ry?: number }) {
-  return (
-    <group position={position} rotation-y={ry}>
-      {[-0.14, 0.14].map((z) => (
-        <group key={z} position={[0, 0, z]}>
-          {[-1, 1].map((s) => (
-            <Part key={s} geo={cyl(0.012, 0.012, 0.42, 8)} m={I.wood} p={[0, 0.19, 0]} rotation-z={s * 0.62} castShadow={false} />
-          ))}
-        </group>
-      ))}
-      {[-1, 1].map((s) => (
-        <Part key={s} geo={cyl(0.014, 0.014, 0.3, 8)} m={I.wood} p={[s * 0.13, 0.355, 0]} rotation-x={Math.PI / 2} castShadow={false} />
-      ))}
-      <Part geo={rbox(0.27, 0.012, 0.3, 0.005)} m={I.canvas} p={[0, 0.355, 0]} />
     </group>
   )
 }

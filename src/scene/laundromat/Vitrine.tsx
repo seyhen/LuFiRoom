@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { smooth } from '../../math'
 import { mood } from '../anim'
-import { Part, SPH, cyl, noRay, rbox } from '../parts'
+import { Part, cyl, noRay, rbox } from '../parts'
 import { DOOR, VITRINE } from './Shell'
 import { L } from './materials'
 
@@ -50,20 +50,8 @@ export function Vitrine() {
       <mesh material={L.lettering} position={[MID, (TRANSOM + VITRINE.y1) / 2 + 0.01, Z + 0.012]} raycast={noRay}>
         <planeGeometry args={[vw - 0.2, (vw - 0.2) * 0.1875]} />
       </mesh>
-      {/* l'appui intérieur, en stratifié, et ce qu'on y a laissé : un gobelet de café, son couvercle, un gant de laine perdu */}
+      {/* l'appui intérieur, en stratifié (le gobelet oublié et le gant perdu sont dans le modèle « back ») */}
       <Part geo={rbox(vw + 0.2, 0.05, 0.3, 0.02)} m={L.laminate} p={[MID, VITRINE.y0 - 0.06, -2.88]} />
-      <group position={[0.62, VITRINE.y0 - 0.035, -2.86]}>
-        <Part geo={cyl(0.042, 0.032, 0.12, 18)} m={L.paper} p={[0, 0.06, 0]} />
-        <Part geo={cyl(0.04, 0.04, 0.035, 18)} m={L.coral} p={[0, 0.05, 0]} castShadow={false} />
-        <Part geo={cyl(0.046, 0.045, 0.014, 18)} m={L.plastic} p={[0, 0.125, 0]} castShadow={false} />
-      </group>
-      <group position={[-1.12, VITRINE.y0 - 0.03, -2.84]} rotation-y={0.5}>
-        <Part geo={SPH} m={L.lilac} scale={[0.07, 0.018, 0.05]} p={[0, 0.012, 0]} castShadow={false} />
-        {[-0.03, -0.01, 0.01, 0.03].map((z, i) => (
-          <Part key={z} geo={SPH} m={L.lilac} scale={[0.04, 0.014, 0.011]} p={[0.07 + (i === 0 ? -0.025 : 0), 0.012, z]} rotation-y={(z * 4)} castShadow={false} />
-        ))}
-        <Part geo={SPH} m={L.white} scale={[0.03, 0.019, 0.05]} p={[-0.07, 0.012, 0]} castShadow={false} />
-      </group>
       {/* la porte : dormant, ouvrant, imposte, barre de poussée, plaque de propreté, horaires */}
       <Part geo={rbox(DOOR.x1 - DOOR.x0 + 0.14, 0.09, 0.16, 0.03)} m={L.frame} p={[(DOOR.x0 + DOOR.x1) / 2, DOOR.y1 + 0.01, Z]} />
       {[DOOR.x0, DOOR.x1].map((x) => (

@@ -1,29 +1,26 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { MeshBasicMaterial, Object3D, TorusGeometry, type Group, type InstancedMesh, type Mesh } from 'three'
+import { MeshBasicMaterial, Object3D, type BufferGeometry, type Group, type InstancedMesh, type Mesh } from 'three'
 import { approach, TAU } from '../../../math'
 import { isActive, useStore } from '../../../state/store'
 import { mood, reduceMotion, useSquash } from '../../anim'
 import { LIVE } from '../../Static'
-import { Part, SPH, cyl, noRay } from '../../parts'
+import { Part, cyl, noRay } from '../../parts'
 import { far } from '../../materials'
 import { skyFade } from '../../outdoor'
 
 // La fontaine du parc, à gauche de la serre : un bassin rond de pierre, un pied, une vasque, un jet qui retombe en gouttes.
 // Interactive (`fountain`) : touchée, le jet jaillit et l'eau murmure (le son `fountain`). Éteinte, le bassin reste plein et calme.
 const F = { c: [0, 0] as [number, number], r0: 9, r1: 16.5 }
-const STONE = skyFade(far(0xd8cfba, { roughness: 0.75, emissive: 0x9aa8c0, emissiveIntensity: 0 }), F)
-const MOSS = skyFade(far(0x7fa070, { roughness: 0.9 }), F)
+const STONE = skyFade(far(0xffffff, { vertexColors: true, roughness: 0.75, emissive: 0x9aa8c0, emissiveIntensity: 0 }), F)
 const WATER = skyFade(far(0x86bfcc, { roughness: 0.2, clearcoat: 0.6, emissive: 0x5aa8c0, emissiveIntensity: 0 }), F)
 const SPRAY = new MeshBasicMaterial({ color: 0xe6f7ff, transparent: true, opacity: 0.6, depthWrite: false })
-const RIM = new TorusGeometry(0.82, 0.13, 10, 28)
-const BOWL_RIM = new TorusGeometry(0.4, 0.06, 8, 20)
 
 const DROPS = 18, TOP = 1.45, POOL = 0.36
 const dummy = new Object3D()
 
-/** `at` : le pied du bassin sur le gazon (x, y, z). */
-export function Fountain({ at }: { at: [number, number, number] }) {
+/** `at` : le pied du bassin sur le gazon (x, y, z) ; `geo` : la pierre (modèle `park_fountain`). */
+export function Fountain({ at, geo }: { at: [number, number, number]; geo: BufferGeometry }) {
   const root = useRef<Group>(null!), jet = useRef<Mesh>(null!), drops = useRef<InstancedMesh>(null!)
   const s = useRef({ amp: 0, phase: Array.from({ length: DROPS }, (_, i) => i / DROPS) })
   useSquash('fountain', root)
@@ -49,19 +46,10 @@ export function Fountain({ at }: { at: [number, number, number] }) {
   })
   return (
     <group ref={root} position={at} userData={{ id: 'fountain' }}>
-      {/* la dalle, le bassin (un gros bourrelet de pierre, l'eau en retrait) */}
-      <Part geo={cyl(1.1, 1.15, 0.1, 28)} m={STONE} p={[0, 0.05, 0]} castShadow={false} />
-      <Part geo={cyl(0.95, 0.98, 0.34, 28)} m={STONE} p={[0, 0.27, 0]} castShadow={false} />
-      <Part geo={RIM} m={STONE} p={[0, 0.44, 0]} rotation-x={Math.PI / 2} castShadow={false} />
+      {/* le bassin, la vasque, les mascarons, la mousse : un modèle Blender en couleurs de sommets (park_fountain) ; l'eau reste ici */}
+      <Part geo={geo} m={STONE} castShadow={false} />
       <Part geo={cyl(0.8, 0.8, 0.02, 28)} m={WATER} p={[0, 0.455, 0]} castShadow={false} />
-      {/* la mousse sur le bourrelet, côté ombre */}
-      <Part geo={cyl(0.18, 0.2, 0.04, 8)} m={MOSS} p={[-0.6, 0.575, -0.55]} castShadow={false} />
-      {/* le pied, la vasque, son rebord, le bouton du haut */}
-      <Part geo={cyl(0.12, 0.2, 0.54, 12)} m={STONE} p={[0, 0.65, 0]} castShadow={false} />
-      <Part geo={cyl(0.4, 0.12, 0.14, 20)} m={STONE} p={[0, 0.95, 0]} castShadow={false} />
-      <Part geo={BOWL_RIM} m={STONE} p={[0, 1.02, 0]} rotation-x={Math.PI / 2} castShadow={false} />
       <Part geo={cyl(0.33, 0.33, 0.02, 20)} m={WATER} p={[0, 1.04, 0]} castShadow={false} />
-      <Part geo={SPH} m={STONE} scale={[0.09, 0.11, 0.09]} p={[0, 1.09, 0]} castShadow={false} />
       <group userData={LIVE}>
         {/* le jet jaillit de la vasque ; ses gouttes retombent dans le bassin */}
         <mesh ref={jet} position={[0, 1.2, 0]} material={SPRAY} raycast={noRay} visible={false}>

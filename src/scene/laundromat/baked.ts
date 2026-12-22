@@ -4,8 +4,9 @@ import { skin } from '../materials'
 
 // Les modèles Blender de la laverie (scripts/blender/laundromat/*.py → public/models/laundromat/*.glb, voir docs/BLENDER.md). Le modèle
 // donne la forme et la texture cuite ; le matériau gummy reste celui du moteur. Un matériau par modèle, partagé entre toutes ses
-// instances (cinq lave-linge = un seul tracé une fois fusionnés par <Static>).
-const NAMES = ['washer', 'dryer', 'bench', 'cart', 'plant', 'basket', 'catbasket']
+// instances (cinq lave-linge = un seul tracé une fois fusionnés par <Static>). Les petits objets d'un même coin sont réunis en un modèle
+// « zone » posé dans le repère de la pièce (floor, back, rail, wall : voir Zones.tsx), un tracé pour tout le coin.
+const NAMES = ['washer', 'washeropen', 'dryerstack', 'foldtable', 'changer', 'boombox', 'counter', 'lamp', 'floor', 'back', 'rail', 'wall']
 preloadGlb('laundromat', NAMES)
 
 const mats = new Map<string, MeshPhysicalMaterial>()

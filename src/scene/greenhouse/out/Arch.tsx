@@ -1,6 +1,6 @@
-import { TorusGeometry, type BufferGeometry } from 'three'
+import type { BufferGeometry } from 'three'
 import { blob, ell, type Blob } from '../../blob'
-import { Part, cyl } from '../../parts'
+import { Part } from '../../parts'
 import { BUD } from './forms'
 import { GROUND, M } from './mats'
 
@@ -9,7 +9,6 @@ import { GROUND, M } from './mats'
 // 1,8 de large ; les arcs ont 2,1 de portée et 2,3 de haut. Axe de l'allée : z (les arcs sont dans le plan z-y, alignés le long de x).
 
 const SPAN = 1.05, TOP = 2.3 - SPAN // le rayon de l'arc ; le centre du demi-cercle est à TOP
-const HOOP = new TorusGeometry(SPAN, 0.028, 6, 22, Math.PI)
 let leaves: BufferGeometry | undefined
 /** Le rosier : des touffes ovales posées le long des trois arcs et du faîtage, de tailles inégales. Repère de la treille (pied des arcs à y = 0). */
 export function archLeaves() {
@@ -38,18 +37,11 @@ export function disposeArch() {
 const ON_ARC = [0.25, 0.7, 1.1, 1.5, 1.95, 2.4, 2.8].map((a): [number, number] => [Math.cos(a) * SPAN, TOP + Math.sin(a) * SPAN])
 const ROSES: [number, number][] = [...ON_ARC, [SPAN, 0.55], [-SPAN, 0.9], [SPAN, 1.2], [-SPAN, 0.35], [0, 2.32]]
 
-/** `at` : le centre du passage au sol, au milieu des trois arcs. */
-export function RoseArch({ at }: { at: [number, number, number] }) {
+/** `at` : le centre du passage au sol, au milieu des trois arcs ; `geo` : les arcs de fer (modèle Blender `park_arch`). */
+export function RoseArch({ at, geo }: { at: [number, number, number]; geo: BufferGeometry }) {
   return (
     <group position={[at[0], GROUND, at[2]]}>
-      {[-0.42, 0, 0.42].map((x) => (
-        <group key={x} position={[x, 0, 0]} rotation-y={Math.PI / 2}>
-          <Part geo={cyl(0.04, 0.045, TOP, 8)} m={M.iron} p={[SPAN, TOP / 2, 0]} castShadow={false} />
-          <Part geo={cyl(0.04, 0.045, TOP, 8)} m={M.iron} p={[-SPAN, TOP / 2, 0]} castShadow={false} />
-          <Part geo={HOOP} m={M.iron} p={[0, TOP, 0]} castShadow={false} />
-        </group>
-      ))}
-      <Part geo={cyl(0.022, 0.022, 0.96, 6)} m={M.iron} p={[0, 2.3, 0]} rotation-z={Math.PI / 2} castShadow={false} />
+      <Part geo={geo} m={M.crown} castShadow={false} />
       <Part geo={archLeaves()} m={M.crown} castShadow={false} />
       {ROSES.map(([z, y], i) => (
         <Part key={i} geo={BUD} m={i % 3 === 1 ? M.bloomC : M.bloomA} p={[((i * 37) % 7 - 3) * 0.12, y, z]} scale={[0.1, 0.09, 0.1]} castShadow={false} />

@@ -1,23 +1,14 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, type Sprite } from 'three'
-import { TAU, smooth } from '../../math'
-import { Part, SPH, cyl, noRay, rbox, type V3 } from '../parts'
+import { smooth } from '../../math'
+import { Part, SPH, cyl, noRay, type V3 } from '../parts'
 import { mood } from '../anim'
 import { glowTex } from '../textures'
 import { LIVE } from '../Static'
-import { Fern } from '../nature/Fern'
-import { leafy } from '../nature/materials'
-import { DOT, S } from './materials'
+import { S } from './materials'
 import { gummy } from '../materials'
-import { lathe } from './turned'
-import { useBaked, METAL } from './baked'
-
-const fernDark = leafy(0x3f8a74), fernLight = leafy(0x6fb89a)
-
-// Le pot de la fougère : un pot de cuivre tourné à lèvre roulée.
-const POT = lathe([[0.0, 0], [0.1, 0], [0.12, 0.02], [0.16, 0.1], [0.19, 0.2], [0.2, 0.27], [0.19, 0.3], [0.2, 0.31], [0.218, 0.32], [0.222, 0.336], [0.206, 0.348], [0.19, 0.336], [0.186, 0.31], [0.184, 0.27], [0.0, 0.265]], 26)
-const SAUCER = lathe([[0.0, 0], [0.2, 0], [0.26, 0.012], [0.28, 0.03], [0.268, 0.034], [0.24, 0.02], [0.0, 0.016]], 28)
+import { useBaked, METAL, TRIM } from './baked'
 
 /** Le tapis rond, au centre de la pièce. */
 const RUG = { x: 0.55, z: -0.1, r: 1.75 }
@@ -53,27 +44,6 @@ function Helmet() {
   )
 }
 
-/** Une fougère de mer dans un pot de cuivre : des frondes en arc, un peu de sable. */
-function FernPot({ position }: { position: V3 }) {
-  return (
-    <group position={position}>
-      <Part geo={SAUCER} m={S.brassDull} />
-      <Part geo={POT} m={S.copperDark} p={[0, 0.034, 0]} />
-      <Part m={S.brass} p={[0, 0.2, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-        <torusGeometry args={[0.196, 0.011, 6, 28]} />
-      </Part>
-      {/* deux anneaux de poignée, sur des pattes de laiton */}
-      {[-1, 1].map((s) => (
-        <Part key={s} m={S.brass} p={[s * 0.208, 0.27, 0]} rotation-y={Math.PI / 2} castShadow={false}>
-          <torusGeometry args={[0.04, 0.007, 6, 14]} />
-        </Part>
-      ))}
-      <Part geo={cyl(0.18, 0.18, 0.014, 22)} m={S.cream} p={[0, 0.3, 0]} castShadow={false} />
-      <Fern p={[0, 0.31, 0]} size={0.36} n={8} m={fernDark} m2={fernLight} />
-    </group>
-  )
-}
-
 /** Le globe de verre dépoli des appliques : il s'allume la nuit (voir Sconce). */
 const globe = gummy(0xfff2d0, { roughness: 0.35, clearcoat: 0.8, emissive: 0xffd48a, emissiveIntensity: 0.15, transparent: true, opacity: 0.92 })
 
@@ -90,27 +60,22 @@ function Sconce({ position, rotation = 0 }: { position: V3; rotation?: number })
   })
   return (
     <group position={position} rotation-y={rotation} userData={LIVE}>
-      <Part geo={cyl(0.17, 0.17, 0.04, 28)} m={S.brass} p={[0, 0, 0.02]} rotation-x={Math.PI / 2} castShadow={false} />
-      {[0, 1, 2, 3].map((i) => (
-        <Part key={i} geo={DOT} m={S.brassDull} scale={[0.018, 0.018, 0.012]} p={[Math.cos((i / 4) * TAU + 0.78) * 0.14, Math.sin((i / 4) * TAU + 0.78) * 0.14, 0.042]} castShadow={false} />
-      ))}
-      <Part m={S.brassDull} p={[0, 0, 0.05]} castShadow={false}>
-        <torusGeometry args={[0.115, 0.02, 8, 28]} />
-      </Part>
+      {/* le globe (la platine, la bague et la cage sont dans le modèle `trim`) */}
       <Part geo={SPH} m={globe} scale={[0.11, 0.11, 0.1]} p={[0, 0, 0.05]} castShadow={false} />
-      {/* la cage : deux arceaux croisés (vertical et horizontal) par-dessus le globe, et leur bouton */}
-      <Part m={S.brass} p={[0, 0, 0.05]} rotation={[0, -Math.PI / 2, -Math.PI / 2]} castShadow={false}>
-        <torusGeometry args={[0.125, 0.009, 6, 20, Math.PI]} />
-      </Part>
-      <Part m={S.brass} p={[0, 0, 0.05]} rotation={[-Math.PI / 2, 0, Math.PI]} castShadow={false}>
-        <torusGeometry args={[0.125, 0.009, 6, 20, Math.PI]} />
-      </Part>
-      <Part geo={DOT} m={S.brass} scale={0.02} p={[0, 0, 0.175]} castShadow={false} />
       <sprite ref={glow} scale={0.9} position={[0, 0, 0.22]} raycast={noRay}>
         <spriteMaterial map={glowTex} color={0xffd890} blending={AdditiveBlending} transparent depthWrite={false} opacity={0.1} />
       </sprite>
     </group>
   )
+}
+
+/**
+ * L'habillage des murs d'un seul modèle (scripts/blender/submarine/trim.py) : lambris, membrures, corniche, tuyaux et vanne, cadre du
+ * hublot, platines et cages des appliques, bouée, écoutille, palmes et masque, fougère de mer dans son pot de cuivre.
+ */
+function Trim() {
+  const { geo, m } = useBaked('trim', TRIM)
+  return <Part geo={geo} m={m} />
 }
 
 /**
@@ -129,26 +94,9 @@ export function Decor() {
         <torusGeometry args={[RUG.r + 0.03, 0.026, 6, 72]} />
       </Part>
       <Helmet />
-      {/* entre la console du sonar et l'orgue, à distance des deux */}
-      <FernPot position={[-2.5, 0, -1.56]} />
+      <Trim />
       <Sconce position={[-1.05, 2.4, -2.93]} />
       <Sconce position={[-2.93, 3.0, -1.2]} rotation={Math.PI / 2} />
-      {/* la bouée de sauvetage, accrochée au mur du fond à droite du hublot, sous les tuyaux de cuivre (qui passent au-dessus) :
-          une patte de laiton vissée au mur et une cordelette qui la tient */}
-      <Part geo={rbox(0.12, 0.07, 0.06, 0.02)} m={S.brass} p={[2.35, 3.68, -2.93]} castShadow={false} />
-      <Part geo={cyl(0.012, 0.012, 0.07, 6)} m={S.cream} p={[2.35, 3.64, -2.91]} castShadow={false} />
-      <group position={[2.35, 3.26, -2.94]}>
-        <Part m={S.red}>
-          <torusGeometry args={[0.28, 0.08, 14, 36]} />
-        </Part>
-        {/* la ligne de vie, en guirlande autour de la bouée */}
-        <Part m={S.cream} p={[0, 0, 0.0]} castShadow={false}>
-          <torusGeometry args={[0.37, 0.009, 6, 40]} />
-        </Part>
-        {[0, 1, 2, 3].map((i) => (
-          <Part key={i} geo={rbox(0.07, 0.12, 0.17, 0.02)} m={S.cream} p={[Math.cos((i / 4) * TAU) * 0.28, Math.sin((i / 4) * TAU) * 0.28, 0]} rotation-z={(i / 4) * TAU} castShadow={false} />
-        ))}
-      </group>
     </>
   )
 }

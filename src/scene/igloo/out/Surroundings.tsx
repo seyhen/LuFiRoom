@@ -4,7 +4,7 @@ import { BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, MeshBas
 import { TAU, seeded, smooth } from '../../../math'
 import { mood, reduceMotion } from '../../anim'
 import { LIVE, Static } from '../../Static'
-import { Part, SPH, noRay, rbox } from '../../parts'
+import { Part, noRay } from '../../parts'
 import { far } from '../../materials'
 import { canvasTex } from '../../paint'
 import { SkyFadeClock, skyFade } from '../../outdoor'
@@ -15,6 +15,7 @@ import { igloo } from '../../../rooms/igloo'
 import { Penguin } from '../Penguin'
 import { GuitarCamp, Guitarist } from './Guitarist'
 import { Bear, Brash, Fulmars, Seal } from './Wildlife'
+import { useFarBaked } from '../models'
 
 // Le dehors de l'igloo : son île de neige est une banquise qui flotte sur une mer arctique. Autour, d'autres plaques de glace qui
 // dansent sur la houle, des icebergs au loin, un kayak tiré sur une plaque, deux manchots qui regardent l'eau.
@@ -46,10 +47,6 @@ const M = {
   // la glace des séracs : la couleur vient des sommets (strates, crevasses, ligne d'eau pâle, voir Glaciers.tsx)
   ice: skyFade(snowTop(far(0xf4f8fc, { vertexColors: true, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 }), 0.9, 0.5, 0.85), F),
   glacier: skyFade(snowTop(far(0xf4f8fc, { vertexColors: true, roughness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.25 }), 0.9, 0.5, 0.85), FG),
-  kayak: skyFade(far(0xd8552e, { roughness: 0.35, clearcoat: 0.8 }), F),
-  deck: skyFade(far(0x2a2e38, { roughness: 0.5, clearcoat: 0.4 }), F),
-  wood: skyFade(far(0xc89a62, { roughness: 0.6 }), F),
-  blade: skyFade(far(0xf4c040, { roughness: 0.4, clearcoat: 0.6 }), F),
   foam: skyFade(new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }), F),
 }
 
@@ -103,20 +100,10 @@ function Floe({ x, z, r, i, children, live }: { x: number; z: number; r: number;
   )
 }
 
-/** Le kayak inuit : coque fine rouge, pont sombre, hiloire du cockpit, pagaie double à pales jaunes posée en travers. */
+/** Le kayak inuit (modèle Blender floes.py) : coque rouge, pont, hiloire, sandows, sac étanche, pagaie double en travers. */
 function Kayak() {
-  return (
-    <group position={[0, 0.37, 0]} rotation-y={0.3}>
-      <Part geo={SPH} m={M.kayak} scale={[1.05, 0.14, 0.2]} />
-      <Part geo={SPH} m={M.deck} p={[0, 0.07, 0]} scale={[0.95, 0.06, 0.15]} castShadow={false} />
-      <Part geo={SPH} m={M.wood} p={[0.05, 0.11, 0]} scale={[0.2, 0.04, 0.13]} castShadow={false} />
-      <Part geo={SPH} m={M.deck} p={[0.05, 0.13, 0]} scale={[0.15, 0.03, 0.09]} castShadow={false} />
-      <group position={[0.1, 0.17, 0]} rotation={[0, 0.9, 0.05]}>
-        <Part geo={rbox(1.4, 0.03, 0.03, 0.012)} m={M.wood} castShadow={false} />
-        {[-0.72, 0.72].map((dx) => <Part key={dx} geo={SPH} m={M.blade} p={[dx, 0, 0]} scale={[0.14, 0.012, 0.06]} castShadow={false} />)}
-      </group>
-    </group>
-  )
+  const [geo, m] = useFarBaked('kayak', F, { roughness: 0.4 })
+  return <Part geo={geo} m={m} p={[0, 0.26, 0]} rotation-y={0.3} />
 }
 
 /** La mer : couleur froide (grise d'orage, d'encre la nuit), rides qui dérivent. */

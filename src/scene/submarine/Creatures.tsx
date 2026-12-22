@@ -7,26 +7,11 @@ import { DOT, S } from './materials'
 // Les créatures du sous-marin, d'une seule peau (voir blob.ts) : le poulpe en peluche de la banquette et les poissons rouges du bocal.
 
 // Il regarde vers +z. Le corps vient de Blender (scripts/blender/submarine/octopus.py) : grand manteau rond penché en arrière, joues roses,
-// huit tentacules dodues. Les yeux et le sourire restent ici.
+// huit tentacules dodues, les yeux brillants et le sourire.
 /** Un petit poulpe en peluche : grosse tête ronde, huit tentacules qui s'enroulent, de grands yeux brillants. Il regarde vers +z. */
 export function Octopus() {
   const { geo, m } = useBaked('octopus', PLUSH)
-  return (
-    <group>
-      <mesh geometry={geo} material={m} castShadow receiveShadow />
-      {[-1, 1].map((x) => (
-        <group key={x} position={[x * 0.062, 0.2, 0.115]}>
-          <Part geo={DOT} m={S.cream} scale={[0.036, 0.04, 0.02]} castShadow={false} />
-          <Part geo={DOT} m={S.iron} scale={[0.024, 0.028, 0.016]} p={[0, -0.002, 0.012]} castShadow={false} />
-          <Part geo={DOT} m={S.cream} scale={0.007} p={[0.008, 0.01, 0.026]} castShadow={false} />
-        </group>
-      ))}
-      {/* un petit sourire */}
-      <Part m={S.iron} p={[0, 0.135, 0.118]} rotation={[0.1, 0, Math.PI]} castShadow={false}>
-        <torusGeometry args={[0.018, 0.0045, 6, 12, Math.PI]} />
-      </Part>
-    </group>
-  )
+  return <mesh geometry={geo} material={m} castShadow receiveShadow />
 }
 
 // Un poisson rouge : corps fusiforme joufflu, nageoires rondes. Il regarde vers +x ; la queue est à part (elle bat), à l'origine de son pivot.

@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import { CylinderGeometry, type Group, type PointLight } from 'three'
 import { smooth } from '../../math'
 import { mood, useSquash } from '../anim'
-import { Part, SPH, cyl, noRay, rbox } from '../parts'
+import { Part, cyl, noRay } from '../parts'
+import { PsuBody } from './Overhead'
 import { Static } from '../Static'
 import { A } from './materials'
 import { BIN, IN, ROW_X } from './layout'
@@ -29,11 +30,7 @@ export function ReadingLight() {
   return (
     <group ref={g} userData={{ id: 'lamp' }} position={[ROW_X[1], BIN.y0, IN + 0.3]}>
       <Static>
-        <Part geo={rbox(0.58, 0.06, 0.32, 0.025)} m={A.psu} p={[0, -0.025, 0]} castShadow={false} />
-        <Part geo={cyl(0.052, 0.052, 0.014, 20)} m={A.psu} p={[-0.17, -0.056, 0]} castShadow={false} />
-        <Part geo={SPH} m={A.nozzle} scale={0.04} p={[0.02, -0.07, 0]} castShadow={false} />
-        <Part geo={cyl(0.022, 0.022, 0.012, 12)} m={A.button} p={[0.19, -0.058, 0.04]} castShadow={false} />
-        <Part geo={rbox(0.08, 0.008, 0.04, 0.003)} m={A.binDark} p={[0.19, -0.056, -0.06]} castShadow={false} />
+        <PsuBody />
       </Static>
       {/* la lentille, qui s'allume */}
       <Part geo={cyl(0.04, 0.04, 0.012, 20)} m={A.lens} p={[-0.17, -0.066, 0]} castShadow={false} />

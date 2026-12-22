@@ -115,42 +115,37 @@ function Drum({ R, load, lift, drive, water }: { R: number; load: Cloth[]; lift:
   )
 }
 
-/** Le hublot : le cadre de plastique gris, la bague chromée, le joint de caoutchouc, le verre bombé ; la poignée et la charnière. */
-function Porthole({ R, children, y, bezel = 0.06 }: { R: number; children?: ReactNode; y: number; bezel?: number }) {
+/** Le hublot : le cadre, le joint, la bague chromée, la poignée et les charnières sont dans le modèle ; ici le verre bombé et ce qu'on voit derrière. */
+function Porthole({ R, children, y }: { R: number; children?: ReactNode; y: number }) {
   return (
     <group position={[RIM_X, y, 0]}>
-      <Part geo={cyl(R + bezel, R + bezel, 0.02, 40)} m={L.plastic} p={[-0.02, 0, 0]} rotation-z={Math.PI / 2} castShadow={false} />
       <group position={[-0.002, 0, 0]}>{children}</group>
-      <Part m={L.rubber} p={[0.0, 0, 0]} rotation-y={Math.PI / 2} castShadow={false}>
-        <torusGeometry args={[R - 0.005, 0.02, 10, 40]} />
-      </Part>
-      <Part m={L.chrome} p={[0.008, 0, 0]} rotation-y={Math.PI / 2} castShadow={false}>
-        <torusGeometry args={[R + 0.025, 0.028, 12, 44]} />
-      </Part>
       <mesh geometry={SPH} material={L.porthole} scale={[0.045, R, R]} position={[0.01, 0, 0]} renderOrder={4} raycast={noRay} />
-      {/* la poignée, à droite, et les deux charnières, à gauche */}
-      <Part geo={rbox(0.05, 0.16, 0.04, 0.018)} m={L.chrome} p={[0.025, 0, -(R + bezel)]} castShadow={false} />
-      {[-0.1, 0.1].map((dy) => (
-        <Part key={dy} geo={rbox(0.03, 0.05, 0.05, 0.012)} m={L.chrome} p={[0.0, dy, R + bezel + 0.005]} castShadow={false} />
-      ))}
     </group>
   )
 }
 
 /**
- * La caisse d'une machine, modélisée dans Blender (washer.glb / dryer.glb) : l'émail blanc, le dessus à rebord, la façade d'inox, la
- * plinthe, le cadre sombre du bandeau, le bouton, le tiroir à lessive, les vis, l'avis jauni. Ici : le bandeau peint et le repère du bouton.
+ * La caisse d'une machine et son hublot fixe, modélisés dans Blender (washer.glb, washeropen.glb ; les deux sèche-linge sont dans
+ * dryerstack.glb) : l'émail, la façade d'inox, le bouton, le tiroir, le cadre et la bague du hublot. Ici : le bandeau peint et le repère du bouton.
  */
-function Cabinet({ H, panel, knobZ = -0.088 }: { H: number; panel: Material; knobZ?: number }) {
+function Panel({ H, panel, knobZ = -0.088 }: { H: number; panel: Material; knobZ?: number }) {
   const { W } = WASHER
-  const { geo, m } = useBaked(H === WASHER.H ? 'washer' : 'dryer', ENAMEL, 1.12)
   return (
     <>
-      <Part geo={geo} m={m} />
       <mesh material={panel} position={[FRONT + 0.009, H - 0.095, 0]} rotation-y={Math.PI / 2} raycast={noRay}>
         <planeGeometry args={[W - 0.12, 0.13]} />
       </mesh>
       <Part geo={rbox(0.012, 0.03, 0.008, 0.003)} m={L.ink} p={[FRONT + 0.036, H - 0.09, knobZ]} castShadow={false} />
+    </>
+  )
+}
+function Cabinet({ H, panel, open }: { H: number; panel: Material; open?: boolean }) {
+  const { geo, m } = useBaked(open ? 'washeropen' : 'washer', ENAMEL, 1.12)
+  return (
+    <>
+      <Part geo={geo} m={m} />
+      <Panel H={H} panel={panel} />
     </>
   )
 }
@@ -217,7 +212,7 @@ export function Washer({ position, num, load, open, children }: { position: V3; 
   const H = WASHER.H
   return (
     <group position={position}>
-      <Cabinet H={H} panel={panelMats[num - 1]} />
+      <Cabinet H={H} panel={panelMats[num - 1]} open={open} />
       <SoapDrawer H={H} />
       {!open && (
         <Porthole R={0.2} y={PORT_Y}>
@@ -230,29 +225,10 @@ export function Washer({ position, num, load, open, children }: { position: V3; 
       )}
       {open && (
         <>
-          {/* le tambour vide, vu par la porte ouverte : son fond, son joint ; la porte pivotée sur ses charnières */}
-          <group position={[RIM_X - 0.017, PORT_Y, 0]}>
-            <Part geo={cyl(0.26, 0.26, 0.02, 40)} m={L.plastic} p={[-0.003, 0, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-            <Part geo={cyl(0.2, 0.2, 0.004, 32)} m={L.drum} p={[0.016, 0, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-            <Part m={L.rubber} p={[0.019, 0, 0]} rotation-y={Math.PI / 2} castShadow={false}>
-              <torusGeometry args={[0.195, 0.024, 10, 40]} />
-            </Part>
-            {/* la chaussette rayée qui pend du joint */}
-            <group position={[0.04, -0.17, -0.06]} rotation-x={0.2}>
-              <Part geo={rbox(0.018, 0.14, 0.05, 0.009)} m={L.coral} p={[0, -0.06, 0]} castShadow={false} />
-              <Part geo={rbox(0.019, 0.03, 0.052, 0.009)} m={L.white} p={[0, -0.03, 0]} castShadow={false} />
-              <Part geo={rbox(0.019, 0.03, 0.052, 0.009)} m={L.white} p={[0, -0.09, 0]} castShadow={false} />
-              <Part geo={SPH} m={L.coral} scale={[0.01, 0.028, 0.05]} p={[0.008, -0.14, 0.03]} castShadow={false} />
-            </group>
-          </group>
+          {/* le fond du tambour vide, vu par la porte ouverte ; le verre de la porte pivotée (cadre, joint, porte, chaussette : le modèle) */}
+          <Part geo={cyl(0.2, 0.2, 0.004, 32)} m={L.drum} p={[RIM_X - 0.001, PORT_Y, 0]} rotation-z={Math.PI / 2} castShadow={false} />
           <group position={[RIM_X + 0.01, PORT_Y, 0.26]} rotation-y={-1.25}>
-            <group position={[0, 0, -0.26]}>
-              <Part m={L.chrome} rotation-y={Math.PI / 2} castShadow={false}>
-                <torusGeometry args={[0.225, 0.028, 12, 44]} />
-              </Part>
-              <mesh geometry={SPH} material={L.porthole} scale={[0.045, 0.2, 0.2]} position={[0.004, 0, 0]} renderOrder={4} raycast={noRay} />
-              <Part geo={rbox(0.05, 0.16, 0.04, 0.018)} m={L.chrome} p={[0.02, 0, -0.26]} castShadow={false} />
-            </group>
+            <mesh geometry={SPH} material={L.porthole} scale={[0.045, 0.2, 0.2]} position={[0.004, 0, -0.26]} renderOrder={4} raycast={noRay} />
           </group>
         </>
       )}
@@ -265,11 +241,21 @@ const DRY_H = 0.82
 const DRY_R = 0.22
 const DRY_Y = 0.37
 
+/** Les deux caisses, leurs hublots, le socle, la traverse, les cintres et le sac en filet du dessus : un modèle (dryerstack.glb). */
+function DryerCase() {
+  const { geo, m } = useBaked('dryerstack', ENAMEL, 1.12)
+  return (
+    <Static>
+      <Part geo={geo} m={m} />
+    </Static>
+  )
+}
+
 /** Un sèche-linge de la colonne : sa caisse, son bandeau ; le hublot vient en enfant. */
 function DryerUnit({ y, panel, children }: { y: number; panel: Material; children?: ReactNode }) {
   return (
     <group position={[0, y, 0]}>
-      <Cabinet H={DRY_H} panel={panel} />
+      <Panel H={DRY_H} panel={panel} />
       {children}
     </group>
   )
@@ -290,28 +276,12 @@ export function DryerStack({ position }: { position: V3 }) {
     s.heat = approach(s.heat, on ? 1 : 0, dt * 0.4)
     L.dryerDrum.emissiveIntensity = s.heat * 0.55
   })
-  const top = 0.06 + DRY_H * 2 + 0.06
   return (
     <group ref={g} userData={{ id: 'dryer' }} position={position}>
-      <Static>
-        <Part geo={rbox(WASHER.D, 0.06, WASHER.W, 0.02)} m={L.steelDark} p={[0, 0.03, 0]} />
-        {/* la traverse entre les deux machines */}
-        <Part geo={rbox(WASHER.D + 0.01, 0.06, WASHER.W + 0.01, 0.02)} m={L.steel} p={[0, 0.06 + DRY_H + 0.03, 0]} castShadow={false} />
-        {/* sur le dessus : trois cintres de fil posés en vrac, un sac de linge en filet */}
-        {[0, 1, 2].map((i) => (
-          <group key={i} position={[0.05 - i * 0.05, top + 0.012 + i * 0.012, -0.12 + i * 0.06]} rotation-y={0.3 * i - 0.2}>
-            <Part m={L.chrome} rotation-x={Math.PI / 2} scale={[1, 0.5, 1]} castShadow={false}>
-              <torusGeometry args={[0.16, 0.009, 6, 24, Math.PI]} />
-            </Part>
-            <Part geo={cyl(0.009, 0.009, 0.32, 6)} m={L.chrome} rotation-z={Math.PI / 2} p={[0, 0, 0]} castShadow={false} />
-          </group>
-        ))}
-        <Part geo={SPH} m={L.white} scale={[0.17, 0.11, 0.15]} p={[-0.1, top + 0.1, 0.22]} />
-        <Part geo={SPH} m={L.lilac} scale={[0.1, 0.06, 0.09]} p={[-0.06, top + 0.18, 0.22]} castShadow={false} />
-      </Static>
+      <DryerCase />
       <Static>
       <DryerUnit y={0.06} panel={dryerPanelMats[1]}>
-          <Porthole R={DRY_R} y={DRY_Y} bezel={0.04}>
+          <Porthole R={DRY_R} y={DRY_Y}>
             <Part geo={cyl(DRY_R, DRY_R, 0.004, 32)} m={L.drum} rotation-z={Math.PI / 2} castShadow={false} />
             {LOAD_DRY.slice(0, 3).map((c, i) => (
               <Part key={i} geo={CLOTH} m={c.m} scale={c.s} p={[0.014, -0.16 + i * 0.02, -0.09 + i * 0.09]} rotation-x={i * 0.7} castShadow={false} />
@@ -319,7 +289,7 @@ export function DryerStack({ position }: { position: V3 }) {
           </Porthole>
       </DryerUnit>
       <DryerUnit y={0.06 + DRY_H + 0.06} panel={dryerPanelMats[0]}>
-        <Porthole R={DRY_R} y={DRY_Y} bezel={0.04}>
+        <Porthole R={DRY_R} y={DRY_Y}>
           <Drum R={DRY_R} load={LOAD_DRY} lift={2.5} drive={drive} />
         </Porthole>
       </DryerUnit>

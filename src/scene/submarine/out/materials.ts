@@ -1,5 +1,7 @@
-import { AdditiveBlending, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, PointsMaterial, RepeatWrapping, type Material } from 'three'
-import { far, skin } from '../../materials'
+import { useEffect, useMemo } from 'react'
+import { AdditiveBlending, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, NoColorSpace, PointsMaterial, RepeatWrapping, type Material, type MeshPhysicalMaterialParameters } from 'three'
+import { preloadGlb, useGlbSkin } from '../../glb'
+import { far } from '../../materials'
 import { canvasTex, seeded } from '../../paint'
 import { skyFade } from '../../outdoor'
 import { farStone } from '../../nature/materials'
@@ -70,14 +72,6 @@ export function current<T extends Material>(m: T, amp = 0.25): T {
   return m
 }
 
-const corals = new Map<number, MeshStandardMaterial>()
-/** Le matériau d'un massif de corail branchu, à sa couleur (un par couleur : fusionnés par <Static>). */
-export const coralOf = (c: number) => {
-  let m = corals.get(c)
-  if (!m) corals.set(c, (m = skyFade(far(c, { roughness: 0.5, clearcoat: 0.4 }), F)))
-  return m
-}
-
 export const sand = sandTex
 export const caustic = causticTex
 
@@ -90,13 +84,8 @@ export const D = {
   sand: out(far(0xffffff, { map: sandTex, vertexColors: true, roughness: 0.9, clearcoat: 0 })),
   caustic: skyFade(new MeshBasicMaterial({ map: causticTex, transparent: true, opacity: 0.25, depthWrite: false, blending: AdditiveBlending }), { ...F, additive: true }),
   rock: [out(farStone(0x6a7a7c)), out(farStone(0x56686c))],
-  // les coraux, teintés un à un (Batch) ou en couleurs franches
-  coral: out(far(0xffffff, { roughness: 0.5, clearcoat: 0.4 })),
-  brain: out(far(0xe8a86a, { roughness: 0.6, clearcoat: 0.3 })),
-  sponge: out(far(0xb07ad0, { roughness: 0.7, clearcoat: 0.2 })),
   fan: current(out(far(0xe86a7a, { roughness: 0.6, clearcoat: 0.2, side: DoubleSide })), 0.08),
   anemone: current(out(far(0xffffff, { roughness: 0.4, clearcoat: 0.5 })), 0.06),
-  star: out(far(0xf08a3c, { roughness: 0.5, clearcoat: 0.5 })),
   kelp: current(out(far(0x6a8a3a, { roughness: 0.6, clearcoat: 0.3, side: DoubleSide })), 0.6),
   kelpDark: current(out(far(0x4f7030, { roughness: 0.6, clearcoat: 0.3, side: DoubleSide })), 0.6),
   /** Les récifs en volumes (arche, aiguilles, buttes) : roche sombre et plaques de corail, couleurs dans les sommets. */
@@ -104,15 +93,11 @@ export const D = {
   /** Coraux en table et éponges en vase : une teinte par copie. */
   table: out(far(0xffffff, { roughness: 0.55, clearcoat: 0.3 })),
   vase: out(far(0xffffff, { roughness: 0.75, side: DoubleSide })),
-  /** La tortue : carapace, ventre, tête et nageoires en couleurs de sommets. */
-  turtle: out(far(0xffffff, { vertexColors: true, roughness: 0.5, clearcoat: 0.4 })),
   /** La neige marine : des grains pâles qui descendent. */
   snow: skyFade(new PointsMaterial({ map: glowTex, color: 0xdff8f0, size: 10, sizeAttenuation: false, transparent: true, opacity: 0.55, depthWrite: false, blending: AdditiveBlending }), { ...F, additive: true }),
   fish: out(far(0xffffff, { vertexColors: true, roughness: 0.4, clearcoat: 0.6 })),
-  whale: out(skin({ roughness: 0.5, clearcoat: 0.4 })),
-  // dehors de la coque : hélice, projecteur
+  // dehors de la coque : l'hélice et la lentille du projecteur
   brass: out(far(0xc99a5a, { roughness: 0.35, clearcoat: 0.8 })),
-  hull: out(far(0x37505a, { roughness: 0.5, clearcoat: 0.45 })),
   lens: out(far(0xfff4d8, { roughness: 0.1, clearcoat: 1, emissive: 0xffe2a0, emissiveIntensity: 0.3 })),
   beam: new MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, side: DoubleSide }),
   ray: new MeshBasicMaterial({ color: 0xeafff8, vertexColors: true, transparent: true, opacity: 0.1, depthWrite: false, blending: AdditiveBlending, side: DoubleSide }),
@@ -121,3 +106,22 @@ export const D = {
   jellyGlow: [0x7ff0ff, 0xff9ad8, 0xc0a0ff].map((c) => skyFade(new MeshBasicMaterial({ map: glowTex, color: c, transparent: true, opacity: 0.3, depthWrite: false, blending: AdditiveBlending }), { ...F, additive: true })),
   bubble: new MeshBasicMaterial({ color: 0xeafffa, transparent: true, opacity: 0.55, depthWrite: false }),
 }
+
+/**
+ * Un modèle Blender du dehors (reefa, reefb, whale, turtle : scripts/blender/submarine/*.py) et son matériau léger, à texture cuite, qui
+ * se fond dans l'eau avec la distance comme le reste du fond. `NoColorSpace` : le cuit est en hex bruts (voir baked.ts).
+ */
+export function useSeaModel(name: string, o: MeshPhysicalMaterialParameters = {}, fade = F) {
+  const { geo, map, normalMap } = useGlbSkin('submarine', name)
+  const m = useMemo(() => {
+    if (map && map.colorSpace !== NoColorSpace) {
+      map.colorSpace = NoColorSpace
+      map.needsUpdate = true
+    }
+    return skyFade(far(0xffffff, { map, normalMap, vertexColors: !map, roughness: 0.5, ...o }), fade)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, normalMap])
+  useEffect(() => () => m.dispose(), [m])
+  return { geo, m }
+}
+preloadGlb('submarine', ['reefa', 'reefb', 'whale', 'turtle'])

@@ -5,9 +5,9 @@ import { TAU, rand, seeded } from '../../../math'
 import { reduceMotion, useWorldPointSize } from '../../anim'
 import { LIVE } from '../../Static'
 import { Batch, Part, noRay, type Item, type V3 } from '../../parts'
-import { blob, cone, ell, pair, type Blob } from '../../blob'
+import { blob, cone, ell, type Blob } from '../../blob'
 import { noise, sstep } from '../../outdoor'
-import { D } from './materials'
+import { D, useSeaModel } from './materials'
 import { floorY } from './Seabed'
 
 // Le récif du fond : de grandes formations de roche sombre couvertes de corail (une arche, un bouquet d'aiguilles, des buttes), tout
@@ -130,37 +130,12 @@ export function ReefDress() {
   )
 }
 
-/** La tortue verte : carapace aux plaques peintes, ventre clair, tête, quatre nageoires, d'une seule peau. */
-function turtleGeo() {
-  const SHELL = 0x7a8a46, BELLY = 0xe8dcA8, SKIN = 0x8ea05c, DARK = 0x1a2a20
-  const plate = (p: { x: number; y: number; z: number }, base: Color) => {
-    // des plaques : un damier doux de losanges sur le dessus de la carapace
-    if (p.y > 0.02 && Math.abs(base.r - 0x7a / 255) < 0.06) {
-      const a = Math.sin(p.x * 11) * Math.sin(p.z * 13)
-      tmp.copy(base).multiplyScalar(0.84 + 0.2 * sstep(-0.3, 0.3, a))
-      return tmp
-    }
-    return base
-  }
-  return blob([
-    ell([0, 0.06, 0], [0.58, 0.22, 0.44], { color: SHELL, k: 0.08 }),
-    ell([0, -0.1, 0], [0.52, 0.12, 0.4], { color: BELLY, k: 0.06 }),
-    ell([0.66, 0.0, 0], [0.2, 0.12, 0.13], { color: SKIN, k: 0.1 }),
-    cone([0.5, -0.02, 0], [0.7, 0.0, 0], 0.12, 0.1, { color: SKIN, k: 0.1 }),
-    ...pair(ell([0.76, 0.03, 0.07], 0.028, { color: DARK, k: 0.02 })),
-    ...pair(cone([0.28, -0.02, 0.34], [0.5, -0.12, 0.95], 0.1, 0.035, { color: SKIN, k: 0.1 })),
-    ...pair(cone([-0.32, -0.03, 0.26], [-0.55, -0.05, 0.5], 0.07, 0.03, { color: SKIN, k: 0.08 })),
-    cone([-0.55, 0.0, 0], [-0.8, -0.04, 0], 0.07, 0.015, { color: SKIN, k: 0.06 }),
-  ], { h: 0.03, k: 0.08, paint: plate })
-}
-
 const SX = Math.SQRT1_2, TURTLE_D = 6.2
 
-/** La tortue : de gauche à droite de l'écran, très lentement, derrière la pièce ; elle monte et descend, nage en roulant un peu. */
+/** La tortue (scripts/blender/submarine/turtle.py : carapace à écailles, plastron, tête, nageoires) : de gauche à droite de l'écran, très lentement, derrière la pièce ; elle monte et descend, nage en roulant un peu. */
 export function Turtle() {
   const g = useRef<Group>(null!), t = useRef(0.62), ph = useRef(0)
-  const geo = useMemo(turtleGeo, [])
-  useEffect(() => () => geo.dispose(), [geo])
+  const turtle = useSeaModel('turtle', { roughness: 0.5 })
   useFrame((_, dt) => {
     const d = reduceMotion ? 0 : Math.min(dt, 0.05)
     t.current = (t.current + d * 0.0085) % 1
@@ -172,7 +147,7 @@ export function Turtle() {
   })
   return (
     <group ref={g} userData={LIVE}>
-      <mesh geometry={geo} material={D.turtle} scale={1.35} raycast={noRay} />
+      <mesh geometry={turtle.geo} material={turtle.m} scale={1.35} raycast={noRay} />
     </group>
   )
 }

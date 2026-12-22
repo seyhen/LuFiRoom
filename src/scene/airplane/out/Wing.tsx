@@ -1,6 +1,9 @@
-import { useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { ExtrudeGeometry, LatheGeometry, Shape, Vector2, type BufferGeometry, type Group, type Mesh } from 'three'
+import { DoubleSide, ExtrudeGeometry, NoColorSpace, Shape, type BufferGeometry, type Group, type Mesh } from 'three'
+import { useGlbSkin } from '../../glb'
+import { far } from '../../materials'
+import { skyFade } from '../../outdoor'
 import { smooth } from '../../../math'
 import { isActive, useStore } from '../../../state/store'
 import { mood, reduceMotion } from '../../anim'
@@ -19,11 +22,6 @@ const WING = (() => {
   return new ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 3, curveSegments: 6 })
 })()
 
-/** La nacelle : une lèvre d'entrée arrondie, un corps renflé, un cône d'échappement ; l'axe est x, le nez vers +x. */
-const NACELLE = new LatheGeometry(
-  [[0.0, 0.9], [0.44, 0.9], [0.44, 1.3], [0.52, 1.36], [0.57, 1.22], [0.56, 0.7], [0.5, 0.0], [0.42, -0.5], [0.3, -0.8], [0.18, -0.95], [0.0, -0.98]].map(([r, y]) => new Vector2(r, y)),
-  28,
-)
 /** Le plan de l'aile gauche, déjà couché dans le monde (z de -13,4 à -3,3) ; `WING_R` en est le miroir en z (l'aile droite), le sens des triangles retourné. */
 const WING_L = WING.clone().rotateX(-Math.PI / 2)
 function mirrorZ(g: BufferGeometry) {
@@ -57,6 +55,15 @@ export function Wing({ side }: { side: -1 | 1 }) {
   const spin = useRef(0), speed = useRef(0.9), flexV = useRef(0)
   const s = side
   const navMat = s < 0 ? O.navRed : O.navGreen
+  const { geo: engine, map } = useGlbSkin('airplane', 'engine')
+  const engineMat = useMemo(() => {
+    if (map && map.colorSpace !== NoColorSpace) {
+      map.colorSpace = NoColorSpace
+      map.needsUpdate = true
+    }
+    return skyFade(far(0xffffff, { map, roughness: 0.42, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.1, side: DoubleSide }), { r0: 10, r1: 19 })
+  }, [map])
+  useEffect(() => () => engineMat.dispose(), [engineMat])
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05), on = isActive(useStore.getState(), 'porthole'), n = smooth(mood.night), t = clock.elapsedTime
     // la vitesse monte et descend en douceur (le moteur monte en régime) ; la phase s'additionne image après image : jamais de saut
@@ -89,16 +96,8 @@ export function Wing({ side }: { side: -1 | 1 }) {
           ))}
           {/* l'ailette du bout d'aile : une plaque qui se redresse vers le haut */}
           <Part geo={rbox(0.9, 0.9, 0.08, 0.04)} m={O.wing} p={[-5.1, 0.4, s * 13.1]} rotation-z={0.05} castShadow={false} />
-          {/* le pylône sous l'aile, qui porte la nacelle */}
-          <Part geo={rbox(1.4, 0.5, 0.18, 0.08)} m={O.nacelle} p={[NX - 0.6, NY + 0.45, s * -NZ]} />
-          {/* le réacteur : la nacelle (l'axe de la forme est y : on la couche le long de x), le nez avec sa lèvre sombre, le cône central */}
-          <group position={[NX, NY, s * -NZ]} rotation-z={-Math.PI / 2}>
-            <mesh geometry={NACELLE} material={O.nacelle} castShadow receiveShadow />
-            <Part m={O.inlet} p={[0, 1.31, 0]} rotation-x={Math.PI / 2} castShadow={false}>
-              <torusGeometry args={[0.47, 0.035, 8, 28]} />
-            </Part>
-          </group>
-          <Part geo={SPH} m={O.tailcone} scale={0.1} p={[NX + 1.25, NY, s * -NZ]} castShadow={false} />
+          {/* le réacteur et son pylône : un modèle Blender (engine.py) ; l'aile droite le retourne en miroir (échelle -1 en z) */}
+          <mesh geometry={engine} material={engineMat} position={[NX, NY, s * -NZ]} scale={[1, 1, s]} castShadow receiveShadow />
         </Static>
         {/* la soufflante : un disque tourné face à +x (l'axe de la nacelle), qui tourne sur lui-même autour de cet axe ; le flou, un peu devant */}
         <group position={[NX + 1.2, NY, s * -NZ]} rotation-y={Math.PI / 2}>

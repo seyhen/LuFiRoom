@@ -127,34 +127,10 @@ export function moundGeo(w: number, d: number, seed = 0) {
   })
 }
 
-/** Un fût de lampadaire de fonte (pied cannelé, bagues, colonne qui s'effile, collerette), tourné. Pied à y = 0, 2,3 de haut. */
-export function lampPostGeo() {
-  return memo('lamppost', () => {
-    const P: [number, number][] = [
-      [0, 0], [0.17, 0], [0.19, 0.03], [0.17, 0.07], [0.14, 0.1], [0.15, 0.2], [0.11, 0.34], [0.085, 0.42], [0.1, 0.46], [0.065, 0.5], [0.05, 0.56],
-      [0.045, 1.4], [0.052, 1.46], [0.08, 1.5], [0.05, 1.54], [0.04, 1.62], [0.04, 2.2], [0.075, 2.26], [0.1, 2.3], [0, 2.3],
-    ]
-    return new LatheGeometry(P.map(([r, y]) => new Vector2(r, y)), 14)
-  })
-}
-
 /** La lanterne de verre du lampadaire : un fût à pans qui s'évase vers le haut. Centre à y = 0. */
 export function lanternGeo() {
   return memo('lantern', () => new LatheGeometry([[0, -0.15], [0.06, -0.15], [0.1, -0.12], [0.14, 0.12], [0.145, 0.15], [0, 0.15]].map(([r, y]) => new Vector2(r, y)), 6))
 }
-/** Le chapeau de la lanterne : un toit pointu un peu cintré, un bouton. Pied à y = 0. */
-export function lampCapGeo() {
-  return memo('lampcap', () => new LatheGeometry([[0, 0.3], [0.025, 0.24], [0.05, 0.14], [0.12, 0.06], [0.2, 0.0], [0.17, -0.02], [0, -0.02]].map(([r, y]) => new Vector2(r, y)), 6))
-}
-
-/** Un balustre de pierre tourné (pied, ventre, col, chapiteau). Pied à y = 0, 0,7 de haut. */
-export function balusterGeo() {
-  return memo('baluster', () => {
-    const P: [number, number][] = [[0, 0], [0.1, 0], [0.1, 0.05], [0.07, 0.09], [0.1, 0.18], [0.115, 0.3], [0.09, 0.42], [0.055, 0.5], [0.05, 0.58], [0.085, 0.62], [0.09, 0.7], [0, 0.7]]
-    return new LatheGeometry(P.map(([r, y]) => new Vector2(r, y)), 10)
-  })
-}
-
 /** Une urne de jardin tournée : pied, panse ronde, col, lèvre. Pied à y = 0, 0,55 de haut. */
 export function urnGeo() {
   return memo('urn', () => {

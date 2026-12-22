@@ -10,9 +10,10 @@ import { RainBarrel } from './RainBarrel'
 import { Lantern } from './Lantern'
 import { Aviary } from './Aviary'
 import { FernStand, HangingBasket, LemonTree, Monstera, Palm } from './Plants'
-import { Barrow, FallenLeaves, Odds, PlantStand, PottingBench, Rug, WickerChair } from './Props'
-import { AirBricks, Blinds, BootTray, Curtains, HeatPipes, Hooks, HoseTap, Ladder, LemonCrate, Vents } from './Fittings'
+import { Barrow, Odds, PlantStand, PottingBench, Rug, WickerChair } from './Props'
+import { BootTray, Ladder, LemonCrate, Walls } from './Fittings'
 import { Surroundings } from './out/Surroundings'
+import { PlantGlow } from './models'
 
 /** La petite table de rotin sous le phonographe (scripts/blender/greenhouse/rattan.py) : plateau rond au bord roulé, trois pieds galbés, plateau de rangement. */
 function RattanTable({ position }: { position: [number, number, number] }) {
@@ -23,8 +24,6 @@ function RattanTable({ position }: { position: [number, number, number] }) {
     </group>
   )
 }
-
-const IN_Z = -3.0
 
 /**
  * Une serre victorienne un soir de pluie, dans le parc d'une orangerie : la charpente de fonte vert bouteille et ses vitres embuées,
@@ -50,15 +49,8 @@ export function GreenhouseScene() {
         <Monstera position={[-2.5, 0, 1.0]} s={1.1} />
         <LemonTree position={[-0.5, 0, 0.2]} />
         <FernStand position={[0.1, 0, 2.7]} />
-        <FernStand position={[-0.4, 0, -1.3]} h={0.9} />
-        <FallenLeaves position={[2.0, 0, -2.1]} />
-        <HeatPipes />
-        <AirBricks />
-        <Vents />
-        <Hooks />
-        <Blinds />
-        <Curtains />
-        <HoseTap position={[1.45, 0.62, IN_Z]} />
+        <FernStand position={[-0.4, 0, -1.3]} ry={1.3} />
+        <Walls />
         <Ladder position={[0.82, 0, -2.5]} />
         <BootTray position={[2.7, 0, 2.92]} ry={-0.25} />
         <LemonCrate position={[-1.0, 0, 2.78]} ry={-0.12} />
@@ -76,6 +68,7 @@ export function GreenhouseScene() {
       <Aviary position={[2.5, 0, 0.45]} />
       <RainBarrel position={[-2.35, 0, -2.35]} />
       <Lantern position={[0.2, 0, -0.2]} />
+      <PlantGlow />
       <Motes colors={[0xfff4d0, 0xbfe8c8]} opacity={[0.35, 0.55]} />
     </>
   )

@@ -6,10 +6,10 @@ import { Lantern } from './Lantern'
 import { Oud } from './Oud'
 import { DatePalm } from './Palm'
 import { Pond } from './Pond'
-import { Chest, FrontCorner, JarCorner, WallKilim, Waterskin } from './Props'
+import { Chest, FrontCorner, JarCorner, WallKilim } from './Props'
 import { Shell } from './Shell'
 import { Brazier, TeaTray } from './Tea'
-import { Bolster, Cushion, Pouf, Rugs, Slippers } from './Textiles'
+import { Bolster, Cushion, Pouf, Rugs } from './Textiles'
 import { Surroundings } from './out/Surroundings'
 
 /**
@@ -32,7 +32,6 @@ export function OasisScene() {
         <Cushion position={[0.35, 0.012, 1.5]} ry={0.5} s={0.6} />
         <Bolster position={[-1.9, 0.012, 0.55]} ry={0.25} />
         <Pouf position={[0.0, 0, 2.6]} />
-        <Slippers position={[1.0, 0.016, 2.3]} ry={0.35} />
         <WallKilim position={[-2.972, 1.45, 2.2]} ry={Math.PI / 2} />
         <FrontCorner />
         <OasisExtras />
@@ -40,7 +39,6 @@ export function OasisScene() {
       <Rugs />
       <AwningPoles />
       <Awning />
-      <Waterskin />
       <Lantern />
       <TeaTray position={[0.15, 0, 0.55]} />
       <Brazier position={[1.2, 0, 0.85]} />

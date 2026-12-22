@@ -1,6 +1,6 @@
 """Le poulpe en peluche de la banquette (repère de Creatures.tsx : assis au pied de l'origine, il regarde vers +z). Grand manteau rond
 penché en arrière, joues roses, arcades pour les yeux, huit tentacules dodues qui s'enroulent, bouts clairs et petites ventouses.
-Les yeux (billes) et le sourire restent dans le TSX."""
+Les grands yeux brillants (blanc, pupille, reflet) et le petit sourire."""
 from _lib import *
 
 RED_, TIP, DARK, CHEEK = 0xd8404a, 0xf0707a, 0xb02e3c, 0xff9aa8
@@ -31,4 +31,9 @@ for i in range(8):
     limb('bras3', P[2], P[3], 0.022, TIP, seg=12, kind=F)
     # une ventouse claire sous le bout enroulé
     ell('vent', (0.012, 0.012, 0.012), (P[2][0] * 0.5 + P[3][0] * 0.5, P[3][1] - 0.012, P[2][2] * 0.5 + P[3][2] * 0.5), CHEEK, seg=8)
-finish('octopus', 128)
+for s_ in (-1, 1):
+    ell('oeil', (0.036, 0.04, 0.02), (s_ * 0.062, 0.2, 0.115), CREAM, seg=16)
+    ell('pupille', (0.024, 0.028, 0.016), (s_ * 0.062, 0.198, 0.127), IRON, seg=14)
+    ell('reflet', (0.008, 0.008, 0.006), (s_ * 0.062 + 0.008, 0.21, 0.141), 0xfaf6ee, seg=8)
+tube('sourire', [(math.cos(t) * 0.018, 0.135 - math.sin(t) * 0.014, 0.118 + math.sin(t) * 0.004) for t in [PI * k / 8 for k in range(9)]], 0.0045, IRON, seg=6)
+finish('octopus', 256)

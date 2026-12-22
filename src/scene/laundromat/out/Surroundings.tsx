@@ -5,10 +5,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { smooth } from '../../../math'
 import { mood } from '../../anim'
 import { Static } from '../../Static'
-import { Part, SPH, cyl, noRay, rbox, worldUV } from '../../parts'
+import { Part, cyl, noRay, rbox, worldUV } from '../../parts'
 import { far, gummy } from '../../materials'
 import { farFoliage } from '../../nature/materials'
-import { Foliage } from '../../nature/Foliage'
 import { canvasTex, seeded } from '../../paint'
 import { barkTex, cobbleTex, drainTex, manholeTex, reflectTex, roadTex, slabTex, treeGrateTex, wetTex } from './streetTex'
 import { Dressing, DressingLife } from './Dressing'
@@ -20,6 +19,7 @@ import { laundromat } from '../../../rooms/laundromat'
 import { Block } from '../../atelier/out/Haussmann'
 import { P } from '../../atelier/out/materials'
 import { PianoWindow } from './PianoWindow'
+import { useStreetModel } from './models'
 import { WetRoad } from './WetRoad'
 import { Morris, Neon, Walker } from './Extras'
 
@@ -107,21 +107,21 @@ const M = {
   glow: new SpriteMaterial({ map: glowTex, color: 0xffd090, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending }),
 }
 
-/** Le réverbère du coin : un fût vert sombre à cannelures, une crosse, une lanterne à quatre vitres. */
+/** Le réverbère du coin : le fût de fonte, la crosse et le chapeau sont un modèle (lamppost.glb) ; la lanterne qui s'allume reste ici. */
 function StreetLamp({ x, z }: { x: number; z: number }) {
+  const { geo, m } = useStreetModel('lamppost')
   return (
     <group position={[x, SIDEWALK, z]}>
-      <Part geo={cyl(0.12, 0.16, 0.4, 12)} m={M.iron} p={[0, 0.2, 0]} castShadow={false} />
-      <Part geo={cyl(0.06, 0.08, 3.4, 10)} m={M.iron} p={[0, 1.9, 0]} castShadow={false} />
-      <Part geo={SPH} m={M.iron} p={[0, 3.62, 0]} scale={0.08} castShadow={false} />
-      <group position={[0, 3.55, 0]}>
-        <Part geo={cyl(0.03, 0.03, 0.5, 6)} m={M.iron} p={[0.22, 0.02, 0]} rotation-z={Math.PI / 2} castShadow={false} />
-        <Part geo={cyl(0.06, 0.2, 0.14, 4)} m={M.iron} p={[0.45, 0.02, 0]} rotation-y={Math.PI / 4} castShadow={false} />
-        <Part geo={rbox(0.24, 0.3, 0.24, 0.04)} m={M.lit} p={[0.45, -0.2, 0]} castShadow={false} />
-        <Part geo={cyl(0.12, 0.08, 0.06, 4)} m={M.iron} p={[0.45, -0.38, 0]} rotation-y={Math.PI / 4} castShadow={false} />
-      </group>
+      <Part geo={geo} m={m} castShadow={false} />
+      <Part geo={rbox(0.24, 0.3, 0.24, 0.04)} m={M.lit} p={[0.45, 3.35, 0]} castShadow={false} />
     </group>
   )
+}
+
+/** Le platane, le scooter, la borne à incendie, les sacs-poubelle, le banc et les poubelles de la cour : un modèle (street.glb). */
+function StreetProps() {
+  const { geo, m } = useStreetModel('street')
+  return <Part geo={geo} m={m} castShadow={false} />
 }
 
 /** Le passage piéton sur la rue de droite : des bandes blanches. */
@@ -177,78 +177,6 @@ function Markings() {
       {Array.from({ length: 8 }, (_, i) => <Part key={i} geo={rbox(1.0, 0.02, 0.13, 0.01)} m={M.stripe} p={[-7.6 + i * 1.9, y, 9.4]} castShadow={false} />)}
       <Part geo={rbox(0.36, 0.02, 4.4, 0.01)} m={M.stripe} p={[11.25, y, -3.1]} castShadow={false} />
     </>
-  )
-}
-
-/** Un tronçon de bois de `a` à `b` (rayons haut / bas), pour les charpentières du platane. */
-function Limb({ a, b, rt, rb, m }: { a: [number, number, number]; b: [number, number, number]; rt: number; rb: number; m: (typeof M)['bark'] }) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz), h = Math.hypot(dx, dz)
-  return (
-    <group position={a} rotation-y={Math.atan2(-dz, dx)}>
-      <group rotation-z={-Math.atan2(h, dy)}>
-        <Part geo={cyl(rt, rb, len, 9)} m={m} p={[0, len / 2, 0]} castShadow={false} />
-      </group>
-    </group>
-  )
-}
-
-/**
- * Le platane d'alignement parisien, taillé en tête de chat : un tronc court et épais (écorce en plaques, patte évasée, un nœud),
- * une fourche de cinq charpentières trapues qui finissent en moignons d'élagage (grosses têtes d'où repartent les rejets), et un
- * houppier de neuf masses de tailles et de hauteurs inégales, avec des jours entre elles où l'on voit les branches. Grille de fonte au pied.
- */
-function PlaneTree({ x, z }: { x: number; z: number }) {
-  const FORK: [number, number, number] = [0, 1.3, 0]
-  // bout de chaque charpentière : [x, y, z] ; elles partent loin sur les côtés, la couronne est plus large que haute (un parasol, pas une boule)
-  const tips: [number, number, number][] = [[1.25, 2.0, 0.35], [-1.2, 2.05, 0.5], [0.4, 2.1, -0.8], [0.0, 2.5, 0.1], [1.7, 1.95, -0.25], [-1.7, 1.95, -0.25]]
-  // masses de feuillage : [forme, x, bas, z, demi-largeur, hauteur, demi-profondeur], de tailles et de hauteurs inégales : les charpentières se voient dans les jours
-  const masses: [number, number, number, number, number, number, number][] = [
-    [0, 1.25, 2.1, 0.4, 0.62, 0.5, 0.55], [1, -1.2, 2.15, 0.55, 0.6, 0.5, 0.55], [2, 0.4, 2.25, -0.85, 0.6, 0.48, 0.5],
-    [3, -0.05, 2.65, 0.1, 0.7, 0.55, 0.62], [4, 1.0, 2.7, -0.4, 0.5, 0.42, 0.45], [5, -0.9, 2.65, -0.45, 0.5, 0.44, 0.45],
-    [0, 0.3, 2.0, 1.0, 0.45, 0.4, 0.42], [1, -0.5, 3.1, -0.2, 0.42, 0.38, 0.38], [2, 1.75, 2.0, -0.25, 0.4, 0.34, 0.38],
-    [3, -1.75, 2.0, -0.25, 0.4, 0.34, 0.38], [4, 0.6, 3.05, 0.4, 0.38, 0.34, 0.34], [5, -0.7, 2.0, -0.95, 0.4, 0.36, 0.36],
-  ]
-  return (
-    <group position={[x, SIDEWALK, z]} scale={0.7}>
-      {ground(M.grate, 1.0, 1.0, 1, [0, 0.012, 0])}
-      <Part geo={cyl(0.27, 0.36, 0.2, 14)} m={M.bark} p={[0, 0.1, 0]} castShadow={false} />
-      <Part geo={cyl(0.2, 0.27, 1.25, 14)} m={M.bark} p={[0, 0.8, 0]} castShadow={false} />
-      <Part geo={SPH} m={M.bark} p={[0.2, 0.7, 0.12]} scale={[0.1, 0.13, 0.1]} castShadow={false} />
-      <Part geo={SPH} m={M.bark} p={FORK} scale={[0.25, 0.2, 0.25]} castShadow={false} />
-      {tips.map((t, i) => (
-        <group key={i}>
-          <Limb a={FORK} b={t} rt={0.075} rb={0.12} m={M.bark} />
-          <Part geo={SPH} m={M.bark} p={t} scale={[0.1, 0.09, 0.1]} castShadow={false} />
-          {[-1, 0, 1].map((k) => <Limb key={k} a={t} b={[t[0] + k * 0.16, t[1] + 0.3, t[2] + ((i + k) % 2 ? 0.1 : -0.1)]} rt={0.012} rb={0.03} m={M.bark} />)}
-        </group>
-      ))}
-      {masses.map(([v, mx, my, mz, sx, sy, sz], i) => <Foliage key={i} v={v} p={[mx, my, mz]} s={[sx, sy, sz]} m={M.leaves[i % 3]} ry={i * 1.3} shadow={false} />)}
-    </group>
-  )
-}
-
-/** Le scooter garé le long du trottoir : caisse crème-menthe, bouclier, selle, guidon à rétroviseurs, phare, deux roues. */
-function Scooter({ x, z }: { x: number; z: number }) {
-  return (
-    <group position={[x, SIDEWALK, z]}>
-      {[-0.52, 0.55].map((dx) => (
-        <group key={dx} position={[dx, 0.17, 0]}>
-          <Part geo={cyl(0.17, 0.17, 0.09, 16)} m={M.tyre} rotation-x={Math.PI / 2} castShadow={false} />
-          <Part geo={cyl(0.08, 0.08, 0.115, 12)} m={M.chrome} rotation-x={Math.PI / 2} castShadow={false} />
-        </group>
-      ))}
-      <Part geo={rbox(0.95, 0.26, 0.34, 0.1)} m={M.scooter} p={[-0.28, 0.38, 0]} castShadow={false} />
-      <Part geo={rbox(0.5, 0.05, 0.3, 0.02)} m={M.scooter} p={[0.2, 0.24, 0]} castShadow={false} />
-      <Part geo={rbox(0.09, 0.62, 0.32, 0.04)} m={M.scooter} p={[0.5, 0.58, 0]} rotation-z={-0.18} castShadow={false} />
-      <Part geo={rbox(0.55, 0.08, 0.28, 0.04)} m={M.seat} p={[-0.28, 0.58, 0]} castShadow={false} />
-      <Part geo={rbox(0.3, 0.04, 0.22, 0.02)} m={M.scooter} p={[0.56, 0.4, 0]} castShadow={false} />
-      <Part geo={cyl(0.025, 0.025, 0.42, 8)} m={M.chrome} p={[0.58, 0.28, 0]} castShadow={false} />
-      <Part geo={cyl(0.022, 0.022, 0.66, 8)} m={M.chrome} p={[0.5, 1.0, 0]} rotation-x={Math.PI / 2} castShadow={false} />
-      {[-1, 1].map((k) => <Part key={k} geo={cyl(0.03, 0.03, 0.12, 8)} m={M.seat} p={[0.5, 1.0, k * 0.36]} rotation-x={Math.PI / 2} castShadow={false} />)}
-      {[-1, 1].map((k) => <Part key={k} geo={cyl(0.012, 0.012, 0.2, 6)} m={M.chrome} p={[0.5, 1.12, k * 0.3]} castShadow={false} />)}
-      <Part geo={SPH} m={M.lit} p={[0.62, 0.88, 0]} scale={[0.07, 0.09, 0.09]} castShadow={false} />
-      <Part geo={rbox(0.08, 0.06, 0.16, 0.02)} m={M.red} p={[-0.78, 0.46, 0]} castShadow={false} />
-    </group>
   )
 }
 
@@ -319,8 +247,9 @@ export function Surroundings() {
         <Crosswalk />
         <Markings />
         <Gutter />
-        <PlaneTree x={5.85} z={0.0} />
-        <Scooter x={3.2} z={5.2} />
+        {/* la grille de fonte au pied du platane (le platane est dans StreetProps) */}
+        {ground(M.grate, 0.7, 0.7, 1, [5.85, SIDEWALK + 0.008, 0])}
+        <StreetProps />
         {/* l'immeuble voisin à gauche, sa boutique éclairée au rez-de-chaussée ; l'immeuble d'en face, de l'autre côté de la rue */}
         <Block x0={-9.6} x1={-3.8} z0={-3.6} z1={3.4} wall={3.2} top={4.9} s={1} shift={0.25} dormers={[3, 3]} lowBalcony={false} />
         {/* en face : plus bas, plus loin et moins large que le voisin, pour ne pas fermer le coin en haut à droite */}
@@ -337,34 +266,6 @@ export function Surroundings() {
         {/* un second réverbère au bout du trottoir de la fleuriste, et la colonne Morris devant la vitrine de la laverie */}
         <StreetLamp x={-9.4} z={5.3} />
         <Morris at={[-3.9, SIDEWALK, 4.75]} green={M.green} lit={M.lit} red={M.red} stripe={M.stripe} />
-        {/* la borne à incendie, les sacs-poubelle, le banc, les poubelles de la cour */}
-        <group position={[5.4, SIDEWALK, 1.6]}>
-          <Part geo={cyl(0.13, 0.15, 0.55, 14)} m={M.red} p={[0, 0.27, 0]} castShadow={false} />
-          <Part geo={SPH} m={M.red} p={[0, 0.56, 0]} scale={[0.14, 0.1, 0.14]} castShadow={false} />
-          {[-1, 1].map((s) => <Part key={s} geo={cyl(0.05, 0.05, 0.12, 10)} m={M.red} p={[s * 0.16, 0.35, 0]} rotation-z={Math.PI / 2} castShadow={false} />)}
-        </group>
-        {/* les sacs-poubelle sortis pour la nuit : un ventre affaissé, un col froncé, le nœud et ses deux oreilles */}
-        {([[5.3, 3.0, 0.32, M.iron, 0.3], [5.0, 3.42, 0.26, M.green, -0.6], [5.6, 3.6, 0.24, M.iron, 1.2]] as const).map(([x, z, s, m, ry], i) => (
-          <group key={i} position={[x, SIDEWALK, z]} rotation-y={ry}>
-            <Part geo={SPH} m={m} p={[0, s * 0.62, 0]} scale={[s * 1.05, s * 0.66, s]} castShadow={false} />
-            <Part geo={SPH} m={m} p={[0.02 * s, s * 1.1, 0]} scale={[s * 0.62, s * 0.5, s * 0.6]} castShadow={false} />
-            <Part geo={cyl(s * 0.1, s * 0.22, s * 0.3, 10)} m={m} p={[0, s * 1.62, 0]} castShadow={false} />
-            <Part geo={SPH} m={m} p={[0, s * 1.8, 0]} scale={s * 0.12} castShadow={false} />
-            {[-1, 1].map((k) => <Part key={k} geo={SPH} m={m} p={[k * s * 0.14, s * 1.9, 0]} scale={[s * 0.13, s * 0.05, s * 0.07]} rotation-z={k * 0.6} castShadow={false} />)}
-          </group>
-        ))}
-        <group position={[5.3, SIDEWALK, -1.6]} rotation-y={-Math.PI / 2}>
-          {[-0.18, 0, 0.18].map((dz) => <Part key={dz} geo={rbox(1.5, 0.05, 0.14, 0.02)} m={M.wood} p={[0, 0.45, dz]} castShadow={false} />)}
-          {[-0.18, 0.18].map((dz) => <Part key={dz + 1} geo={rbox(1.5, 0.14, 0.04, 0.02)} m={M.wood} p={[0, 0.7, -0.28 + dz * 0.2]} castShadow={false} />)}
-          {[-0.65, 0.65].map((dx) => <Part key={dx} geo={rbox(0.06, 0.45, 0.5, 0.02)} m={M.iron} p={[dx, 0.22, -0.05]} castShadow={false} />)}
-        </group>
-        {[[-1.4, 4.6], [-0.4, 4.7]].map(([x, z], i) => (
-          <group key={i} position={[x, SIDEWALK, z]}>
-            <Part geo={rbox(0.7, 0.85, 0.65, 0.06)} m={M.green} p={[0, 0.42, 0]} castShadow={false} />
-            <Part geo={rbox(0.74, 0.06, 0.7, 0.03)} m={M.green} p={[0, 0.88, -0.02]} rotation-x={-0.08} castShadow={false} />
-            {[-0.2, 0.2].map((dx) => <Part key={dx} geo={cyl(0.05, 0.05, 0.04, 10)} m={M.iron} p={[dx, 0.05, 0.33]} rotation-x={Math.PI / 2} castShadow={false} />)}
-          </group>
-        ))}
       </Static>
       {/* la fenêtre au piano de l'immeuble d'en face : interactive (son windowpiano), donc hors du <Static> */}
       <PianoWindow at={[-3.2, 1.68, -10.35]} />

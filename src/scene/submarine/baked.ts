@@ -26,10 +26,12 @@ export function useBaked(name: string, o: MeshPhysicalMaterialParameters = {}) {
   return { geo, m }
 }
 
-preloadGlb('submarine', ['banquette', 'tubchair', 'octopus', 'helmet', 'periscope', 'tanks', 'barrel'])
+preloadGlb('submarine', ['banquette', 'tubchair', 'octopus', 'helmet', 'periscope', 'tanks', 'barrel', 'organ', 'stool', 'sonar', 'telegraph', 'gauge', 'valvetank', 'table', 'lamp', 'trim', 'hull', 'conch', 'conchshell'])
 
 /** Réglages de matière : cuir lie-de-vin verni, peluche, cuivre et laiton, bois ciré. */
 export const LEATHER = { roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.28, sheen: 0.15 } as const
 export const PLUSH = { roughness: 0.4, clearcoat: 0.7 } as const
 export const METAL = { roughness: 0.34, clearcoat: 0.8 } as const
 export const WOODY = { roughness: 0.5, clearcoat: 0.5 } as const
+export const PEARL = { roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.15, sheen: 0.6 } as const
+export const TRIM = { roughness: 0.42, clearcoat: 0.6 } as const
